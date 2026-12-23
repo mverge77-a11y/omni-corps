@@ -493,6 +493,20 @@
         </div>
         <div id="machineMemoList"></div>
       </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Mes lieux &amp; salles (Fifty Nine)</h2>
+          <button type="button" class="btn btn-xs btn-ghost" id="btnEditLocations">Modifier</button>
+        </div>
+        <div id="locationsSummaryBox" style="font-size:0.78rem; color:var(--text-secondary);"></div>
+        <div id="locationsEditBox" class="hidden" style="margin-top:8px; display:flex; flex-direction:column; gap:7px;">
+          <div><label class="label" for="locHomeMain">Logement principal</label><input id="locHomeMain" class="input" /></div>
+          <div><label class="label" for="locHomeSec">Logement secondaire</label><input id="locHomeSec" class="input" /></div>
+          <div><label class="label" for="locWorkNote">Travail / Télétravail</label><input id="locWorkNote" class="input" placeholder="Ex : Pont-de-Claix, télétravail mardi/jeudi" /></div>
+          <button type="button" class="btn btn-xs btn-emerald" id="btnSaveLocations">Enregistrer</button>
+        </div>
+      </div>
     </main>
 
     <!-- ==================================================================
@@ -1161,6 +1175,16 @@
           }
         ],
         vacations: [],
+        profile: {
+          homeMain: 'Rue Kruger, Grenoble',
+          homeSecondary: 'Rue Nicolas Chorier, Grenoble (rarement)',
+          workNote: 'À préciser (lieu travail & jours de télétravail)',
+          gyms: [
+            { name: 'Fifty Nine Grenoble Chavant', address: '7b Place Paul Vallier, 38000 Grenoble', hours: '7j/7 · 6h–23h' },
+            { name: 'Fifty Nine Échirolles (Comboire)', address: '32 Rue de Comboire, 38130 Échirolles', hours: '7j/7 · 6h–23h' },
+            { name: 'Fifty Nine Grenoble Presqu’île', address: '84/86 Avenue des Martyrs, 38000 Grenoble', hours: '7j/7 · 6h–23h' }
+          ]
+        },
         plannedSlots: [],
         health: [
           { date: '2026-12-17', sleep: 7.5, steps: 8200, water: 1.8, rhr: 60, note: 'Bonne énergie' }
@@ -1182,6 +1206,7 @@
         const p = JSON.parse(raw);
         if (!p.templates || !p.logs) return defaultState();
         if (!Array.isArray(p.vacations)) p.vacations = [];
+        if (!p.profile || !Array.isArray(p.profile.gyms)) p.profile = defaultState().profile;
         if (!Array.isArray(p.plannedSlots)) p.plannedSlots = [];
         const seeds = defaultState().logs;
         seeds.forEach((s) => {
@@ -2346,6 +2371,22 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
           <span style="font-family:var(--font-mono); color:var(--lavender);">${esc(m.machine)}</span>
         </div>
       `).join('') : `<div class="muted">Aucun réglage enregistré.</div>`;
+      const pr = state.profile || defaultState().profile;
+      const locBox = document.getElementById('locationsSummaryBox');
+      if (locBox) {
+        locBox.innerHTML = `
+          <div style="margin-bottom:5px;"><strong style="color:var(--text-primary);">Domicile principal :</strong> ${esc(pr.homeMain)}</div>
+          <div style="margin-bottom:5px;"><strong style="color:var(--text-primary);">Secondaire :</strong> ${esc(pr.homeSecondary)}</div>
+          <div style="margin-bottom:7px;"><strong style="color:var(--text-primary);">Travail / TT :</strong> ${esc(pr.workNote)}</div>
+          ${(pr.gyms || []).map((g) => `<div style="padding:5px 8px; background:#090c12; border:1px solid var(--border); border-radius:8px; margin-bottom:4px;"><strong style="color:var(--lavender);">${esc(g.name)}</strong><br/><span style="font-size:0.71rem;">${esc(g.address)} · ${esc(g.hours)}</span></div>`).join('')}
+        `;
+      }
+      const hm = document.getElementById('locHomeMain');
+      if (hm) {
+        hm.value = pr.homeMain || '';
+        document.getElementById('locHomeSec').value = pr.homeSecondary || '';
+        document.getElementById('locWorkNote').value = pr.workNote || '';
+      }
     }
 
     /* ======================================================================
@@ -3048,7 +3089,7 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
       const last = state.logs[0];
       const h = state.health[0];
       const lastStats = last ? [last.distanceKm ? last.distanceKm + 'km' : '', last.avgPace ? 'allure ' + last.avgPace : '', last.avgBpm ? 'FC ' + last.avgBpm + (last.maxBpm ? '/' + last.maxBpm : '') : '', last.cardioLoad ? 'charge FC ' + last.cardioLoad : '', last.elevationGainM ? 'D+ ' + last.elevationGainM + 'm' : '', last.strideLengthM ? 'foulée ' + last.strideLengthM + 'm' : ''].filter(Boolean).join(', ') : '';
-      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''}`;
+      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: propose la salle adaptée au lieu du jour (Chavant près du centre/Kruger, Presqu'île près de Chorier/Europole, Échirolles Comboire au sud), ou de la course/mobilité quand la salle n'est pas pratique.`
     }
 
     function localCoachAnalysis() {
@@ -3649,6 +3690,7 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
               const localKey = getSavedApiKey();
               state = remote;
               if (!Array.isArray(remote.vacations)) remote.vacations = [];
+              if (!remote.profile || !Array.isArray(remote.profile.gyms)) remote.profile = defaultState().profile;
               if (!Array.isArray(remote.plannedSlots)) remote.plannedSlots = [];
               state.apiKey = localKey;
               _origSaveState();
@@ -3751,6 +3793,21 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
+
+
+    document.getElementById('btnEditLocations').addEventListener('click', () => {
+      document.getElementById('locationsEditBox').classList.toggle('hidden');
+    });
+    document.getElementById('btnSaveLocations').addEventListener('click', () => {
+      if (!state.profile) state.profile = defaultState().profile;
+      state.profile.homeMain = document.getElementById('locHomeMain').value.trim();
+      state.profile.homeSecondary = document.getElementById('locHomeSec').value.trim();
+      state.profile.workNote = document.getElementById('locWorkNote').value.trim();
+      saveState();
+      renderSessions();
+      document.getElementById('locationsEditBox').classList.add('hidden');
+      toast('Lieux mis à jour !');
+    });
 
     // Init
     goTab('home');
