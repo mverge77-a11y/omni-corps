@@ -576,8 +576,9 @@
         </div>
 
         <div class="btn-row" style="margin-bottom:10px; flex-shrink:0;">
-          <button type="button" class="btn btn-sm btn-emerald" id="btnCoachAnalyze">Analyser ma forme</button>
-          <button type="button" class="btn btn-sm btn-primary" id="btnCoachGenerate">Générer une séance</button>
+          <button type="button" class="btn btn-xs btn-emerald" id="btnCoachAnalyze">Analyser</button>
+          <button type="button" class="btn btn-xs btn-primary" id="btnCoachGenerate">Séance</button>
+          <button type="button" class="btn btn-xs btn-sky" id="btnCoachPlan">Planning</button>
         </div>
 
         <div class="chat-list" id="coachChatList"></div>
@@ -2520,36 +2521,169 @@
       }
       const list = document.getElementById('coachChatList');
       list.innerHTML = state.chat.map((m, idx) => {
-        const genHtml = m.generated ? `
-          <div class="gen-card">
-            <div style="font-weight:700; font-size:0.84rem; color:var(--emerald);">${esc(m.generated.name)}</div>
-            <div class="muted" style="margin:2px 0 6px 0;">${(m.generated.exercises||[]).length} exercices · ${(CATEGORIES[m.generated.category]||{}).label || m.generated.category}</div>
-            <ul style="margin:0 0 8px 0; padding-left:16px; font-size:0.78rem; color:#d1d5db;">
-              ${(m.generated.exercises||[]).map((e) => `<li>${esc(e.name)} — ${e.sets}×${esc(e.reps)}</li>`).join('')}
-            </ul>
-            <div class="btn-row" style="gap:6px;">
-              <button type="button" class="btn btn-xs btn-emerald" data-save-gen="${idx}">Enregistrer</button>
-              <button type="button" class="btn btn-xs btn-primary" data-launch-gen="${idx}">Lancer Live ›</button>
+        let cardHtml = '';
+
+        // Carte Séance modifiable avant validation
+        if (m.generated) {
+          const g = m.generated;
+          const catOpts = Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${g.category===k?'selected':''}>${v.label}</option>`).join('');
+          const exRows = (g.exercises || []).map((e, ei) => `
+            <div style="display:grid; grid-template-columns:1fr 48px 66px 26px; gap:4px; align-items:center; margin-bottom:5px;">
+              <input class="input" style="padding:5px 7px; font-size:0.75rem;" value="${esc(e.name)}" data-gw-name="${idx}-${ei}" placeholder="Exercice" />
+              <input class="input" style="padding:5px 4px; font-size:0.74rem; text-align:center; font-family:var(--font-mono);" type="number" min="1" value="${e.sets || 3}" data-gw-sets="${idx}-${ei}" />
+              <input class="input" style="padding:5px 4px; font-size:0.74rem; text-align:center; font-family:var(--font-mono);" value="${esc(e.reps || '10')}" data-gw-reps="${idx}-${ei}" />
+              <button type="button" class="btn btn-xs btn-danger" style="padding:0; min-height:28px;" data-gw-del="${idx}-${ei}">✕</button>
             </div>
-          </div>
-        ` : '';
-        return `<div class="msg ${m.role==='user'?'msg-user':'msg-ai'}">${esc(m.text)}${genHtml}</div>`;
+          `).join('');
+          cardHtml += `
+            <div class="gen-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+                <span class="pill pill-eme" style="font-size:0.65rem;">Brouillon séance (modifiable)</span>
+                ${m.savedWorkout ? `<span class="pill pill-dim" style="font-size:0.65rem;">Enregistrée ✓</span>` : ''}
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 100px; gap:5px; margin-bottom:7px;">
+                <input class="input" style="padding:6px 8px; font-size:0.8rem; font-weight:700;" value="${esc(g.name || 'Séance perso')}" data-gw-title="${idx}" />
+                <select class="select" style="padding:5px 6px; font-size:0.74rem;" data-gw-cat="${idx}">${catOpts}</select>
+              </div>
+              <div style="font-size:0.65rem; color:var(--text-muted); display:grid; grid-template-columns:1fr 48px 66px 26px; gap:4px; margin-bottom:3px; padding:0 2px;">
+                <span>Exercice</span><span style="text-align:center;">Sér.</span><span style="text-align:center;">Reps/s</span><span></span>
+              </div>
+              ${exRows}
+              <div class="btn-row" style="gap:5px; margin-top:7px;">
+                <button type="button" class="btn btn-xs btn-ghost" data-gw-add="${idx}">+ Exo</button>
+                <button type="button" class="btn btn-xs btn-emerald" data-save-gen="${idx}">Valider &amp; sauver</button>
+                <button type="button" class="btn btn-xs btn-primary" data-launch-gen="${idx}">Lancer ›</button>
+              </div>
+            </div>
+          `;
+        }
+
+        // Carte Planning modifiable avant validation
+        if (m.planning && Array.isArray(m.planning.slots)) {
+          const pl = m.planning;
+          const slotRows = pl.slots.map((s, si) => {
+            const catOpts = Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${s.cat===k?'selected':''}>${v.label}</option>`).join('');
+            return `
+              <div style="display:grid; grid-template-columns:96px 1fr 26px; gap:4px; align-items:center; margin-bottom:5px; background:#0f1219; padding:5px; border-radius:8px; border:1px solid var(--border);">
+                <input type="date" class="input" style="padding:4px 4px; font-size:0.7rem;" value="${esc(s.date || '')}" data-gp-date="${idx}-${si}" />
+                <div style="display:flex; flex-direction:column; gap:3px; min-width:0;">
+                  <input class="input" style="padding:4px 6px; font-size:0.74rem; font-weight:600;" value="${esc(s.label || '')}" data-gp-label="${idx}-${si}" />
+                  <select class="select" style="padding:3px 5px; font-size:0.69rem;" data-gp-cat="${idx}-${si}">${catOpts}</select>
+                </div>
+                <button type="button" class="btn btn-xs btn-danger" style="padding:0; min-height:28px;" data-gp-del="${idx}-${si}">✕</button>
+              </div>
+            `;
+          }).join('');
+          cardHtml += `
+            <div class="gen-card" style="border-color:rgba(56,189,248,0.45);">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+                <span class="pill pill-sky" style="font-size:0.65rem;">Brouillon planning (modifiable)</span>
+                ${m.savedPlanning ? `<span class="pill pill-eme" style="font-size:0.65rem;">Validé ✓</span>` : ''}
+              </div>
+              <div style="font-weight:700; font-size:0.82rem; margin-bottom:6px;">${esc(pl.title || 'Planning proposé')}</div>
+              ${slotRows}
+              <div class="btn-row" style="gap:5px; margin-top:7px;">
+                <button type="button" class="btn btn-xs btn-ghost" data-gp-add="${idx}">+ Créneau</button>
+                <button type="button" class="btn btn-xs btn-sky" data-save-plan="${idx}">Valider le planning ✓</button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `<div class="msg ${m.role==='user'?'msg-user':'msg-ai'}">${esc(m.text)}${cardHtml}</div>`;
       }).join('');
       list.scrollTop = list.scrollHeight;
 
+      // Bind Workout draft edits
+      list.querySelectorAll('[data-gw-title]').forEach((el) => el.addEventListener('change', () => {
+        state.chat[Number(el.dataset.gwTitle)].generated.name = el.value.trim(); saveState();
+      }));
+      list.querySelectorAll('[data-gw-cat]').forEach((el) => el.addEventListener('change', () => {
+        state.chat[Number(el.dataset.gwCat)].generated.category = el.value; saveState();
+      }));
+      list.querySelectorAll('[data-gw-name]').forEach((el) => el.addEventListener('change', () => {
+        const [mi, ei] = el.dataset.gwName.split('-').map(Number);
+        state.chat[mi].generated.exercises[ei].name = el.value.trim(); saveState();
+      }));
+      list.querySelectorAll('[data-gw-sets]').forEach((el) => el.addEventListener('change', () => {
+        const [mi, ei] = el.dataset.gwSets.split('-').map(Number);
+        state.chat[mi].generated.exercises[ei].sets = Math.max(1, Number(el.value) || 1); saveState();
+      }));
+      list.querySelectorAll('[data-gw-reps]').forEach((el) => el.addEventListener('change', () => {
+        const [mi, ei] = el.dataset.gwReps.split('-').map(Number);
+        state.chat[mi].generated.exercises[ei].reps = el.value.trim(); saveState();
+      }));
+      list.querySelectorAll('[data-gw-del]').forEach((b) => b.addEventListener('click', () => {
+        const [mi, ei] = b.dataset.gwDel.split('-').map(Number);
+        state.chat[mi].generated.exercises.splice(ei, 1); saveState(); renderCoach();
+      }));
+      list.querySelectorAll('[data-gw-add]').forEach((b) => b.addEventListener('click', () => {
+        const mi = Number(b.dataset.gwAdd);
+        const g = state.chat[mi].generated;
+        g.exercises.push({ name: 'Nouvel exo', cat: g.category || 'muscu', muscle: 'quads', sets: 3, reps: '10', weight: 'PDC', rest: 60, isIso: false });
+        saveState(); renderCoach();
+      }));
       list.querySelectorAll('[data-save-gen]').forEach((b) => b.addEventListener('click', () => {
-        const gen = state.chat[Number(b.dataset.saveGen)].generated;
+        const mi = Number(b.dataset.saveGen);
+        const gen = state.chat[mi].generated;
         if (!gen) return;
-        const tpl = { ...gen, id: 'tpl_ai_' + Date.now() };
-        state.templates.unshift(tpl); saveState();
-        toast('Séance ajoutée au catalogue !');
+        const tpl = { ...JSON.parse(JSON.stringify(gen)), id: 'tpl_ai_' + Date.now() };
+        state.templates.unshift(tpl);
+        state.chat[mi].savedWorkout = true;
+        saveState(); renderCoach();
+        toast('Séance validée et ajoutée au catalogue !');
       }));
       list.querySelectorAll('[data-launch-gen]').forEach((b) => b.addEventListener('click', () => {
-        const gen = state.chat[Number(b.dataset.launchGen)].generated;
+        const mi = Number(b.dataset.launchGen);
+        const gen = state.chat[mi].generated;
         if (!gen) return;
-        const tpl = { ...gen, id: 'tpl_ai_' + Date.now() };
-        state.templates.unshift(tpl); saveState();
-        startLive(tpl.id);
+        const tpl = { ...JSON.parse(JSON.stringify(gen)), id: 'tpl_ai_' + Date.now() };
+        state.templates.unshift(tpl);
+        state.chat[mi].savedWorkout = true;
+        saveState(); startLive(tpl.id);
+      }));
+
+      // Bind Planning draft edits
+      list.querySelectorAll('[data-gp-date]').forEach((el) => el.addEventListener('change', () => {
+        const [mi, si] = el.dataset.gpDate.split('-').map(Number);
+        state.chat[mi].planning.slots[si].date = el.value; saveState();
+      }));
+      list.querySelectorAll('[data-gp-label]').forEach((el) => el.addEventListener('change', () => {
+        const [mi, si] = el.dataset.gpLabel.split('-').map(Number);
+        state.chat[mi].planning.slots[si].label = el.value.trim(); saveState();
+      }));
+      list.querySelectorAll('[data-gp-cat]').forEach((el) => el.addEventListener('change', () => {
+        const [mi, si] = el.dataset.gpCat.split('-').map(Number);
+        state.chat[mi].planning.slots[si].cat = el.value; saveState();
+      }));
+      list.querySelectorAll('[data-gp-del]').forEach((b) => b.addEventListener('click', () => {
+        const [mi, si] = b.dataset.gpDel.split('-').map(Number);
+        state.chat[mi].planning.slots.splice(si, 1); saveState(); renderCoach();
+      }));
+      list.querySelectorAll('[data-gp-add]').forEach((b) => b.addEventListener('click', () => {
+        const mi = Number(b.dataset.gpAdd);
+        state.chat[mi].planning.slots.push({ date: new Date().toISOString().slice(0, 10), label: 'Nouvelle séance', cat: 'muscu', note: '' });
+        saveState(); renderCoach();
+      }));
+      list.querySelectorAll('[data-save-plan]').forEach((b) => b.addEventListener('click', () => {
+        const mi = Number(b.dataset.savePlan);
+        const pl = state.chat[mi].planning;
+        if (!pl || !pl.slots.length) return;
+        if (!Array.isArray(state.plannedSlots)) state.plannedSlots = [];
+        pl.slots.forEach((sl, i) => {
+          const tpl = findTplByCat(sl.cat);
+          state.plannedSlots.push({
+            id: 'ps_ai_' + Date.now() + '_' + i,
+            label: sl.label || 'Séance',
+            cat: CATEGORIES[sl.cat] ? sl.cat : 'muscu',
+            date: sl.date || new Date().toISOString().slice(0, 10),
+            tplId: tpl?.id || null,
+            done: false
+          });
+        });
+        state.chat[mi].savedPlanning = true;
+        saveState(); renderCoach();
+        toast(`${pl.slots.length} séance(s) ajoutée(s) à ton planning !`);
       }));
     }
 
@@ -2608,19 +2742,107 @@
       };
     }
 
-    async function askCoach(userText, wantGenerate = false) {
+    function parseCoachBlocks(rawText) {
+      let cleanText = String(rawText || '');
+      let generated = null;
+      let planning = null;
+
+      const wMatch = cleanText.match(/```omni_workout\s*([\s\S]*?)```/i);
+      if (wMatch) {
+        try {
+          const obj = JSON.parse(wMatch[1].trim());
+          if (obj && Array.isArray(obj.exercises)) {
+            generated = {
+              name: obj.name || 'Séance proposée',
+              category: CATEGORIES[obj.category] ? obj.category : 'muscu',
+              note: obj.note || '',
+              exercises: obj.exercises.map((e) => ({
+                name: e.name || 'Exercice',
+                cat: CATEGORIES[e.cat] ? e.cat : (CATEGORIES[obj.category] ? obj.category : 'muscu'),
+                muscle: MUSCLE_LABELS[e.muscle] ? e.muscle : 'quads',
+                machine: e.machine || '',
+                sets: Math.max(1, Number(e.sets) || 3),
+                reps: String(e.reps || '10'),
+                weight: String(e.weight || 'PDC'),
+                rest: Math.max(15, Number(e.rest) || 60),
+                isIso: !!e.isIso || /s$/i.test(String(e.reps || ''))
+              }))
+            };
+            cleanText = cleanText.replace(wMatch[0], '').trim();
+          }
+        } catch (e) {}
+      }
+
+      const pMatch = cleanText.match(/```omni_planning\s*([\s\S]*?)```/i);
+      if (pMatch) {
+        try {
+          const obj = JSON.parse(pMatch[1].trim());
+          if (obj && Array.isArray(obj.slots)) {
+            planning = {
+              title: obj.title || 'Planning proposé',
+              slots: obj.slots.map((s) => ({
+                date: s.date || new Date().toISOString().slice(0, 10),
+                label: s.label || 'Séance',
+                cat: CATEGORIES[s.cat] ? s.cat : 'muscu',
+                note: s.note || ''
+              }))
+            };
+            cleanText = cleanText.replace(pMatch[0], '').trim();
+          }
+        } catch (e) {}
+      }
+
+      return { cleanText, generated, planning };
+    }
+
+    function localBuildPlanning() {
+      const { phases } = buildPlanningProposals();
+      const slots = [];
+      phases.forEach((ph) => ph.slots.forEach((s) => slots.push({ date: s.date, label: s.label, cat: s.cat, note: s.note })));
+      return {
+        text: "Voici une proposition de planning adaptable — modifie les dates ou les séances ci-dessous puis clique sur « Valider le planning » :",
+        planning: { title: 'Planning adapté à tes pauses', slots }
+      };
+    }
+
+    async function askCoach(userText, wantMode = false) {
+      // wantMode: false | 'workout' | 'planning'
       if (userText) state.chat.push({ role: 'user', text: userText });
       renderCoach();
+
+      const wantWorkout = wantMode === true || wantMode === 'workout';
+      const wantPlanning = wantMode === 'planning' || /planning|agenda|semaine à venir|organis/i.test(userText || '');
 
       if (hasValidKey()) {
         const pendingIdx = state.chat.push({ role: 'ai', text: 'Réflexion en cours…' }) - 1;
         renderCoach();
         try {
-          const sys = `Tu es le coach Sport & Santé personnel de Marine dans OMNI Corps. Posture : pédagogue et rassurant (explique toujours brièvement le pourquoi physiologique derrière tes conseils, sans blabla inutile). Ses 2 vrais indicateurs de progression sont Allure/BPM (cardio) et Charge soulevée (muscu). Ne parle JAMAIS de poids corporel. Date du jour : ${new Date().toLocaleDateString('fr-FR')}. Données réelles de Marine : ${buildContextSummary()}`;
-          const historyTurns = state.chat.slice(0, pendingIdx).slice(-10).map((m) => ({
-            role: m.role === 'user' ? 'user' : 'model',
-            parts: [{ text: m.text || '' }]
-          }));
+          const sys = `Tu es le coach Sport & Santé personnel de Marine dans OMNI Corps.
+Posture : pédagogue et rassurant (explique brièvement le pourquoi physiologique derrière tes choix, sans blabla inutile).
+Indicateurs de progression : Allure/BPM (cardio) et Charge soulevée (muscu). Ne parle JAMAIS de poids corporel.
+Date du jour : ${new Date().toISOString().slice(0, 10)}.
+Données réelles : ${buildContextSummary()}
+
+RÈGLE IMPORTANTE DE FORMATAGE :
+- Si Marine te demande ou te fait ajuster UNE SÉANCE, termine ta réponse par UN seul bloc :
+\`\`\`omni_workout
+{"name":"Titre","category":"muscu|cardio|mobilite|souplesse|proprio|explosivite|danse","note":"objectif court","exercises":[{"name":"Nom","cat":"muscu","muscle":"quads|glutes|hamstrings|calves|chest|back|shoulders|arms|core","sets":3,"reps":"10","rest":90,"machine":""}]}
+\`\`\`
+- Si Marine te demande ou te fait ajuster UN PLANNING (autour de ses vacances, sur la semaine, etc.), termine ta réponse par UN seul bloc :
+\`\`\`omni_planning
+{"title":"Titre du planning","slots":[{"date":"YYYY-MM-DD","label":"Nom séance","cat":"muscu|cardio|mobilite|souplesse|proprio|explosivite|danse","note":"pourquoi"}]}
+\`\`\`
+- Ne mets aucun autre texte dans le bloc JSON. Ton texte AVANT le bloc doit expliquer brièvement la logique pour que Marine puisse discuter et ajuster avec toi avant de valider.`;
+
+          const historyTurns = state.chat.slice(0, pendingIdx).slice(-10).map((m) => {
+            let extra = '';
+            if (m.generated) extra += `\n[Brouillon séance actuel: ${JSON.stringify(m.generated)}]`;
+            if (m.planning) extra += `\n[Brouillon planning actuel: ${JSON.stringify(m.planning)}]`;
+            return {
+              role: m.role === 'user' ? 'user' : 'model',
+              parts: [{ text: (m.text || '') + extra }]
+            };
+          });
           const bodyPayload = {
             systemInstruction: { parts: [{ text: sys }] },
             contents: historyTurns.length ? historyTurns : [{ role: 'user', parts: [{ text: userText || 'Analyse ma forme.' }] }]
@@ -2630,8 +2852,13 @@
             state.chat[pendingIdx] = { role: 'ai', text: `⚠️ Gemini n'a pas pu répondre : ${gRes.error}` };
             saveState(); renderCoach(); return;
           }
-          const gen = wantGenerate ? localGenerateWorkout(userText).generated : null;
-          state.chat[pendingIdx] = { role: 'ai', text: gRes.text, generated: gen };
+          const parsed = parseCoachBlocks(gRes.text);
+          state.chat[pendingIdx] = {
+            role: 'ai',
+            text: parsed.cleanText || (parsed.generated ? "Voici ma proposition de séance modifiable :" : "Voici ma proposition de planning modifiable :"),
+            generated: parsed.generated,
+            planning: parsed.planning
+          };
           saveState(); renderCoach(); return;
         } catch (err) {
           state.chat[pendingIdx] = { role: 'ai', text: `⚠️ Erreur réseau Gemini : ${err?.message || 'inconnue'}` };
@@ -2639,34 +2866,27 @@
         }
       }
 
-      // Mode local (honnête & réactif au contexte)
+      // Mode local (honnête & cartes modifiables)
       const p = (userText || '').toLowerCase();
-      if (wantGenerate || /génère|genere|séance|seance|curl|programme/i.test(p)) {
+      if (wantPlanning) {
+        const lp = localBuildPlanning();
+        state.chat.push({ role: 'ai', text: lp.text, planning: lp.planning });
+      } else if (wantWorkout || /génère|genere|séance|seance|curl|programme/i.test(p)) {
         const g = localGenerateWorkout(userText || '');
-        state.chat.push({ role: 'ai', text: g.text, generated: g.generated });
+        state.chat.push({ role: 'ai', text: g.text + "\n(Modifie les exos ci-dessous puis valide !)", generated: g.generated });
       } else if (/vacance|voyage|pause|absent|congé|conge/i.test(p)) {
+        const lp = localBuildPlanning();
         state.chat.push({
           role: 'ai',
-          text: `C'est noté pour tes vacances ! Pas de culpabilité à lever le pied : ton capital musculaire (demi-vie 28 j) ne s'efface pas en une pause. Profites-en pour bien récupérer, marcher tranquillement et reprendre en douceur à ton retour.
-
-(Mode local — ajoute une clé Gemini dans Clé API ▾ pour que je mémorise tout dans un vrai dialogue.)`
+          text: `C'est noté pour tes vacances ! Ton capital musculaire (demi-vie 28 j) ne s'efface pas en une pause. Voici une base de planning modifiable autour de tes dates :`,
+          planning: lp.planning
         });
       } else if (/fatigu|épuis|epuis|crev|mal |douleur|courbature/i.test(p)) {
-        state.chat.push({
-          role: 'ai',
-          text: `Message reçu : écoute d'abord ton ressenti. En cas de fatigue ou gêne, privilégie de la mobilité légère, un peu de marche ou une vraie journée de repos plutôt que de forcer — c'est pendant la récupération que le corps progresse.
-
-(Mode local — ajoute une clé Gemini dans Clé API ▾ pour un conseil vraiment personnalisé.)`
-        });
+        state.chat.push({ role: 'ai', text: `Écoute d'abord ton ressenti : mobilité légère ou repos aujourd'hui — c'est pendant la récup que le corps progresse.` });
       } else if (/analyse|forme|oublié|oublie|point/i.test(p) || !userText) {
         state.chat.push({ role: 'ai', text: localCoachAnalysis() });
       } else {
-        state.chat.push({
-          role: 'ai',
-          text: `Bien noté : « ${userText} ».
-
-Je tourne actuellement en Mode local (sans clé Gemini), donc je ne peux pas encore converser librement sur tes messages. Ajoute une clé gratuite dans Clé API ▾ (en haut à droite) pour activer le vrai Coach Gemini !`
-        });
+        state.chat.push({ role: 'ai', text: `Bien noté : « ${userText} ».\nAjoute une clé Gemini dans Clé API ▾ pour un vrai dialogue sur mesure.` });
       }
       saveState(); renderCoach();
     }
@@ -2698,7 +2918,8 @@ Je tourne actuellement en Mode local (sans clé Gemini), donc je ne peux pas enc
       }
     });
     document.getElementById('btnCoachAnalyze').addEventListener('click', () => askCoach('Analyse ma forme actuelle et les qualités oubliées.', false));
-    document.getElementById('btnCoachGenerate').addEventListener('click', () => askCoach('Génère-moi une séance équilibrée adaptée à mon profil.', true));
+    document.getElementById('btnCoachGenerate').addEventListener('click', () => askCoach('Génère-moi une séance équilibrée adaptée à mon profil et à ma récupération.', 'workout'));
+    document.getElementById('btnCoachPlan').addEventListener('click', () => askCoach('Propose-moi un planning équilibré sur les prochains jours en tenant compte de mes pauses et qualités oubliées.', 'planning'));
     document.getElementById('btnCoachSend').addEventListener('click', () => {
       const inp = document.getElementById('coachPromptInput');
       const v = inp.value.trim(); if (!v) return;
