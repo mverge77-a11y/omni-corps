@@ -1,0 +1,9 @@
+{
+  "name": "OMNI Corps — Sport & Santé",
+  "short_name": "OMNI Corps",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "description": "Application Sport, Santé & Coach IA connectée à Firebase et OMNI Marine-life."
+}
