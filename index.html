@@ -185,6 +185,33 @@
       font-size: 0.75rem; color: var(--text-secondary); position: relative;
     }
     .cal-cell.empty { background: transparent; }
+    .cal-cell.vacation {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(148, 163, 184, 0.08),
+        rgba(148, 163, 184, 0.08) 4px,
+        rgba(15, 18, 25, 0.7) 4px,
+        rgba(15, 18, 25, 0.7) 8px
+      );
+      color: var(--text-muted);
+      border-color: rgba(148, 163, 184, 0.2);
+      cursor: pointer;
+    }
+    .cal-cell.vacation.has-log {
+      color: var(--text-primary);
+      border-color: rgba(167, 139, 250, 0.35);
+    }
+    .pause-banner {
+      background: rgba(148, 163, 184, 0.1);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      font-size: 0.78rem;
+      margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+
     .cal-cell.today { border-color: var(--lavender); color: var(--text-primary); font-weight: 800; }
     .cal-cell.has-log { color: var(--text-primary); font-weight: 700; }
     .cal-dots { display: flex; gap: 2px; }
@@ -405,7 +432,10 @@
           </div>
         </div>
         <div id="calendarGrid" class="cal-grid"></div>
-        <div class="chip-strip" style="margin-top:10px; gap:8px;" id="calLegend"></div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px;">
+          <div class="chip-strip" style="gap:8px; flex:1;" id="calLegend"></div>
+          <button type="button" class="btn btn-xs btn-ghost" id="btnOpenVacations" style="flex-shrink:0;">+ Pause</button>
+        </div>
       </div>
 
       <!-- Dernières séances filtrables -->
@@ -717,6 +747,41 @@
     </div>
   </div>
 
+
+  <!-- ====================================================================
+       MODALE : PÉRIODES DE VACANCES / PAUSES (jours grisés calendrier)
+       ==================================================================== -->
+  <div id="vacationModal" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="card-title">Vacances / Pauses</h3>
+        <button type="button" class="btn btn-xs btn-ghost" data-close="vacationModal">Fermer</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="muted" style="font-size:0.76rem;">Les jours en pause sont grisés dans le calendrier pour te rappeler que c'est normal de lever le pied. Ta récupération et ton capital glissant restent 100 % honnêtes (tu peux toujours logger une séance pendant tes vacances).</div>
+        <div>
+          <label class="label" for="vacLabel">Nom de la pause</label>
+          <input id="vacLabel" class="input" placeholder="Ex : Vacances d'hiver" />
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="label" for="vacStart">Du</label>
+            <input id="vacStart" type="date" class="input" />
+          </div>
+          <div>
+            <label class="label" for="vacEnd">Au (inclus)</label>
+            <input id="vacEnd" type="date" class="input" />
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btnAddVacation">Ajouter cette pause</button>
+        <div style="border-top:1px solid var(--border); padding-top:8px;">
+          <div class="label">Pauses enregistrées</div>
+          <div id="vacationList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ====================================================================
        MODALE : CRÉER UN MODÈLE DE SÉANCE
        ==================================================================== -->
@@ -1011,6 +1076,7 @@
             ]
           }
         ],
+        vacations: [],
         health: [
           { date: '2026-12-17', sleep: 7.5, steps: 8200, water: 1.8, rhr: 60, note: 'Bonne énergie' }
         ],
@@ -1030,6 +1096,7 @@
         if (!raw) return defaultState();
         const p = JSON.parse(raw);
         if (!p.templates || !p.logs) return defaultState();
+        if (!Array.isArray(p.vacations)) p.vacations = [];
         const seeds = defaultState().logs;
         seeds.forEach((s) => {
           const idx = p.logs.findIndex((l) => l.id === s.id);
@@ -1171,7 +1238,14 @@
       const now = Date.now();
       const lastLogDays = state.logs.length ? (now - new Date(state.logs[0].date).getTime()) / 86400000 : 99;
       const lastHealthDays = state.health.length ? (now - new Date(state.health[0].date).getTime()) / 86400000 : 99;
-      if (lastLogDays >= 7 || lastHealthDays >= 7) {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const activeVac = getVacationForDate(todayIso);
+      if (activeVac) {
+        const endFr = new Date(activeVac.end + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+        rem.innerHTML = `<div class="pause-banner"><span>En pause : <strong>${esc(activeVac.label)}</strong> (jusqu'au ${endFr}) — zéro culpabilité.</span><button type="button" class="btn btn-xs btn-ghost" id="btnBannerVacEdit">Gérer</button></div>`;
+        const bve = document.getElementById('btnBannerVacEdit');
+        if (bve) bve.addEventListener('click', openVacationModal);
+      } else if (lastLogDays >= 7 || lastHealthDays >= 7) {
         const msg = lastLogDays >= 7
           ? 'Aucune séance notée depuis 7 jours — pense à logger la dernière si tu l’as faite !'
           : 'Pense à ajouter tes données santé de la semaine (sommeil, pas, eau).';
@@ -1244,6 +1318,9 @@
       } else if (dayLogs.length > 1) {
         openLogDetail(dayLogs[0].id);
         toast(`${dayLogs.length} séances ce jour-là`);
+      } else {
+        const vac = getVacationForDate(key);
+        if (vac) toast(`Pause : ${vac.label} (du ${vac.start} au ${vac.end})`);
       }
     });
     document.getElementById('catalogList').addEventListener('click', (e) => {
@@ -1453,6 +1530,63 @@
       document.getElementById('logDetailModal').classList.remove('hidden');
     }
 
+
+    function getVacationForDate(isoDate) {
+      if (!Array.isArray(state.vacations) || !isoDate) return null;
+      return state.vacations.find((v) => v.start && v.end && isoDate >= v.start && isoDate <= v.end) || null;
+    }
+
+    function openVacationModal() {
+      const today = new Date().toISOString().slice(0, 10);
+      if (!document.getElementById('vacStart').value) document.getElementById('vacStart').value = today;
+      if (!document.getElementById('vacEnd').value) document.getElementById('vacEnd').value = today;
+      renderVacationList();
+      document.getElementById('vacationModal').classList.remove('hidden');
+    }
+
+    function renderVacationList() {
+      const list = document.getElementById('vacationList');
+      if (!list) return;
+      const vacs = (state.vacations || []).slice().sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+      list.innerHTML = vacs.length ? vacs.map((v) => {
+        const sFr = new Date(v.start + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+        const eFr = new Date(v.end + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+        return `
+          <div class="item-row" style="margin-bottom:6px;">
+            <div class="item-main">
+              <div class="item-title">${esc(v.label)}</div>
+              <div class="item-meta">${sFr} → ${eFr}</div>
+            </div>
+            <button type="button" class="btn btn-xs btn-danger" data-del-vac="${esc(v.id)}">✕</button>
+          </div>
+        `;
+      }).join('') : `<div class="muted" style="font-size:0.78rem;">Aucune pause programmée.</div>`;
+      list.querySelectorAll('[data-del-vac]').forEach((b) => b.addEventListener('click', () => {
+        const id = b.getAttribute('data-del-vac');
+        state.vacations = (state.vacations || []).filter((x) => x.id !== id);
+        saveState();
+        renderVacationList();
+        renderHome();
+        toast('Pause supprimée');
+      }));
+    }
+
+    document.getElementById('btnOpenVacations').addEventListener('click', openVacationModal);
+    document.getElementById('btnAddVacation').addEventListener('click', () => {
+      const label = document.getElementById('vacLabel').value.trim() || 'Vacances';
+      const start = document.getElementById('vacStart').value;
+      const end = document.getElementById('vacEnd').value;
+      if (!start || !end) return toast('Choisis une date de début et de fin');
+      if (end < start) return toast('La date de fin doit être après le début');
+      if (!Array.isArray(state.vacations)) state.vacations = [];
+      state.vacations.push({ id: 'vac_' + Date.now(), label, start, end });
+      saveState();
+      document.getElementById('vacLabel').value = '';
+      renderVacationList();
+      renderHome();
+      toast('Pause ajoutée au calendrier !');
+    });
+
     function renderCalendar() {
       const grid = document.getElementById('calendarGrid');
       const dows = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
@@ -1478,8 +1612,10 @@
         for (let d = 1; d <= daysInMonth; d++) {
           const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
           const cats = byDay[key] || [];
+          const vac = getVacationForDate(key);
           const dots = cats.slice(0, 3).map((c) => `<span class="cal-dot" style="background:${(CATEGORIES[c]||{}).color||'#a78bfa'};"></span>`).join('');
-          cells.push(`<div class="cal-cell ${key===todayKey?'today':''} ${cats.length?'has-log':''}" ${cats.length?`data-cal-date="${key}"`:""}>${d}<div class="cal-dots">${dots}</div></div>`);
+          const clickableAttr = (cats.length || vac) ? `data-cal-date="${key}"` : '';
+          cells.push(`<div class="cal-cell ${key===todayKey?'today':''} ${cats.length?'has-log':''} ${vac?'vacation':''}" ${clickableAttr} ${vac?`title="${esc(vac.label)}"`:''}>${d}<div class="cal-dots">${dots}</div></div>`);
         }
       } else {
         const ref = new Date(calRefDate);
@@ -1490,15 +1626,17 @@
           const day = new Date(ref); day.setDate(ref.getDate() + i);
           const key = day.toISOString().slice(0, 10);
           const cats = byDay[key] || [];
+          const vac = getVacationForDate(key);
           const dots = cats.slice(0, 3).map((c) => `<span class="cal-dot" style="background:${(CATEGORIES[c]||{}).color||'#a78bfa'};"></span>`).join('');
-          cells.push(`<div class="cal-cell ${key===todayKey?'today':''} ${cats.length?'has-log':''}" ${cats.length?`data-cal-date="${key}"`:""}>${day.getDate()}<div class="cal-dots">${dots}</div></div>`);
+          const clickableAttr = (cats.length || vac) ? `data-cal-date="${key}"` : '';
+          cells.push(`<div class="cal-cell ${key===todayKey?'today':''} ${cats.length?'has-log':''} ${vac?'vacation':''}" ${clickableAttr} ${vac?`title="${esc(vac.label)}"`:''}>${day.getDate()}<div class="cal-dots">${dots}</div></div>`);
         }
       }
       grid.innerHTML = cells.join('');
 
       document.getElementById('calLegend').innerHTML = Object.values(CATEGORIES).map((c) =>
         `<span style="display:inline-flex; align-items:center; gap:4px; font-size:0.69rem; color:var(--text-secondary); flex-shrink:0;"><span class="cal-dot" style="background:${c.color};"></span>${c.label}</span>`
-      ).join('');
+      ).join('') + `<span style="display:inline-flex; align-items:center; gap:4px; font-size:0.69rem; color:var(--text-muted); flex-shrink:0;"><span class="cal-dot" style="background:#64748b;"></span>Pause</span>`;
     }
 
     document.querySelectorAll('[data-calmode]').forEach((b) => b.addEventListener('click', () => {
@@ -2064,7 +2202,7 @@
       const last = state.logs[0];
       const h = state.health[0];
       const lastStats = last ? [last.distanceKm ? last.distanceKm + 'km' : '', last.avgPace ? 'allure ' + last.avgPace : '', last.avgBpm ? 'FC ' + last.avgBpm + (last.maxBpm ? '/' + last.maxBpm : '') : '', last.cardioLoad ? 'charge FC ' + last.cardioLoad : '', last.elevationGainM ? 'D+ ' + last.elevationGainM + 'm' : '', last.strideLengthM ? 'foulée ' + last.strideLengthM + 'm' : ''].filter(Boolean).join(', ') : '';
-      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}.`;
+      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''}`;
     }
 
     function localCoachAnalysis() {
@@ -2420,6 +2558,7 @@ Je tourne actuellement en Mode local (sans clé Gemini), donc je ne peux pas enc
             if (remote && remote.templates && remote.logs) {
               const localKey = state.apiKey || '';
               state = remote;
+              if (!Array.isArray(remote.vacations)) remote.vacations = [];
               if (localKey) state.apiKey = localKey;
               _origSaveState();
               setSyncBadge('☁️ Sync', true);
