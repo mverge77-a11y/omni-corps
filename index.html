@@ -453,6 +453,13 @@
          ONGLET 2 : SÉANCES (Catalogue par catégorie + Compteurs)
          ================================================================== -->
     <main id="view-sessions" class="view hidden">
+      <div class="card" style="padding:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; border-color:rgba(167,139,250,0.3); background:linear-gradient(135deg, rgba(167,139,250,0.12), rgba(52,211,153,0.06));">
+        <div>
+          <div style="font-size:0.88rem; font-weight:700;">Propositions de planning</div>
+          <div class="muted" style="font-size:0.73rem;">Avant / pendant / après tes pauses &amp; qualités oubliées</div>
+        </div>
+        <button type="button" class="btn btn-xs btn-primary" id="btnOpenPlanning">Ouvrir ›</button>
+      </div>
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">Catalogue des séances</h2>
@@ -867,6 +874,22 @@
     <div class="fullpage-body" id="detailBody"></div>
   </div>
 
+
+  <!-- ====================================================================
+       PLEINE PAGE : PROPOSITIONS DE PLANNING (Avant / Pendant / Après pause)
+       ==================================================================== -->
+  <div id="planningOverlay" class="fullpage-detail hidden" role="dialog" aria-modal="true">
+    <div class="fullpage-head">
+      <button type="button" class="btn btn-xs btn-ghost" data-close="planningOverlay">← Retour</button>
+      <div style="min-width:0; flex:1; text-align:center;">
+        <h3 class="card-title">Propositions de planning</h3>
+        <div class="muted" id="planningSub" style="font-size:0.7rem;">Adapté à tes pauses &amp; ta récup</div>
+      </div>
+      <button type="button" class="btn btn-xs btn-ghost" id="btnPlanVacQuick">+ Pause</button>
+    </div>
+    <div class="fullpage-body" id="planningBody"></div>
+  </div>
+
   <script>
     /* ======================================================================
        CONSTANTES, CATÉGORIES & QUALITÉS ATHLÉTIQUES (RPG)
@@ -1077,6 +1100,7 @@
           }
         ],
         vacations: [],
+        plannedSlots: [],
         health: [
           { date: '2026-12-17', sleep: 7.5, steps: 8200, water: 1.8, rhr: 60, note: 'Bonne énergie' }
         ],
@@ -1097,6 +1121,7 @@
         const p = JSON.parse(raw);
         if (!p.templates || !p.logs) return defaultState();
         if (!Array.isArray(p.vacations)) p.vacations = [];
+        if (!Array.isArray(p.plannedSlots)) p.plannedSlots = [];
         const seeds = defaultState().logs;
         seeds.forEach((s) => {
           const idx = p.logs.findIndex((l) => l.id === s.id);
@@ -1585,6 +1610,203 @@
       renderVacationList();
       renderHome();
       toast('Pause ajoutée au calendrier !');
+    });
+
+
+    /* ======================================================================
+       PROPOSITIONS DE PLANNING (Avant / Pendant / Après pause + Qualités)
+       ====================================================================== */
+    function formatFrShort(iso) {
+      return new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+
+    function addDaysIso(iso, n) {
+      const d = new Date(iso + 'T12:00:00');
+      d.setDate(d.getDate() + n);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function findTplByCat(cat, fallbackName) {
+      return state.templates.find((t) => t.category === cat) || state.templates.find((t) => (t.name||'').toLowerCase().includes((fallbackName||'').toLowerCase())) || state.templates[0];
+    }
+
+    function buildPlanningProposals() {
+      const today = new Date().toISOString().slice(0, 10);
+      const m = computeMetrics('capital');
+      const sortedQ = QUALITIES.slice().sort((a, b) => (m.quality[a.id] || 0) - (m.quality[b.id] || 0));
+      const lowQ = sortedQ.slice(0, 2).map((q) => q.label);
+
+      const vacs = (state.vacations || []).slice().sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+      const activeVac = vacs.find((v) => today >= v.start && today <= v.end) || null;
+      const upcomingVac = vacs.find((v) => v.start > today) || null;
+
+      const phases = [];
+
+      if (upcomingVac) {
+        const before1 = addDaysIso(upcomingVac.start, -2) >= today ? addDaysIso(upcomingVac.start, -2) : today;
+        const before2 = addDaysIso(upcomingVac.start, -1) >= today ? addDaysIso(upcomingVac.start, -1) : today;
+        const muscuTpl = findTplByCat('muscu', 'bas du corps');
+        const cardioTpl = findTplByCat('cardio', 'escalier');
+        phases.push({
+          title: `Avant « ${upcomingVac.label} » (densifier)`,
+          badge: `Départ ${formatFrShort(upcomingVac.start)}`,
+          badgeCls: 'pill-lav',
+          desc: "On case une séance complète et un cardio court avant de partir, sans dépasser ta récup.",
+          slots: [
+            { label: muscuTpl ? muscuTpl.name : 'Séance Muscu complète', cat: 'muscu', date: before1, tplId: muscuTpl?.id || null, note: 'Force & charge avant la pause' },
+            { label: cardioTpl ? cardioTpl.name : 'Cardio doux 20 min', cat: 'cardio', date: before2, tplId: cardioTpl?.id || null, note: 'Entretien cardio sans fatigue excessive' }
+          ]
+        });
+      }
+
+      if (activeVac || upcomingVac) {
+        const v = activeVac || upcomingVac;
+        const midDate = activeVac ? today : addDaysIso(v.start, 2);
+        const softTpl = findTplByCat('souplesse', 'souplesse');
+        phases.push({
+          title: `Pendant « ${v.label} » (optionnel & léger)`,
+          badge: `${formatFrShort(v.start)} → ${formatFrShort(v.end)}`,
+          badgeCls: 'pill-dim',
+          desc: "Zéro obligation : si tu as envie de bouger, privilégie des formats 10–15 min sans matériel.",
+          slots: [
+            { label: softTpl ? softTpl.name : 'Mobilité & Souplesse 15 min', cat: 'souplesse', date: midDate, tplId: softTpl?.id || null, note: 'Garde la fluidité articulaire' },
+            { label: 'Marche active ou exploration 30 min', cat: 'cardio', date: addDaysIso(midDate, 2) <= v.end ? addDaysIso(midDate, 2) : midDate, tplId: null, note: 'Plaisir & mouvement doux' }
+          ]
+        });
+      }
+
+      const resumeStart = activeVac ? addDaysIso(activeVac.end, 1) : (upcomingVac ? addDaysIso(upcomingVac.end, 1) : addDaysIso(today, 1));
+      const muscuTpl = findTplByCat('muscu', 'bas du corps');
+      const softTpl = findTplByCat('souplesse', 'souplesse');
+      const exploTpl = findTplByCat('explosivite', 'explosivité');
+      const thirdCat = sortedQ[0]?.id === 'explosivite' ? 'explosivite' : 'cardio';
+      const thirdTpl = thirdCat === 'explosivite' ? exploTpl : findTplByCat('cardio', 'escalier');
+
+      phases.push({
+        title: (activeVac || upcomingVac) ? 'Reprise en douceur' : 'Semaine équilibrée proposée',
+        badge: `Focus : ${lowQ.join(' + ')}`,
+        badgeCls: 'pill-eme',
+        desc: `Cible tes qualités les moins travaillées sur les 28 derniers jours (${lowQ.join(', ')}).`,
+        slots: [
+          { label: softTpl ? softTpl.name : 'Mobilité & Souplesse (15 min)', cat: 'souplesse', date: resumeStart, tplId: softTpl?.id || null, note: 'Relance souplesse / proprio en douceur' },
+          { label: muscuTpl ? muscuTpl.name : 'Muscu complète (40 min)', cat: 'muscu', date: addDaysIso(resumeStart, 2), tplId: muscuTpl?.id || null, note: 'Progression charge & contrôle' },
+          { label: thirdTpl ? thirdTpl.name : 'Cardio ou Explosivité (20 min)', cat: thirdCat, date: addDaysIso(resumeStart, 4), tplId: thirdTpl?.id || null, note: `Rééquilibre ${sortedQ[0]?.label || 'cardio'}` }
+        ]
+      });
+
+      return { phases, lowQ, activeVac, upcomingVac };
+    }
+
+    function openPlanning() {
+      renderPlanning();
+      document.getElementById('planningOverlay').classList.remove('hidden');
+    }
+
+    function renderPlanning() {
+      const { phases, lowQ, activeVac, upcomingVac } = buildPlanningProposals();
+      document.getElementById('planningSub').textContent = activeVac
+        ? `Pause en cours : ${activeVac.label}`
+        : (upcomingVac ? `Prochaine pause : ${upcomingVac.label}` : `Priorités : ${lowQ.join(' + ')}`);
+
+      const saved = (state.plannedSlots || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const savedHtml = `
+        <div class="detail-section">
+          <div class="detail-sec-title">Mon planning prévu (${saved.length})</div>
+          ${saved.length ? saved.map((s) => {
+            const cat = CATEGORIES[s.cat] || { label: s.cat, color: '#a78bfa' };
+            return `
+              <div class="item-row" style="margin-bottom:6px; ${s.done?'opacity:0.55;':''}">
+                <div class="item-main">
+                  <div class="item-title" style="display:flex; align-items:center; gap:7px;">
+                    <span style="width:8px; height:8px; border-radius:50%; background:${cat.color};"></span>
+                    <span style="${s.done?'text-decoration:line-through;':''}">${esc(s.label)}</span>
+                  </div>
+                  <div class="item-meta">${formatFrShort(s.date)} · ${esc(cat.label)}</div>
+                </div>
+                <div class="btn-row" style="gap:4px;">
+                  ${s.tplId && !s.done ? `<button type="button" class="btn btn-xs btn-primary" data-plan-launch="${esc(s.tplId)}">Go</button>` : ''}
+                  <button type="button" class="btn btn-xs ${s.done?'btn-emerald':'btn-ghost'}" data-plan-toggle="${esc(s.id)}">✓</button>
+                  <button type="button" class="btn btn-xs btn-danger" data-plan-del="${esc(s.id)}">✕</button>
+                </div>
+              </div>
+            `;
+          }).join('') : `<div class="muted" style="font-size:0.78rem;">Appuie sur « + Planifier » ci-dessous pour ajouter une séance à ton planning.</div>`}
+        </div>
+      `;
+
+      const phasesHtml = phases.map((ph, pIdx) => `
+        <div class="detail-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px;">
+            <div class="detail-sec-title" style="margin:0;">${esc(ph.title)}</div>
+            <span class="pill ${ph.badgeCls}" style="font-size:0.65rem;">${esc(ph.badge)}</span>
+          </div>
+          <div class="muted" style="font-size:0.75rem; margin-bottom:8px;">${esc(ph.desc)}</div>
+          ${ph.slots.map((sl, sIdx) => {
+            const cat = CATEGORIES[sl.cat] || { label: sl.cat, color: '#a78bfa' };
+            return `
+              <div class="item-row" style="margin-bottom:6px; background:#090c12;">
+                <div class="item-main">
+                  <div class="item-title" style="display:flex; align-items:center; gap:7px;">
+                    <span style="width:8px; height:8px; border-radius:50%; background:${cat.color};"></span>
+                    ${esc(sl.label)}
+                  </div>
+                  <div class="item-meta">${formatFrShort(sl.date)} · ${esc(sl.note)}</div>
+                </div>
+                <div class="btn-row" style="gap:4px;">
+                  ${sl.tplId ? `<button type="button" class="btn btn-xs btn-primary" data-plan-launch="${esc(sl.tplId)}">Lancer</button>` : ''}
+                  <button type="button" class="btn btn-xs btn-ghost" data-plan-add="${pIdx}-${sIdx}">+ Planifier</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `).join('');
+
+      document.getElementById('planningBody').innerHTML = `
+        ${savedHtml}
+        ${phasesHtml}
+        <button type="button" class="btn btn-emerald" id="btnPlanAskCoach" style="width:100%;">Ajuster ce planning avec le Coach IA ✨</button>
+      `;
+
+      const body = document.getElementById('planningBody');
+      body.querySelectorAll('[data-plan-launch]').forEach((b) => b.addEventListener('click', () => {
+        document.getElementById('planningOverlay').classList.add('hidden');
+        startLive(b.getAttribute('data-plan-launch'));
+      }));
+      body.querySelectorAll('[data-plan-add]').forEach((b) => b.addEventListener('click', () => {
+        const [pi, si] = b.getAttribute('data-plan-add').split('-').map(Number);
+        const sl = phases[pi]?.slots[si];
+        if (!sl) return;
+        if (!Array.isArray(state.plannedSlots)) state.plannedSlots = [];
+        state.plannedSlots.push({ id: 'ps_' + Date.now() + '_' + si, label: sl.label, cat: sl.cat, date: sl.date, tplId: sl.tplId, done: false });
+        saveState();
+        renderPlanning();
+        toast('Ajouté à ton planning !');
+      }));
+      body.querySelectorAll('[data-plan-toggle]').forEach((b) => b.addEventListener('click', () => {
+        const id = b.getAttribute('data-plan-toggle');
+        const it = (state.plannedSlots || []).find((x) => x.id === id);
+        if (it) { it.done = !it.done; saveState(); renderPlanning(); }
+      }));
+      body.querySelectorAll('[data-plan-del]').forEach((b) => b.addEventListener('click', () => {
+        const id = b.getAttribute('data-plan-del');
+        state.plannedSlots = (state.plannedSlots || []).filter((x) => x.id !== id);
+        saveState();
+        renderPlanning();
+      }));
+      document.getElementById('btnPlanAskCoach').addEventListener('click', () => {
+        document.getElementById('planningOverlay').classList.add('hidden');
+        goTab('coach');
+        const vacTxt = (state.vacations || []).map((v) => `${v.label} (${v.start} au ${v.end})`).join(', ');
+        document.getElementById('coachPromptInput').value = vacTxt
+          ? `Propose-moi un planning autour de mes pauses : ${vacTxt}`
+          : `Propose-moi un planning équilibré sur la semaine à venir`;
+      });
+    }
+
+    document.getElementById('btnOpenPlanning').addEventListener('click', openPlanning);
+    document.getElementById('btnPlanVacQuick').addEventListener('click', () => {
+      openVacationModal();
     });
 
     function renderCalendar() {
@@ -2559,6 +2781,7 @@ Je tourne actuellement en Mode local (sans clé Gemini), donc je ne peux pas enc
               const localKey = state.apiKey || '';
               state = remote;
               if (!Array.isArray(remote.vacations)) remote.vacations = [];
+              if (!Array.isArray(remote.plannedSlots)) remote.plannedSlots = [];
               if (localKey) state.apiKey = localKey;
               _origSaveState();
               setSyncBadge('☁️ Sync', true);
