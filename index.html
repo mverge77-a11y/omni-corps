@@ -3090,7 +3090,13 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
       const last = state.logs[0];
       const h = state.health[0];
       const lastStats = last ? [last.distanceKm ? last.distanceKm + 'km' : '', last.avgPace ? 'allure ' + last.avgPace : '', last.avgBpm ? 'FC ' + last.avgBpm + (last.maxBpm ? '/' + last.maxBpm : '') : '', last.cardioLoad ? 'charge FC ' + last.cardioLoad : '', last.elevationGainM ? 'D+ ' + last.elevationGainM + 'm' : '', last.strideLengthM ? 'foulée ' + last.strideLengthM + 'm' : ''].filter(Boolean).join(', ') : '';
-      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours.`;
+      const agendaTxt = (typeof omniAgenda !== 'undefined' && omniAgenda.length)
+        ? ' Agenda OMNI Marine-life (RDV à venir -2j/+21j, éviter les conflits): ' + omniAgenda.slice(0, 25).map(e => `${e.date}${e.time ? ' ' + e.time : ' journée'} ${e.title}${e.location ? ' @' + e.location : ''}`).join(' | ') + '.'
+        : '';
+      const routTxt = (typeof omniRoutines !== 'undefined' && omniRoutines.length)
+        ? ' Routines OMNI (dernière validation): ' + omniRoutines.filter(r => r.lastDone).slice(0, 12).map(r => `${r.id}:${r.lastDone}`).join(', ') + '.'
+        : '';
+      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours.${agendaTxt}${routTxt}`;
     }
 
     function localCoachAnalysis() {
@@ -3599,6 +3605,10 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
       }
     } catch (e) {}
 
+    let omniAgenda = [];
+    let omniRoutines = [];
+    let _omniReadUnsub = null;
+
     function setSyncBadge(txt, isOk = false) {
       const btn = document.getElementById('btnQuickSyncInfo');
       if (!btn) return;
@@ -3675,7 +3685,8 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
     if (fbAuth && fbDb) {
       fbAuth.onAuthStateChanged((user) => {
         cloudUser = user || null;
-        if (!user) { setSyncBadge('Connexion', false); return; }
+        if (_omniReadUnsub) { try { _omniReadUnsub(); } catch (_) {} _omniReadUnsub = null; }
+        if (!user) { omniAgenda = []; omniRoutines = []; setSyncBadge('Connexion', false); return; }
         setSyncBadge('⏳ Sync…', false);
         const ref = fbDb.collection('users').doc(user.uid).collection('omni_corps').doc('state');
         ref.onSnapshot((snap) => {
@@ -3702,6 +3713,38 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
             }
           } catch (e) {}
         }, () => setSyncBadge('⚠️ Hors ligne', false));
+        // Lecture seule de l'agenda & routines depuis OMNI Marine-life
+        const omniRef = fbDb.collection('users').doc(user.uid).collection('dashboard').doc('state');
+        _omniReadUnsub = omniRef.onSnapshot((snap) => {
+          if (!snap.exists || !snap.data()?.data) return;
+          try {
+            const omniState = JSON.parse(snap.data().data);
+            const now = new Date();
+            const minD = new Date(now); minD.setDate(minD.getDate() - 2);
+            const maxD = new Date(now); maxD.setDate(maxD.getDate() + 21);
+            const minIso = minD.toISOString().slice(0, 10);
+            const maxIso = maxD.toISOString().slice(0, 10);
+            omniAgenda = (omniState.calendarEvents || [])
+              .filter((ev) => {
+                if (!ev || !ev.date) return false;
+                if (String(ev.id || '').startsWith('omnicorps-')) return false;
+                const d = ev.endDate || ev.date;
+                return d >= minIso && ev.date <= maxIso;
+              })
+              .slice(0, 40)
+              .map((ev) => ({
+                date: ev.date,
+                endDate: ev.endDate || '',
+                time: ev.time || '',
+                allDay: !!ev.allDay,
+                title: ev.title || '',
+                location: ev.location || ''
+              }));
+            omniRoutines = (omniState.routines || [])
+              .slice(0, 25)
+              .map((r) => ({ id: r.id, title: r.title || r.name || r.id, lastDone: r.lastDone || '' }));
+          } catch (e) {}
+        }, () => {});
       });
     }
 
