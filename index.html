@@ -2900,6 +2900,32 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
           `;
         }
 
+        // Carte Actions proposées (Diff modifiable -> Appliquer)
+        if (m.actions && Array.isArray(m.actions.items) && m.actions.items.length) {
+          const actRows = m.actions.items.map((a, ai) => {
+            const d = describeAction(a);
+            return `
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; background:#0f1219; border:1px solid var(--border); border-radius:8px; padding:6px 8px; margin-bottom:5px; font-size:0.75rem;">
+                <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+                  <span class="pill ${d.cls}" style="font-size:0.64rem; padding:2px 6px;">${d.badge}</span>
+                  <span style="overflow:hidden; text-overflow:ellipsis;">${esc(d.text)}</span>
+                </div>
+                ${m.appliedActions ? '' : `<button type="button" class="btn btn-xs btn-danger" style="padding:0; min-width:24px; min-height:24px;" data-act-rem="${idx}-${ai}">✕</button>`}
+              </div>
+            `;
+          }).join('');
+          cardHtml += `
+            <div class="gen-card" style="border-color:rgba(251,191,36,0.45);">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+                <span class="pill pill-amb" style="font-size:0.65rem;">${esc(m.actions.summary || 'Modifications proposées')}</span>
+                ${m.appliedActions ? `<span class="pill pill-eme" style="font-size:0.65rem;">Appliqué ✓</span>` : ''}
+              </div>
+              ${actRows}
+              ${m.appliedActions ? '' : `<button type="button" class="btn btn-xs btn-emerald" style="width:100%; margin-top:4px;" data-act-apply="${idx}">Appliquer (${m.actions.items.length}) ✓</button>`}
+            </div>
+          `;
+        }
+
         return `<div class="msg ${m.role==='user'?'msg-user':'msg-ai'}">${esc(m.text)}${cardHtml}</div>`;
       }).join('');
       list.scrollTop = list.scrollHeight;
@@ -2974,6 +3000,21 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
         const mi = Number(b.dataset.gpAdd);
         state.chat[mi].planning.slots.push({ date: new Date().toISOString().slice(0, 10), label: 'Nouvelle séance', cat: 'muscu', note: '' });
         saveState(); renderCoach();
+      }));
+      list.querySelectorAll('[data-act-rem]').forEach((b) => b.addEventListener('click', () => {
+        const [mi, ai] = b.dataset.actRem.split('-').map(Number);
+        state.chat[mi].actions.items.splice(ai, 1);
+        if (!state.chat[mi].actions.items.length) state.chat[mi].actions = null;
+        saveState(); renderCoach();
+      }));
+      list.querySelectorAll('[data-act-apply]').forEach((b) => b.addEventListener('click', () => {
+        const mi = Number(b.dataset.actApply);
+        const pack = state.chat[mi].actions;
+        if (!pack || !pack.items.length || state.chat[mi].appliedActions) return;
+        const n = applyCoachActions(pack.items);
+        state.chat[mi].appliedActions = true;
+        saveState(); renderHome(); renderSessions(); renderCoach();
+        toast(`${n} modification(s) appliquée(s) !`);
       }));
       list.querySelectorAll('[data-save-plan]').forEach((b) => b.addEventListener('click', () => {
         const mi = Number(b.dataset.savePlan);
@@ -3055,10 +3096,127 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
       };
     }
 
+
+    function buildAgentStateSnapshot() {
+      const today = new Date();
+      const dow = today.toLocaleDateString('fr-FR', { weekday: 'long' });
+      const planned = (state.plannedSlots || []).filter((s) => !s.done).map((s) => ({
+        id: s.id, date: s.date, label: s.label, cat: s.cat, note: s.note || '',
+        exercises: (s.exercises || []).map((e) => ({ name: e.name, sets: e.sets, reps: e.reps, machine: e.machine || '' }))
+      }));
+      const vacs = (state.vacations || []).map((v) => ({ id: v.id, label: v.label, start: v.start, end: v.end }));
+      const tpls = (state.templates || []).map((t) => ({ id: t.id, name: t.name, category: t.category, nbEx: (t.exercises || []).length }));
+      return `Date du jour : ${dow} ${today.toISOString().slice(0, 10)}.
+Séances PRÉVUES existantes (state.plannedSlots) : ${JSON.stringify(planned)}
+Pauses/Vacances existantes (state.vacations) : ${JSON.stringify(vacs)}
+Modèles du catalogue (state.templates) : ${JSON.stringify(tpls)}`;
+    }
+
+    function describeAction(a) {
+      if (a.type === 'delete_planned') return { badge: '− Suppr.', cls: 'pill-cor', text: `Séance prévue : ${a.label || a.id}${a.date ? ' (' + formatFrShort(a.date) + ')' : ''}` };
+      if (a.type === 'update_planned') return { badge: '~ Modif.', cls: 'pill-amb', text: `Séance prévue : ${a.label || a.id}${a.date ? ' → ' + formatFrShort(a.date) : ''}${a.exercises ? ' (' + a.exercises.length + ' exos)' : ''}` };
+      if (a.type === 'add_planned') return { badge: '+ Ajout', cls: 'pill-eme', text: `Séance prévue : ${a.label || 'Séance'}${a.date ? ' le ' + formatFrShort(a.date) : ''}${a.cat ? ' · ' + (CATEGORIES[a.cat]?.label || a.cat) : ''}` };
+      if (a.type === 'add_vacation') return { badge: '+ Pause', cls: 'pill-sky', text: `${a.label || 'Vacances'} (${a.start} → ${a.end})` };
+      if (a.type === 'delete_vacation') return { badge: '− Pause', cls: 'pill-cor', text: `${a.label || a.id}` };
+      if (a.type === 'add_template') return { badge: '+ Modèle', cls: 'pill-lav', text: `${a.name || 'Modèle'} (${(a.exercises||[]).length} exos)` };
+      if (a.type === 'update_template') return { badge: '~ Modèle', cls: 'pill-amb', text: `${a.name || a.id}` };
+      return { badge: 'Action', cls: 'pill-dim', text: a.label || a.name || a.type };
+    }
+
+    function applyCoachActions(actions) {
+      let count = 0;
+      (actions || []).forEach((a) => {
+        if (a.type === 'delete_planned' && a.id) {
+          const before = (state.plannedSlots || []).length;
+          state.plannedSlots = (state.plannedSlots || []).filter((s) => s.id !== a.id);
+          if (state.plannedSlots.length < before) count++;
+        } else if (a.type === 'update_planned' && a.id) {
+          const s = (state.plannedSlots || []).find((x) => x.id === a.id);
+          if (s) {
+            if (a.date) s.date = a.date;
+            if (a.label) s.label = a.label;
+            if (a.cat && CATEGORIES[a.cat]) s.cat = a.cat;
+            if (a.note !== undefined) s.note = a.note;
+            if (Array.isArray(a.exercises)) {
+              s.exercises = a.exercises.map((e) => ({
+                name: e.name || 'Exercice',
+                cat: CATEGORIES[e.cat] ? e.cat : (s.cat || 'muscu'),
+                muscle: MUSCLE_LABELS[e.muscle] ? e.muscle : 'quads',
+                machine: e.machine || '',
+                sets: Math.max(1, Number(e.sets) || 3),
+                reps: String(e.reps || '10'),
+                weight: String(e.weight || 'PDC'),
+                rest: Math.max(15, Number(e.rest) || 60),
+                isIso: !!e.isIso || /s$/i.test(String(e.reps || ''))
+              }));
+            }
+            count++;
+          }
+        } else if (a.type === 'add_planned') {
+          if (!Array.isArray(state.plannedSlots)) state.plannedSlots = [];
+          const cat = CATEGORIES[a.cat] ? a.cat : 'muscu';
+          const tpl = findTplByCat(cat);
+          const exList = Array.isArray(a.exercises) && a.exercises.length
+            ? a.exercises.map((e) => ({
+                name: e.name || 'Exercice',
+                cat: CATEGORIES[e.cat] ? e.cat : cat,
+                muscle: MUSCLE_LABELS[e.muscle] ? e.muscle : 'quads',
+                machine: e.machine || '',
+                sets: Math.max(1, Number(e.sets) || 3),
+                reps: String(e.reps || '10'),
+                weight: String(e.weight || 'PDC'),
+                rest: Math.max(15, Number(e.rest) || 60),
+                isIso: !!e.isIso || /s$/i.test(String(e.reps || ''))
+              }))
+            : cloneExercisesForSlot(tpl?.id || null, cat);
+          state.plannedSlots.push({
+            id: 'ps_ag_' + Date.now() + '_' + count,
+            label: a.label || 'Séance',
+            cat,
+            date: a.date || new Date().toISOString().slice(0, 10),
+            tplId: tpl?.id || null,
+            note: a.note || '',
+            exercises: exList,
+            miniChat: [],
+            done: false
+          });
+          count++;
+        } else if (a.type === 'add_vacation' && a.start && a.end) {
+          if (!Array.isArray(state.vacations)) state.vacations = [];
+          state.vacations.push({ id: 'vac_ag_' + Date.now() + '_' + count, label: a.label || 'Vacances', start: a.start, end: a.end });
+          count++;
+        } else if (a.type === 'delete_vacation' && a.id) {
+          const before = (state.vacations || []).length;
+          state.vacations = (state.vacations || []).filter((v) => v.id !== a.id);
+          if (state.vacations.length < before) count++;
+        } else if (a.type === 'add_template' && a.name) {
+          state.templates.unshift({
+            id: 'tpl_ag_' + Date.now() + '_' + count,
+            name: a.name,
+            category: CATEGORIES[a.category] ? a.category : 'muscu',
+            note: a.note || '',
+            exercises: Array.isArray(a.exercises) ? a.exercises : []
+          });
+          count++;
+        } else if (a.type === 'update_template' && a.id) {
+          const t = state.templates.find((x) => x.id === a.id);
+          if (t) {
+            if (a.name) t.name = a.name;
+            if (a.category && CATEGORIES[a.category]) t.category = a.category;
+            if (a.note !== undefined) t.note = a.note;
+            if (Array.isArray(a.exercises)) t.exercises = a.exercises;
+            count++;
+          }
+        }
+      });
+      return count;
+    }
+
     function parseCoachBlocks(rawText) {
       let cleanText = String(rawText || '');
       let generated = null;
       let planning = null;
+      let actions = null;
 
       const wMatch = cleanText.match(/```omni_workout\s*([\s\S]*?)```/i);
       if (wMatch) {
@@ -3105,7 +3263,18 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
         } catch (e) {}
       }
 
-      return { cleanText, generated, planning };
+      const aMatch = cleanText.match(/```omni_actions\s*([\s\S]*?)```/i);
+      if (aMatch) {
+        try {
+          const obj = JSON.parse(aMatch[1].trim());
+          if (obj && Array.isArray(obj.actions) && obj.actions.length) {
+            actions = { summary: obj.summary || 'Modifications proposées', items: obj.actions };
+            cleanText = cleanText.replace(aMatch[0], '').trim();
+          }
+        } catch (e) {}
+      }
+
+      return { cleanText, generated, planning, actions };
     }
 
     function localBuildPlanning() {
@@ -3133,10 +3302,27 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
           const sys = `Tu es le coach Sport & Santé personnel de Marine dans OMNI Corps.
 Posture : pédagogue et rassurant (explique brièvement le pourquoi physiologique derrière tes choix, sans blabla inutile).
 Indicateurs de progression : Allure/BPM (cardio) et Charge soulevée (muscu). Ne parle JAMAIS de poids corporel.
-Date du jour : ${new Date().toISOString().slice(0, 10)}.
-Données réelles : ${buildContextSummary()}
+${buildAgentStateSnapshot()}
+Données globales : ${buildContextSummary()}
 
-RÈGLE IMPORTANTE DE FORMATAGE :
+RÈGLE AGENTIQUE IMPORTANTE (TU PEUX MODIFIER / SUPPRIMER / AJOUTER) :
+- Ne supprime JAMAIS l'historique des séances déjà faites.
+- Pour toute demande de modification, déplacement, suppression ou nettoyage de séances prévues, pauses ou modèles existants (ex: "garde seulement la semaine prochaine", "supprime la semaine d'après", "décale jeudi à vendredi", "ajoute une pause"), propose UNIQUEMENT UN bloc :
+\`\`\`omni_actions
+{"summary":"Ex: Nettoyage semaine suivante","actions":[
+  {"type":"delete_planned","id":"ps_exact_id","label":"Nom","date":"YYYY-MM-DD"},
+  {"type":"update_planned","id":"ps_exact_id","date":"YYYY-MM-DD","label":"Nom","cat":"muscu","note":"","exercises":[{"name":"Nom","cat":"muscu","muscle":"quads","sets":3,"reps":"10","rest":60,"machine":""}]},
+  {"type":"add_planned","date":"YYYY-MM-DD","label":"Nom","cat":"cardio","note":"","exercises":[{"name":"Nom","cat":"cardio","muscle":"quads","sets":1,"reps":"20 min","rest":60,"machine":""}]},
+  {"type":"add_vacation","label":"Vacances","start":"YYYY-MM-DD","end":"YYYY-MM-DD"},
+  {"type":"delete_vacation","id":"vac_exact_id","label":"Nom"},
+  {"type":"add_template","name":"Nom","category":"muscu","note":"","exercises":[]},
+  {"type":"update_template","id":"tpl_exact_id","name":"Nom","category":"muscu","note":"","exercises":[]}
+]}
+\`\`\`
+- Utilise TOUJOURS les vrais IDs présents dans state.plannedSlots / state.vacations / state.templates ci-dessus.
+- Explique brièvement en français avant le bloc ce que tu proposes, puis Marine cliquera sur "Appliquer".
+
+AUTRES FORMATS (si simple création sans toucher à l'existant) :
 - Si Marine te demande ou te fait ajuster UNE SÉANCE, termine ta réponse par UN seul bloc :
 \`\`\`omni_workout
 {"name":"Titre","category":"muscu|cardio|mobilite|souplesse|proprio|explosivite|danse","note":"objectif court","exercises":[{"name":"Nom","cat":"muscu","muscle":"quads|glutes|hamstrings|calves|chest|back|shoulders|arms|core","sets":3,"reps":"10","rest":90,"machine":""}]}
@@ -3170,7 +3356,8 @@ RÈGLE IMPORTANTE DE FORMATAGE :
             role: 'ai',
             text: parsed.cleanText || (parsed.generated ? "Voici ma proposition de séance modifiable :" : "Voici ma proposition de planning modifiable :"),
             generated: parsed.generated,
-            planning: parsed.planning
+            planning: parsed.planning,
+            actions: parsed.actions
           };
           saveState(); renderCoach(); return;
         } catch (err) {
