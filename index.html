@@ -1199,6 +1199,41 @@
     }
 
     let state = loadState();
+    function _slotDedupKey(s) {
+      return `${String(s?.date || '').trim()}|${String(s?.cat || 'muscu').trim().toLowerCase()}|${String(s?.label || '').trim().toLowerCase()}`;
+    }
+
+    function dedupePlannedSlots(list) {
+      if (!Array.isArray(list)) return [];
+      const out = [];
+      const seenPending = new Map();
+      for (const s of list) {
+        if (!s || typeof s !== 'object') continue;
+        if (s.done) { out.push(s); continue; }
+        const k = _slotDedupKey(s);
+        if (!seenPending.has(k)) {
+          seenPending.set(k, out.length);
+          out.push(s);
+        } else {
+          const prevIdx = seenPending.get(k);
+          const prev = out[prevIdx];
+          const prevScore = (Array.isArray(prev.exercises) ? prev.exercises.length : 0) + (prev.note ? 1 : 0);
+          const curScore = (Array.isArray(s.exercises) ? s.exercises.length : 0) + (s.note ? 1 : 0);
+          if (curScore > prevScore) out[prevIdx] = s;
+        }
+      }
+      return out;
+    }
+
+    function addUniquePlannedSlot(slot) {
+      if (!Array.isArray(state.plannedSlots)) state.plannedSlots = [];
+      const k = _slotDedupKey(slot);
+      const exists = state.plannedSlots.some((x) => x && !x.done && _slotDedupKey(x) === k);
+      if (exists) return false;
+      state.plannedSlots.push(slot);
+      return true;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORE_KEY);
@@ -1209,6 +1244,7 @@
         if (!p.profile || !Array.isArray(p.profile.gyms)) p.profile = defaultState().profile;
         if (!p.profile.workNote || p.profile.workNote.startsWith('À préciser') || p.profile.workNote === 'Becton Dickinson, Le Pont-de-Claix — Lun–Jeu sur site · Ven télétravail · Week-end dispo si pas de déplacement') p.profile.workNote = defaultState().profile.workNote;
         if (!Array.isArray(p.plannedSlots)) p.plannedSlots = [];
+        p.plannedSlots = dedupePlannedSlots(p.plannedSlots);
         const seeds = defaultState().logs;
         seeds.forEach((s) => {
           const idx = p.logs.findIndex((l) => l.id === s.id);
@@ -2210,7 +2246,8 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
         const sl = phases[pi]?.slots[si];
         if (!sl) return;
         if (!Array.isArray(state.plannedSlots)) state.plannedSlots = [];
-        state.plannedSlots.push({ id: 'ps_' + Date.now() + '_' + si, label: sl.label, cat: sl.cat, date: sl.date, tplId: sl.tplId, note: sl.note || '', exercises: cloneExercisesForSlot(sl.tplId, sl.cat), miniChat: [], done: false });
+        const added = addUniquePlannedSlot({ id: 'ps_' + Date.now() + '_' + si, label: sl.label, cat: sl.cat, date: sl.date, tplId: sl.tplId, note: sl.note || '', exercises: cloneExercisesForSlot(sl.tplId, sl.cat), miniChat: [], done: false });
+        if (!added) { toast('Déjà présent dans ton planning !'); return; }
         saveState();
         renderPlanning();
         toast('Ajouté à ton planning !');
@@ -3061,11 +3098,14 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
       list.querySelectorAll('[data-save-plan]').forEach((b) => b.addEventListener('click', () => {
         const mi = Number(b.dataset.savePlan);
         const pl = state.chat[mi].planning;
-        if (!pl || !pl.slots.length) return;
+        if (!pl || !pl.slots.length || state.chat[mi].savedPlanning) return;
+        state.chat[mi].savedPlanning = true;
+        b.disabled = true;
         if (!Array.isArray(state.plannedSlots)) state.plannedSlots = [];
+        let addedCount = 0;
         pl.slots.forEach((sl, i) => {
           const tpl = findTplByCat(sl.cat);
-          state.plannedSlots.push({
+          const ok = addUniquePlannedSlot({
             id: 'ps_ai_' + Date.now() + '_' + i,
             label: sl.label || 'Séance',
             cat: CATEGORIES[sl.cat] ? sl.cat : 'muscu',
@@ -3076,10 +3116,10 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
             miniChat: [],
             done: false
           });
+          if (ok) addedCount++;
         });
-        state.chat[mi].savedPlanning = true;
         saveState(); renderCoach();
-        toast(`${pl.slots.length} séance(s) ajoutée(s) à ton planning !`);
+        toast(addedCount ? `${addedCount} séance(s) ajoutée(s) à ton planning !` : 'Toutes ces séances étaient déjà planifiées !');
       }));
     }
 
@@ -3217,7 +3257,7 @@ Modèles du catalogue (state.templates) : ${JSON.stringify(tpls)}`;
                 isIso: !!e.isIso || /s$/i.test(String(e.reps || ''))
               }))
             : cloneExercisesForSlot(tpl?.id || null, cat);
-          state.plannedSlots.push({
+          const added = addUniquePlannedSlot({
             id: 'ps_ag_' + Date.now() + '_' + count,
             label: a.label || 'Séance',
             cat,
@@ -3228,7 +3268,7 @@ Modèles du catalogue (state.templates) : ${JSON.stringify(tpls)}`;
             miniChat: [],
             done: false
           });
-          count++;
+          if (added) count++;
         } else if (a.type === 'add_vacation' && a.start && a.end) {
           if (!Array.isArray(state.vacations)) state.vacations = [];
           state.vacations.push({ id: 'vac_ag_' + Date.now() + '_' + count, label: a.label || 'Vacances', start: a.start, end: a.end });
@@ -3705,8 +3745,11 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
               if (!remote.profile || !Array.isArray(remote.profile.gyms)) remote.profile = defaultState().profile;
               if (!remote.profile.workNote || remote.profile.workNote.startsWith('À préciser') || remote.profile.workNote === 'Becton Dickinson, Le Pont-de-Claix — Lun–Jeu sur site · Ven télétravail · Week-end dispo si pas de déplacement') remote.profile.workNote = defaultState().profile.workNote;
               if (!Array.isArray(remote.plannedSlots)) remote.plannedSlots = [];
+              const prevSlotsLen = remote.plannedSlots.length;
+              remote.plannedSlots = dedupePlannedSlots(remote.plannedSlots);
               state.apiKey = localKey;
               _origSaveState();
+              if (remote.plannedSlots.length < prevSlotsLen) scheduleCloudSave();
               setSyncBadge('☁️ Sync', true);
               const activeNav = document.querySelector('.nav-btn.active')?.dataset.nav || 'home';
               goTab(activeNav);
