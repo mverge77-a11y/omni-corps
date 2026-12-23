@@ -418,6 +418,9 @@
         </div>
       </div>
 
+      <!-- Séries & Harmonie RPG (compact) -->
+      <div class="grid-3" id="homeStreakStrip" style="margin-bottom:12px;"></div>
+
       <!-- Calendrier Semaine / Mois -->
       <div class="card">
         <div class="cal-head">
@@ -496,7 +499,7 @@
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">Profil Athlète Complet (RPG)</h2>
-          <span class="pill pill-lav" id="rpgLevelBadge">Niv. 1</span>
+          <div style="display:flex; gap:5px; align-items:center;"><span class="pill pill-eme" id="rpgHarmonyBadge">0%</span><span class="pill pill-lav" id="rpgLevelBadge">Niv. 1</span></div>
         </div>
         <div style="display:flex; justify-content:center; margin:4px 0 8px 0;" id="rpgRadarContainer"></div>
         <div id="rpgBarsContainer"></div>
@@ -1250,6 +1253,67 @@
       return { muscle, quality, recovery, lastHitH };
     }
 
+
+    function isoWeekKey(dateObj) {
+      const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+    }
+
+    function isWeekCoveredByVacation(refDate) {
+      const d = new Date(refDate);
+      const off = (d.getDay() + 6) % 7;
+      const mon = new Date(d); mon.setDate(d.getDate() - off);
+      const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+      let vacDays = 0;
+      for (let i = 0; i < 7; i++) {
+        const cur = new Date(mon); cur.setDate(mon.getDate() + i);
+        if (getVacationForDate(cur.toISOString().slice(0, 10))) vacDays++;
+      }
+      return vacDays >= 4;
+    }
+
+    function computeStreaksAndHarmony() {
+      const activeWeeks = new Set();
+      state.logs.forEach((l) => {
+        if (l.date) activeWeeks.add(isoWeekKey(new Date(l.date)));
+      });
+
+      let streak = 0;
+      const cur = new Date();
+      for (let w = 0; w < 52; w++) {
+        const key = isoWeekKey(cur);
+        if (activeWeeks.has(key)) {
+          streak++;
+        } else if (w === 0) {
+          // Semaine en cours pas encore terminée : ne casse pas la série
+        } else if (isWeekCoveredByVacation(cur)) {
+          // Semaine majoritairement en pause : préserve la série visuelle sans inventer de séance
+        } else {
+          break;
+        }
+        cur.setDate(cur.getDate() - 7);
+      }
+
+      const now = new Date();
+      const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const monthCount = state.logs.filter((l) => (l.date || '').slice(0, 7) === monthKey).length;
+
+      // Harmonie des 6 qualités athlétiques (glissant 28j) : nombre de qualités actives + régularité
+      const m = computeMetrics('capital');
+      const vals = QUALITIES.map((q) => m.quality[q.id] || 0);
+      const activeQ = vals.filter((v) => v > 0.1).length;
+      const maxQ = Math.max(0.01, ...vals);
+      const sumNorm = vals.reduce((s, v) => s + Math.min(1, v / maxQ), 0) / QUALITIES.length;
+      const harmonyPct = vals.some((v) => v > 0) ? Math.round(((activeQ / QUALITIES.length) * 0.6 + sumNorm * 0.4) * 100) : 0;
+
+      const label = harmonyPct >= 80 ? 'Équilibrée' : (harmonyPct >= 50 ? 'En cours' : 'À varier');
+      return { streak, monthCount, harmonyPct, activeQ, label };
+    }
+
     /* ======================================================================
        ONGLET 1 : ACCUEIL (Calendrier + Rappels hebdo + Dernières séances)
        ====================================================================== */
@@ -1279,6 +1343,25 @@
         rem.innerHTML = '';
       }
 
+      const sh = computeStreaksAndHarmony();
+      const stripEl = document.getElementById('homeStreakStrip');
+      if (stripEl) {
+        const hCol = sh.harmonyPct >= 80 ? 'var(--emerald)' : (sh.harmonyPct >= 50 ? 'var(--amber)' : 'var(--lavender)');
+        stripEl.innerHTML = `
+          <div class="kpi-box" style="text-align:center;">
+            <div class="kpi-val" style="color:var(--amber);">${sh.streak}</div>
+            <div class="kpi-lbl">Série (sem.)</div>
+          </div>
+          <div class="kpi-box" style="text-align:center;">
+            <div class="kpi-val" style="color:var(--sky);">${sh.monthCount}</div>
+            <div class="kpi-lbl">Ce mois</div>
+          </div>
+          <div class="kpi-box" style="text-align:center;">
+            <div class="kpi-val" style="color:${hCol};">${sh.harmonyPct}%</div>
+            <div class="kpi-lbl">Harmonie (${sh.activeQ}/6)</div>
+          </div>
+        `;
+      }
       renderCalendar();
 
       // Filtres
@@ -2215,6 +2298,9 @@
       const totalXP = Math.round(state.logs.length * 100 + Object.values(m.quality).reduce((a, b) => a + b * 20, 0));
       const lvl = 1 + Math.floor(totalXP / 300);
       document.getElementById('rpgLevelBadge').textContent = `Niv. ${lvl} · ${totalXP} XP`;
+      const shB = computeStreaksAndHarmony();
+      const hb = document.getElementById('rpgHarmonyBadge');
+      if (hb) hb.textContent = `Harmonie ${shB.harmonyPct}% · ${shB.label}`;
 
       const maxQ = Math.max(1, ...QUALITIES.map((q) => m.quality[q.id] || 0));
       const cx = 110, cy = 96, R = 64;
