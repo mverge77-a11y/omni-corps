@@ -514,8 +514,11 @@
          ================================================================== -->
     <main id="view-coach" class="view hidden">
       <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Coach IA Gemini</h2>
+        <div class="card-head" style="flex-shrink:0;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <h2 class="card-title">Coach IA</h2>
+            <span id="coachModeBadge" class="pill pill-amb" style="font-size:0.68rem;">Mode local</span>
+          </div>
           <button type="button" class="btn btn-xs btn-ghost" id="btnToggleApiConfig">Clé API ▾</button>
         </div>
 
@@ -2013,6 +2016,12 @@
        ====================================================================== */
     function renderCoach() {
       document.getElementById('geminiKeyInput').value = state.apiKey || '';
+      const modeBadge = document.getElementById('coachModeBadge');
+      if (modeBadge) {
+        const hasKey = !!(state.apiKey && state.apiKey.startsWith('AIza'));
+        modeBadge.textContent = hasKey ? 'Gemini actif' : 'Mode local';
+        modeBadge.className = 'pill ' + (hasKey ? 'pill-eme' : 'pill-amb');
+      }
       const list = document.getElementById('coachChatList');
       list.innerHTML = state.chat.map((m, idx) => {
         const genHtml = m.generated ? `
@@ -2108,28 +2117,67 @@
       renderCoach();
 
       if (state.apiKey && state.apiKey.startsWith('AIza')) {
+        const pendingIdx = state.chat.push({ role: 'ai', text: 'Réflexion en cours…' }) - 1;
+        renderCoach();
         try {
-          const sys = `Tu es le coach Sport & Santé personnel de Marine dans OMNI Corps. Posture : pédagogue et rassurant (explique toujours brièvement le pourquoi physiologique derrière tes conseils, sans blabla inutile). Ses 2 vrais indicateurs de progression sont Allure/BPM (cardio) et Charge soulevée (muscu). Ne parle JAMAIS de poids corporel. Données réelles de Marine : ${buildContextSummary()}`;
+          const sys = `Tu es le coach Sport & Santé personnel de Marine dans OMNI Corps. Posture : pédagogue et rassurant (explique toujours brièvement le pourquoi physiologique derrière tes conseils, sans blabla inutile). Ses 2 vrais indicateurs de progression sont Allure/BPM (cardio) et Charge soulevée (muscu). Ne parle JAMAIS de poids corporel. Date du jour : ${new Date().toLocaleDateString('fr-FR')}. Données réelles de Marine : ${buildContextSummary()}`;
+          const historyTurns = state.chat.slice(0, pendingIdx).slice(-10).map((m) => ({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: m.text || '' }]
+          }));
+          const bodyPayload = {
+            systemInstruction: { parts: [{ text: sys }] },
+            contents: historyTurns.length ? historyTurns : [{ role: 'user', parts: [{ text: userText || 'Analyse ma forme.' }] }]
+          };
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts: [{ text: `${sys}\n\nDemande de Marine : ${userText || 'Analyse ma forme et dis-moi ce que je devrais prioriser.'}` }] }] })
+            body: JSON.stringify(bodyPayload)
           });
           const data = await res.json();
           const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (reply) {
-            const gen = wantGenerate ? localGenerateWorkout(userText).generated : null;
-            state.chat.push({ role: 'ai', text: reply, generated: gen });
+          if (!res.ok || !reply) {
+            const errMsg = data?.error?.message || `Erreur API (${res.status})`;
+            state.chat[pendingIdx] = { role: 'ai', text: `⚠️ Gemini n'a pas pu répondre : ${errMsg}` };
             saveState(); renderCoach(); return;
           }
-        } catch (err) {}
+          const gen = wantGenerate ? localGenerateWorkout(userText).generated : null;
+          state.chat[pendingIdx] = { role: 'ai', text: reply, generated: gen };
+          saveState(); renderCoach(); return;
+        } catch (err) {
+          state.chat[pendingIdx] = { role: 'ai', text: `⚠️ Erreur réseau Gemini : ${err?.message || 'inconnue'}` };
+          saveState(); renderCoach(); return;
+        }
       }
 
-      if (wantGenerate || /génère|genere|séance|seance|curl|programme/i.test(userText || '')) {
+      // Mode local (honnête & réactif au contexte)
+      const p = (userText || '').toLowerCase();
+      if (wantGenerate || /génère|genere|séance|seance|curl|programme/i.test(p)) {
         const g = localGenerateWorkout(userText || '');
         state.chat.push({ role: 'ai', text: g.text, generated: g.generated });
-      } else {
+      } else if (/vacance|voyage|pause|absent|congé|conge/i.test(p)) {
+        state.chat.push({
+          role: 'ai',
+          text: `C'est noté pour tes vacances ! Pas de culpabilité à lever le pied : ton capital musculaire (demi-vie 28 j) ne s'efface pas en une pause. Profites-en pour bien récupérer, marcher tranquillement et reprendre en douceur à ton retour.
+
+(Mode local — ajoute une clé Gemini dans Clé API ▾ pour que je mémorise tout dans un vrai dialogue.)`
+        });
+      } else if (/fatigu|épuis|epuis|crev|mal |douleur|courbature/i.test(p)) {
+        state.chat.push({
+          role: 'ai',
+          text: `Message reçu : écoute d'abord ton ressenti. En cas de fatigue ou gêne, privilégie de la mobilité légère, un peu de marche ou une vraie journée de repos plutôt que de forcer — c'est pendant la récupération que le corps progresse.
+
+(Mode local — ajoute une clé Gemini dans Clé API ▾ pour un conseil vraiment personnalisé.)`
+        });
+      } else if (/analyse|forme|oublié|oublie|point/i.test(p) || !userText) {
         state.chat.push({ role: 'ai', text: localCoachAnalysis() });
+      } else {
+        state.chat.push({
+          role: 'ai',
+          text: `Bien noté : « ${userText} ».
+
+Je tourne actuellement en Mode local (sans clé Gemini), donc je ne peux pas encore converser librement sur tes messages. Ajoute une clé gratuite dans Clé API ▾ (en haut à droite) pour activer le vrai Coach Gemini !`
+        });
       }
       saveState(); renderCoach();
     }
@@ -2139,7 +2187,7 @@
     });
     document.getElementById('btnSaveApiKey').addEventListener('click', () => {
       state.apiKey = document.getElementById('geminiKeyInput').value.trim();
-      saveState(); toast(state.apiKey ? 'Clé Gemini enregistrée' : 'Clé effacée');
+      saveState(); renderCoach(); toast(state.apiKey ? 'Clé Gemini enregistrée' : 'Clé effacée');
       document.getElementById('apiConfigPanel').classList.add('hidden');
     });
     document.getElementById('btnCoachAnalyze').addEventListener('click', () => askCoach('Analyse ma forme actuelle et les qualités oubliées.', false));
