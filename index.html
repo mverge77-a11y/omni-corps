@@ -1178,7 +1178,7 @@
         profile: {
           homeMain: 'Rue Kruger, Grenoble',
           homeSecondary: 'Rue Nicolas Chorier, Grenoble (rarement)',
-          workNote: 'À préciser (lieu travail & jours de télétravail)',
+          workNote: 'Becton Dickinson, Le Pont-de-Claix — Lun–Jeu sur site · Ven télétravail · Week-end dispo si pas de déplacement',
           gyms: [
             { name: 'Fifty Nine Grenoble Chavant', address: '7b Place Paul Vallier, 38000 Grenoble', hours: '7j/7 · 6h–23h' },
             { name: 'Fifty Nine Échirolles (Comboire)', address: '32 Rue de Comboire, 38130 Échirolles', hours: '7j/7 · 6h–23h' },
@@ -1207,6 +1207,7 @@
         if (!p.templates || !p.logs) return defaultState();
         if (!Array.isArray(p.vacations)) p.vacations = [];
         if (!p.profile || !Array.isArray(p.profile.gyms)) p.profile = defaultState().profile;
+        if (!p.profile.workNote || p.profile.workNote.startsWith('À préciser')) p.profile.workNote = defaultState().profile.workNote;
         if (!Array.isArray(p.plannedSlots)) p.plannedSlots = [];
         const seeds = defaultState().logs;
         seeds.forEach((s) => {
@@ -3089,7 +3090,7 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
       const last = state.logs[0];
       const h = state.health[0];
       const lastStats = last ? [last.distanceKm ? last.distanceKm + 'km' : '', last.avgPace ? 'allure ' + last.avgPace : '', last.avgBpm ? 'FC ' + last.avgBpm + (last.maxBpm ? '/' + last.maxBpm : '') : '', last.cardioLoad ? 'charge FC ' + last.cardioLoad : '', last.elevationGainM ? 'D+ ' + last.elevationGainM + 'm' : '', last.strideLengthM ? 'foulée ' + last.strideLengthM + 'm' : ''].filter(Boolean).join(', ') : '';
-      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: propose la salle adaptée au lieu du jour (Chavant près du centre/Kruger, Presqu'île près de Chorier/Europole, Échirolles Comboire au sud), ou de la course/mobilité quand la salle n'est pas pratique.`
+      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant (ou course) ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier) ou course/cardio.`;
     }
 
     function localCoachAnalysis() {
@@ -3691,6 +3692,7 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
               state = remote;
               if (!Array.isArray(remote.vacations)) remote.vacations = [];
               if (!remote.profile || !Array.isArray(remote.profile.gyms)) remote.profile = defaultState().profile;
+              if (!remote.profile.workNote || remote.profile.workNote.startsWith('À préciser')) remote.profile.workNote = defaultState().profile.workNote;
               if (!Array.isArray(remote.plannedSlots)) remote.plannedSlots = [];
               state.apiKey = localKey;
               _origSaveState();
