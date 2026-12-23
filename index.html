@@ -260,10 +260,21 @@
     .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s var(--ease); }
 
     /* Chat Coach */
-    .chat-list { display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow-y: auto; padding-right: 2px; margin-bottom: 10px; }
+    #view-coach .card {
+      display: flex; flex-direction: column;
+      height: calc(100dvh - 156px - env(safe-area-inset-bottom, 0px));
+      min-height: 360px;
+      margin-bottom: 0;
+    }
+    .chat-list {
+      display: flex; flex-direction: column; gap: 8px;
+      flex: 1; min-height: 120px; overflow-y: auto;
+      padding-right: 2px; margin-bottom: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
     .msg {
       padding: 10px 12px; border-radius: 14px; font-size: 0.84rem; line-height: 1.45;
-      max-width: 92%;
+      max-width: 92%; white-space: pre-line; word-wrap: break-word;
     }
     .msg-ai { background: var(--bg-surface-2); border: 1px solid var(--border); align-self: flex-start; }
     .msg-user { background: var(--lavender-dim); border: 1px solid rgba(167,139,250,0.35); align-self: flex-end; color: #f5f3ff; }
@@ -508,23 +519,23 @@
           <button type="button" class="btn btn-xs btn-ghost" id="btnToggleApiConfig">Clé API ▾</button>
         </div>
 
-        <div id="apiConfigPanel" class="hidden" style="background:#090c12; border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px;">
+        <div id="apiConfigPanel" class="hidden" style="flex-shrink:0; background:#090c12; border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px;">
           <label class="label" for="geminiKeyInput">Clé API Gemini (optionnel — stockée en local pour ce prototype)</label>
           <div class="btn-row" style="flex-wrap:nowrap;">
             <input id="geminiKeyInput" type="password" class="input" placeholder="AIza..." />
             <button type="button" class="btn btn-sm btn-primary" id="btnSaveApiKey">OK</button>
           </div>
-          <div class="muted" style="margin-top:6px; font-size:0.7rem;">Sans clé, le Coach intelligent fonctionne déjà en local sur toutes tes données. Quand on déploiera sur Firebase, ta clé passera côté serveur (Cloud Functions).</div>
+          <div class="muted" style="margin-top:6px; font-size:0.7rem;">Sans clé, le Coach fonctionne déjà en local. Pour activer Gemini (chat + lecture de captures Google Health), crée une clé gratuite sur <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--lavender);">aistudio.google.com/apikey</a>.</div>
         </div>
 
-        <div class="btn-row" style="margin-bottom:10px;">
+        <div class="btn-row" style="margin-bottom:10px; flex-shrink:0;">
           <button type="button" class="btn btn-sm btn-emerald" id="btnCoachAnalyze">Analyser ma forme</button>
           <button type="button" class="btn btn-sm btn-primary" id="btnCoachGenerate">Générer une séance</button>
         </div>
 
         <div class="chat-list" id="coachChatList"></div>
 
-        <div class="btn-row" style="flex-wrap:nowrap;">
+        <div class="btn-row" style="flex-wrap:nowrap; flex-shrink:0;">
           <input id="coachPromptInput" class="input" placeholder="Ex : j'ai 40 min, pas de leg curl..." />
           <button type="button" class="btn btn-sm btn-primary" id="btnCoachSend">Envoyer</button>
         </div>
