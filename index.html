@@ -563,12 +563,16 @@
         </div>
 
         <div id="apiConfigPanel" class="hidden" style="flex-shrink:0; background:#090c12; border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px;">
-          <label class="label" for="geminiKeyInput">Clé API Gemini (optionnel — stockée en local pour ce prototype)</label>
+          <label class="label" for="geminiKeyInput">Clé API Gemini (stockée uniquement sur cet appareil)</label>
           <div class="btn-row" style="flex-wrap:nowrap;">
-            <input id="geminiKeyInput" type="password" class="input" placeholder="AIza..." />
+            <input id="geminiKeyInput" type="password" class="input" placeholder="Colle ta clé Gemini (AIza...)" autocomplete="off" />
             <button type="button" class="btn btn-sm btn-primary" id="btnSaveApiKey">OK</button>
           </div>
-          <div class="muted" style="margin-top:6px; font-size:0.7rem;">Sans clé, le Coach fonctionne déjà en local. Pour activer Gemini (chat + lecture de captures Google Health), crée une clé gratuite sur <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--lavender);">aistudio.google.com/apikey</a>.</div>
+          <div id="apiKeyStatusLine" class="muted" style="margin-top:6px; font-size:0.72rem;"></div>
+          <div class="btn-row" style="margin-top:6px; justify-content:space-between;">
+            <span class="muted" style="font-size:0.69rem;">Clé gratuite : <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--lavender);">aistudio.google.com/apikey</a></span>
+            <button type="button" class="btn btn-xs btn-ghost" id="btnTestApiKey">Tester</button>
+          </div>
         </div>
 
         <div class="btn-row" style="margin-bottom:10px; flex-shrink:0;">
@@ -898,6 +902,24 @@
        CONSTANTES, CATÉGORIES & QUALITÉS ATHLÉTIQUES (RPG)
        ====================================================================== */
     const STORE_KEY = 'omni_corps_v1';
+    const API_KEY_STORAGE = 'omni_corps_gemini_key';
+    function getSavedApiKey() {
+      try {
+        return (localStorage.getItem(API_KEY_STORAGE) || (state && state.apiKey) || '').trim();
+      } catch (e) { return ((state && state.apiKey) || '').trim(); }
+    }
+    function setSavedApiKey(k) {
+      const clean = (k || '').trim();
+      if (state) state.apiKey = clean;
+      try {
+        if (clean) localStorage.setItem(API_KEY_STORAGE, clean);
+        else localStorage.removeItem(API_KEY_STORAGE);
+      } catch (e) {}
+      return clean;
+    }
+    function hasValidKey() {
+      return getSavedApiKey().length >= 12;
+    }
 
     const CATEGORIES = {
       muscu: { label: 'Muscu', color: '#a78bfa', qualities: ['force'] },
@@ -2461,12 +2483,20 @@
        ONGLET 5 : COACH IA (Gemini API + Cerveau local instantané)
        ====================================================================== */
     function renderCoach() {
-      document.getElementById('geminiKeyInput').value = state.apiKey || '';
+      const savedKey = getSavedApiKey();
+      state.apiKey = savedKey;
+      document.getElementById('geminiKeyInput').value = savedKey;
       const modeBadge = document.getElementById('coachModeBadge');
       if (modeBadge) {
-        const hasKey = !!(state.apiKey && state.apiKey.startsWith('AIza'));
+        const hasKey = savedKey.length >= 12;
         modeBadge.textContent = hasKey ? 'Gemini actif' : 'Mode local';
         modeBadge.className = 'pill ' + (hasKey ? 'pill-eme' : 'pill-amb');
+      }
+      const statusLine = document.getElementById('apiKeyStatusLine');
+      if (statusLine) {
+        statusLine.innerHTML = savedKey.length >= 12
+          ? `<span style="color:var(--emerald);">✅ Clé enregistrée sur cet appareil (…${esc(savedKey.slice(-4))})</span>`
+          : `<span style="color:var(--amber);">Aucune clé enregistrée sur cet appareil.</span>`;
       }
       const list = document.getElementById('coachChatList');
       list.innerHTML = state.chat.map((m, idx) => {
@@ -2562,7 +2592,7 @@
       if (userText) state.chat.push({ role: 'user', text: userText });
       renderCoach();
 
-      if (state.apiKey && state.apiKey.startsWith('AIza')) {
+      if (hasValidKey()) {
         const pendingIdx = state.chat.push({ role: 'ai', text: 'Réflexion en cours…' }) - 1;
         renderCoach();
         try {
@@ -2575,7 +2605,7 @@
             systemInstruction: { parts: [{ text: sys }] },
             contents: historyTurns.length ? historyTurns : [{ role: 'user', parts: [{ text: userText || 'Analyse ma forme.' }] }]
           };
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(getSavedApiKey())}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(bodyPayload)
@@ -2632,9 +2662,31 @@ Je tourne actuellement en Mode local (sans clé Gemini), donc je ne peux pas enc
       document.getElementById('apiConfigPanel').classList.toggle('hidden');
     });
     document.getElementById('btnSaveApiKey').addEventListener('click', () => {
-      state.apiKey = document.getElementById('geminiKeyInput').value.trim();
-      saveState(); renderCoach(); toast(state.apiKey ? 'Clé Gemini enregistrée' : 'Clé effacée');
-      document.getElementById('apiConfigPanel').classList.add('hidden');
+      const k = setSavedApiKey(document.getElementById('geminiKeyInput').value);
+      saveState();
+      renderCoach();
+      toast(k.length >= 12 ? 'Clé Gemini activée !' : (k ? 'Clé trop courte' : 'Clé effacée'));
+      if (k.length >= 12) document.getElementById('apiConfigPanel').classList.add('hidden');
+    });
+    document.getElementById('btnTestApiKey').addEventListener('click', async () => {
+      const k = setSavedApiKey(document.getElementById('geminiKeyInput').value);
+      renderCoach();
+      if (k.length < 12) return toast('Colle d’abord ta clé Gemini');
+      toast('Test en cours…');
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(k)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: 'Réponds juste OK.' }] }] })
+        });
+        const data = await res.json();
+        if (res.ok && data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+          toast('✅ Clé Gemini valide et active !');
+        } else {
+          toast(`❌ ${data?.error?.message || 'Clé refusée (' + res.status + ')'}`);
+        }
+      } catch (e) {
+        toast('❌ Erreur réseau lors du test');
+      }
     });
     document.getElementById('btnCoachAnalyze').addEventListener('click', () => askCoach('Analyse ma forme actuelle et les qualités oubliées.', false));
     document.getElementById('btnCoachGenerate').addEventListener('click', () => askCoach('Génère-moi une séance équilibrée adaptée à mon profil.', true));
@@ -2864,11 +2916,11 @@ Je tourne actuellement en Mode local (sans clé Gemini), donc je ne peux pas enc
           try {
             const remote = JSON.parse(snap.data().data);
             if (remote && remote.templates && remote.logs) {
-              const localKey = state.apiKey || '';
+              const localKey = getSavedApiKey();
               state = remote;
               if (!Array.isArray(remote.vacations)) remote.vacations = [];
               if (!Array.isArray(remote.plannedSlots)) remote.plannedSlots = [];
-              if (localKey) state.apiKey = localKey;
+              state.apiKey = localKey;
               _origSaveState();
               setSyncBadge('☁️ Sync', true);
               const activeNav = document.querySelector('.nav-btn.active')?.dataset.nav || 'home';
@@ -2909,7 +2961,7 @@ Je tourne actuellement en Mode local (sans clé Gemini), donc je ne peux pas enc
       const files = Array.from(e.target.files || []).slice(0, 4);
       e.target.value = '';
       if (!files.length) return;
-      if (!state.apiKey || !state.apiKey.startsWith('AIza')) {
+      if (!hasValidKey()) {
         goTab('coach');
         document.getElementById('apiConfigPanel').classList.remove('hidden');
         return toast('Ajoute d’abord ta clé Gemini dans Coach IA → Clé API');
@@ -2925,7 +2977,7 @@ Je tourne actuellement en Mode local (sans clé Gemini), donc je ne peux pas enc
           });
           parts.push({ inline_data: { mime_type: f.type || 'image/png', data: b64 } });
         }
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(getSavedApiKey())}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: [{ parts }] })
         });
