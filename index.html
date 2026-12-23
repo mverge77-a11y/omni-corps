@@ -216,6 +216,21 @@
     .cal-cell.has-log { color: var(--text-primary); font-weight: 700; }
     .cal-dots { display: flex; gap: 2px; }
     .cal-dot { width: 5px; height: 5px; border-radius: 50%; }
+    .cal-cell.has-planned {
+      border: 1px dashed rgba(56, 189, 248, 0.72);
+      cursor: pointer;
+    }
+    .cal-cell.has-planned:hover {
+      border-color: var(--lavender);
+      background: var(--bg-surface-3);
+    }
+    .cal-dot-planned {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: transparent;
+      border: 1.6px solid currentColor;
+      flex-shrink: 0;
+    }
+
 
     /* Segmented Tabs */
     .seg-tabs {
@@ -1464,11 +1479,16 @@
       if (!cell) return;
       const key = cell.getAttribute('data-cal-date');
       const dayLogs = state.logs.filter((l) => (l.date || '').slice(0, 10) === key);
-      if (dayLogs.length === 1) {
+      const dayPlans = (state.plannedSlots || []).filter((s) => !s.done && s.date === key);
+      if (dayPlans.length >= 1 && !dayLogs.length) {
+        openPlannedDetail(dayPlans[0].id);
+      } else if (dayLogs.length === 1) {
         openLogDetail(dayLogs[0].id);
       } else if (dayLogs.length > 1) {
         openLogDetail(dayLogs[0].id);
         toast(`${dayLogs.length} séances ce jour-là`);
+      } else if (dayPlans.length >= 1) {
+        openPlannedDetail(dayPlans[0].id);
       } else {
         const vac = getVacationForDate(key);
         if (vac) toast(`Pause : ${vac.label} (du ${vac.start} au ${vac.end})`);
@@ -1479,6 +1499,200 @@
       const row = e.target.closest('[data-preview-tpl]');
       if (row) openTemplatePreview(row.getAttribute('data-preview-tpl'));
     });
+
+
+    function cloneExercisesForSlot(tplId, cat) {
+      const tpl = (tplId && state.templates.find((t) => t.id === tplId)) || findTplByCat(cat || 'muscu');
+      if (tpl && Array.isArray(tpl.exercises) && tpl.exercises.length) {
+        return JSON.parse(JSON.stringify(tpl.exercises));
+      }
+      return [];
+    }
+
+    function openPlannedDetail(slotId) {
+      const slot = (state.plannedSlots || []).find((s) => s.id === slotId);
+      if (!slot) return;
+      if (!Array.isArray(slot.exercises)) {
+        slot.exercises = cloneExercisesForSlot(slot.tplId, slot.cat);
+      }
+      if (!Array.isArray(slot.miniChat)) slot.miniChat = [];
+      saveState();
+
+      const cat = CATEGORIES[slot.cat] || { label: slot.cat, color: '#38bdf8' };
+      document.getElementById('detailTitle').textContent = slot.label || 'Séance prévue';
+      document.getElementById('detailSub').textContent = `Prévue le ${formatFrShort(slot.date)} · ${cat.label}`;
+
+      const catOpts = Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${slot.cat===k?'selected':''}>${v.label}</option>`).join('');
+      const exRows = slot.exercises.map((e, ei) => `
+        <div style="background:#090c12; border:1px solid var(--border); border-radius:10px; padding:8px; margin-bottom:6px;">
+          <div style="display:grid; grid-template-columns:1fr 28px; gap:6px; margin-bottom:5px; align-items:center;">
+            <input class="input" style="padding:6px 8px; font-size:0.8rem; font-weight:700;" value="${esc(e.name)}" data-ps-name="${ei}" placeholder="Nom de l'exo" />
+            <button type="button" class="btn btn-xs btn-danger" style="padding:0; min-height:28px;" data-ps-del="${ei}">✕</button>
+          </div>
+          <div class="grid-3">
+            <input class="input" style="padding:5px 6px; font-size:0.74rem; text-align:center; font-family:var(--font-mono);" type="number" min="1" value="${e.sets || 3}" data-ps-sets="${ei}" title="Séries" />
+            <input class="input" style="padding:5px 6px; font-size:0.74rem; text-align:center; font-family:var(--font-mono);" value="${esc(e.reps || '10')}" data-ps-reps="${ei}" title="Reps ou durée" />
+            <input class="input" style="padding:5px 6px; font-size:0.74rem;" value="${esc(e.machine || '')}" data-ps-mach="${ei}" placeholder="Réglage" />
+          </div>
+        </div>
+      `).join('');
+
+      const miniMsgs = slot.miniChat.map((m) => `
+        <div class="msg ${m.role==='user'?'msg-user':'msg-ai'}" style="font-size:0.78rem; padding:8px 10px;">${esc(m.text)}</div>
+      `).join('');
+
+      document.getElementById('detailBody').innerHTML = `
+        <div class="detail-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span class="pill pill-sky">Séance prévue autonome</span>
+            <button type="button" class="btn btn-xs btn-primary" id="btnPsLaunchLive">Lancer Live ›</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:7px;">
+            <input id="psTitleInput" class="input" style="font-weight:700;" value="${esc(slot.label || '')}" />
+            <div class="grid-2">
+              <input id="psDateInput" type="date" class="input" value="${esc(slot.date || '')}" />
+              <select id="psCatInput" class="select">${catOpts}</select>
+            </div>
+            <input id="psNoteInput" class="input" value="${esc(slot.note || '')}" placeholder="Objectif / consigne du jour..." />
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div class="detail-sec-title" style="margin:0;">Exercices (${slot.exercises.length})</div>
+            <button type="button" class="btn btn-xs btn-ghost" id="btnPsAddEx">+ Exo</button>
+          </div>
+          ${exRows || '<div class="muted" style="font-size:0.78rem; margin-bottom:6px;">Aucun exercice — ajoute-en un ou demande au mini-Coach ci-dessous.</div>'}
+        </div>
+
+        <div class="detail-section" style="border-color:rgba(167,139,250,0.35);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <div class="detail-sec-title" style="margin:0; color:var(--lavender);">Mini-Coach IA (cette séance)</div>
+            <span class="pill ${hasValidKey()?'pill-eme':'pill-amb'}" style="font-size:0.64rem;">${hasValidKey()?'Gemini':'Local'}</span>
+          </div>
+          <div id="psMiniChatBox" style="display:flex; flex-direction:column; gap:6px; max-height:190px; overflow-y:auto; margin-bottom:8px;">
+            ${miniMsgs || '<div class="muted" style="font-size:0.75rem;">Dis-moi par exemple : « j’ai que 25 min », « pas de leg curl », ou « j’ai mal au dos ». Je modifie directement cette séance !</div>'}
+          </div>
+          <div class="btn-row" style="flex-wrap:nowrap;">
+            <input id="psMiniPrompt" class="input" style="padding:7px 9px; font-size:0.8rem;" placeholder="Ajuster cette séance…" />
+            <button type="button" class="btn btn-xs btn-primary" id="btnPsMiniSend">Envoyer</button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button type="button" class="btn btn-sm btn-ghost" id="btnPsSaveAsTpl">Sauver modèle</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btnPsDeleteSlot">Supprimer</button>
+        </div>
+      `;
+
+      const body = document.getElementById('detailBody');
+      document.getElementById('psTitleInput').addEventListener('change', (e) => { slot.label = e.target.value.trim() || 'Séance'; saveState(); renderHome(); });
+      document.getElementById('psDateInput').addEventListener('change', (e) => { slot.date = e.target.value; saveState(); renderHome(); });
+      document.getElementById('psCatInput').addEventListener('change', (e) => { slot.cat = e.target.value; saveState(); renderHome(); });
+      document.getElementById('psNoteInput').addEventListener('change', (e) => { slot.note = e.target.value.trim(); saveState(); });
+
+      body.querySelectorAll('[data-ps-name]').forEach((el) => el.addEventListener('change', () => { slot.exercises[Number(el.dataset.psName)].name = el.value.trim(); saveState(); }));
+      body.querySelectorAll('[data-ps-sets]').forEach((el) => el.addEventListener('change', () => { slot.exercises[Number(el.dataset.psSets)].sets = Math.max(1, Number(el.value) || 1); saveState(); }));
+      body.querySelectorAll('[data-ps-reps]').forEach((el) => el.addEventListener('change', () => { slot.exercises[Number(el.dataset.psReps)].reps = el.value.trim(); saveState(); }));
+      body.querySelectorAll('[data-ps-mach]').forEach((el) => el.addEventListener('change', () => { slot.exercises[Number(el.dataset.psMach)].machine = el.value.trim(); saveState(); }));
+      body.querySelectorAll('[data-ps-del]').forEach((b) => b.addEventListener('click', () => {
+        slot.exercises.splice(Number(b.dataset.psDel), 1); saveState(); openPlannedDetail(slot.id);
+      }));
+
+      document.getElementById('btnPsAddEx').addEventListener('click', () => {
+        slot.exercises.push({ name: 'Nouvel exercice', cat: slot.cat || 'muscu', muscle: 'quads', machine: '', sets: 3, reps: '10', weight: 'PDC', rest: 60, isIso: false });
+        saveState(); openPlannedDetail(slot.id);
+      });
+
+      document.getElementById('btnPsLaunchLive').addEventListener('click', () => {
+        document.getElementById('logDetailModal').classList.add('hidden');
+        document.getElementById('planningOverlay').classList.add('hidden');
+        startLiveFromObject({
+          plannedSlotId: slot.id,
+          templateId: slot.tplId || null,
+          name: slot.label || 'Séance prévue',
+          category: slot.cat || 'muscu',
+          exercises: slot.exercises
+        });
+      });
+
+      document.getElementById('btnPsSaveAsTpl').addEventListener('click', () => {
+        state.templates.unshift({
+          id: 'tpl_' + Date.now(),
+          name: slot.label || 'Séance perso',
+          category: slot.cat || 'muscu',
+          note: slot.note || '',
+          exercises: JSON.parse(JSON.stringify(slot.exercises))
+        });
+        saveState();
+        toast('Modèle ajouté à ton Catalogue !');
+      });
+
+      document.getElementById('btnPsDeleteSlot').addEventListener('click', () => {
+        state.plannedSlots = (state.plannedSlots || []).filter((x) => x.id !== slot.id);
+        saveState();
+        document.getElementById('logDetailModal').classList.add('hidden');
+        renderHome();
+        if (!document.getElementById('planningOverlay').classList.contains('hidden')) renderPlanning();
+        toast('Séance prévue supprimée');
+      });
+
+      // Mini-Coach IA dédié à CETTE séance prévue
+      document.getElementById('btnPsMiniSend').addEventListener('click', async () => {
+        const inp = document.getElementById('psMiniPrompt');
+        const msg = inp.value.trim();
+        if (!msg) return;
+        inp.value = '';
+        slot.miniChat.push({ role: 'user', text: msg });
+        saveState(); openPlannedDetail(slot.id);
+
+        if (hasValidKey()) {
+          slot.miniChat.push({ role: 'ai', text: 'Ajustement en cours…' });
+          const pIdx = slot.miniChat.length - 1;
+          openPlannedDetail(slot.id);
+          const sys = `Tu es le mini-Coach IA d'OMNI Corps dédié à UNE séance précise de Marine (ton pédagogue et rassurant, jamais de poids corporel).
+Séance actuelle : ${JSON.stringify({ label: slot.label, date: slot.date, cat: slot.cat, exercises: slot.exercises })}
+Contexte global : ${buildContextSummary()}
+Si Marine demande de modifier/adapter la séance, réponds brièvement ET termine par un bloc JSON strict :
+\`\`\`omni_workout
+{"name":"${slot.label}","category":"${slot.cat}","note":"","exercises":[{"name":"Nom","cat":"muscu","muscle":"quads|glutes|hamstrings|calves|chest|back|shoulders|arms|core","sets":3,"reps":"10","rest":60,"machine":""}]}
+\`\`\``;
+          const turns = slot.miniChat.slice(0, pIdx).slice(-8).map((m) => ({
+            role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }]
+          }));
+          const gRes = await callGeminiWithFallback({ systemInstruction: { parts: [{ text: sys }] }, contents: turns }, getSavedApiKey());
+          if (!gRes.ok) {
+            slot.miniChat[pIdx] = { role: 'ai', text: `⚠️ ${gRes.error}` };
+          } else {
+            const parsed = parseCoachBlocks(gRes.text);
+            slot.miniChat[pIdx] = { role: 'ai', text: parsed.cleanText || 'Séance mise à jour !' };
+            if (parsed.generated && parsed.generated.exercises?.length) {
+              slot.exercises = parsed.generated.exercises;
+              if (parsed.generated.name) slot.label = parsed.generated.name;
+              toast('Exercices mis à jour par le mini-Coach !');
+            }
+          }
+        } else {
+          // Mode local simple : retire l'exo mentionné (ex: curl)
+          const p = msg.toLowerCase();
+          if (p.includes('curl')) {
+            slot.exercises = slot.exercises.filter((e) => !e.name.toLowerCase().includes('curl'));
+            slot.exercises.push({ name: 'Pont Fessier Unilatéral', cat: 'muscu', muscle: 'hamstrings', machine: 'Tapis', sets: 3, reps: '12/côté', weight: 'PDC', rest: 45, isIso: false });
+            slot.miniChat.push({ role: 'ai', text: "C'est fait : j'ai remplacé le Leg Curl par du Pont Fessier Unilatéral !" });
+          } else if (p.includes('court') || p.includes('20') || p.includes('25')) {
+            slot.exercises = slot.exercises.slice(0, 3);
+            slot.miniChat.push({ role: 'ai', text: "J'ai raccourci la séance aux 3 exercices essentiels (~25 min) !" });
+          } else {
+            slot.miniChat.push({ role: 'ai', text: "Ajoute ta clé Gemini dans Coach IA → Clé API ▾ pour que j'adapte librement cette séance selon ton message." });
+          }
+        }
+        saveState(); renderHome(); openPlannedDetail(slot.id);
+      });
+
+      document.getElementById('logDetailModal').classList.remove('hidden');
+      const box = document.getElementById('psMiniChatBox');
+      if (box) box.scrollTop = box.scrollHeight;
+    }
 
     function openTemplatePreview(tplId) {
       const t = state.templates.find((x) => x.id === tplId);
@@ -1502,11 +1716,65 @@
           <div class="detail-sec-title">Exercices (${(t.exercises||[]).length})</div>
           ${exHtml || '<div class="muted">Aucun exercice détaillé.</div>'}
         </div>
-        <button type="button" class="btn btn-primary" id="btnPreviewLaunchNow" style="width:100%;">Lancer en Mode Live ›</button>
+        <div id="tplEditBox" class="detail-section hidden">
+          <div class="detail-sec-title">Modifier ce modèle</div>
+          <div style="display:flex; flex-direction:column; gap:7px;">
+            <input id="teName" class="input" value="${esc(t.name)}" />
+            <input id="teNote" class="input" value="${esc(t.note || '')}" placeholder="Note / objectif" />
+            ${(t.exercises || []).map((e, ei) => `
+              <div style="display:grid; grid-template-columns:1fr 48px 64px 26px; gap:4px; align-items:center;">
+                <input class="input" style="padding:5px 6px; font-size:0.75rem;" value="${esc(e.name)}" data-te-name="${ei}" />
+                <input class="input" style="padding:5px 4px; font-size:0.74rem; text-align:center;" type="number" min="1" value="${e.sets || 3}" data-te-sets="${ei}" />
+                <input class="input" style="padding:5px 4px; font-size:0.74rem; text-align:center;" value="${esc(e.reps || '10')}" data-te-reps="${ei}" />
+                <button type="button" class="btn btn-xs btn-danger" style="padding:0; min-height:28px;" data-te-del="${ei}">✕</button>
+              </div>
+            `).join('')}
+            <div class="grid-2">
+              <button type="button" class="btn btn-xs btn-ghost" id="btnTeAdd">+ Exo</button>
+              <button type="button" class="btn btn-xs btn-emerald" id="btnTeSave">Sauver</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" id="btnPreviewLaunchNow" style="width:100%; margin-bottom:8px;">Lancer en Mode Live ›</button>
+        <div class="grid-2">
+          <button type="button" class="btn btn-sm btn-ghost" id="btnTeToggle">Modifier</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btnTeDeleteTpl">Supprimer</button>
+        </div>
       `;
       document.getElementById('btnPreviewLaunchNow').addEventListener('click', () => {
         document.getElementById('logDetailModal').classList.add('hidden');
         startLive(t.id);
+      });
+      document.getElementById('btnTeToggle').addEventListener('click', () => {
+        document.getElementById('tplEditBox').classList.toggle('hidden');
+      });
+      document.getElementById('btnTeDeleteTpl').addEventListener('click', () => {
+        state.templates = state.templates.filter((x) => x.id !== t.id);
+        saveState();
+        document.getElementById('logDetailModal').classList.add('hidden');
+        renderSessions();
+        toast('Modèle supprimé');
+      });
+      const detB = document.getElementById('detailBody');
+      detB.querySelectorAll('[data-te-name]').forEach((el) => el.addEventListener('change', () => { t.exercises[Number(el.dataset.teName)].name = el.value.trim(); }));
+      detB.querySelectorAll('[data-te-sets]').forEach((el) => el.addEventListener('change', () => { t.exercises[Number(el.dataset.teSets)].sets = Math.max(1, Number(el.value) || 1); }));
+      detB.querySelectorAll('[data-te-reps]').forEach((el) => el.addEventListener('change', () => { t.exercises[Number(el.dataset.teReps)].reps = el.value.trim(); }));
+      detB.querySelectorAll('[data-te-del]').forEach((b) => b.addEventListener('click', () => {
+        t.exercises.splice(Number(b.dataset.teDel), 1); saveState(); openTemplatePreview(t.id);
+        document.getElementById('tplEditBox').classList.remove('hidden');
+      }));
+      document.getElementById('btnTeAdd').addEventListener('click', () => {
+        if (!Array.isArray(t.exercises)) t.exercises = [];
+        t.exercises.push({ name: 'Nouvel exo', cat: t.category || 'muscu', muscle: 'quads', machine: '', sets: 3, reps: '10', weight: 'PDC', rest: 60, isIso: false });
+        saveState(); openTemplatePreview(t.id);
+        document.getElementById('tplEditBox').classList.remove('hidden');
+      });
+      document.getElementById('btnTeSave').addEventListener('click', () => {
+        const nn = document.getElementById('teName').value.trim();
+        if (nn) t.name = nn;
+        t.note = document.getElementById('teNote').value.trim();
+        saveState(); renderSessions(); openTemplatePreview(t.id);
+        toast('Modèle mis à jour !');
       });
       document.getElementById('logDetailModal').classList.remove('hidden');
     }
@@ -1641,8 +1909,9 @@
         </div>
         <div class="grid-2" style="margin-bottom:8px;">
           <button type="button" class="btn btn-sm btn-primary" id="btnToggleEditLog">Modifier / Compléter</button>
-          <button type="button" class="btn btn-sm btn-danger" id="btnDeleteLogNow">Supprimer</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnSaveLogAsTpl">Sauver modèle</button>
         </div>
+        <button type="button" class="btn btn-sm btn-danger" id="btnDeleteLogNow" style="width:100%;">Supprimer cette séance</button>
       `;
 
       document.getElementById('btnToggleEditLog').addEventListener('click', () => {
@@ -1669,6 +1938,17 @@
         renderHome();
         openLogDetail(l.id);
         toast('Séance mise à jour !');
+      });
+      document.getElementById('btnSaveLogAsTpl').addEventListener('click', () => {
+        state.templates.unshift({
+          id: 'tpl_' + Date.now(),
+          name: l.name,
+          category: l.category || 'muscu',
+          note: l.feeling || '',
+          exercises: (l.exercises || []).map((e) => ({ name: e.name, cat: e.cat || l.category || 'muscu', muscle: e.muscle || 'quads', machine: e.machine || '', sets: e.doneSets || 3, reps: '10', weight: 'PDC', rest: 60, isIso: false }))
+        });
+        saveState();
+        toast('Séance sauvegardée dans ton Catalogue !');
       });
       document.getElementById('btnDeleteLogNow').addEventListener('click', () => {
         state.logs = state.logs.filter((x) => x.id !== l.id);
@@ -1841,7 +2121,7 @@
           ${saved.length ? saved.map((s) => {
             const cat = CATEGORIES[s.cat] || { label: s.cat, color: '#a78bfa' };
             return `
-              <div class="item-row" style="margin-bottom:6px; ${s.done?'opacity:0.55;':''}">
+              <div class="item-row clickable" style="margin-bottom:6px; ${s.done?'opacity:0.55;':''}" data-open-planned="${esc(s.id)}">
                 <div class="item-main">
                   <div class="item-title" style="display:flex; align-items:center; gap:7px;">
                     <span style="width:8px; height:8px; border-radius:50%; background:${cat.color};"></span>
@@ -1904,10 +2184,14 @@
         const sl = phases[pi]?.slots[si];
         if (!sl) return;
         if (!Array.isArray(state.plannedSlots)) state.plannedSlots = [];
-        state.plannedSlots.push({ id: 'ps_' + Date.now() + '_' + si, label: sl.label, cat: sl.cat, date: sl.date, tplId: sl.tplId, done: false });
+        state.plannedSlots.push({ id: 'ps_' + Date.now() + '_' + si, label: sl.label, cat: sl.cat, date: sl.date, tplId: sl.tplId, note: sl.note || '', exercises: cloneExercisesForSlot(sl.tplId, sl.cat), miniChat: [], done: false });
         saveState();
         renderPlanning();
         toast('Ajouté à ton planning !');
+      }));
+      body.querySelectorAll('[data-open-planned]').forEach((row) => row.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        openPlannedDetail(row.getAttribute('data-open-planned'));
       }));
       body.querySelectorAll('[data-plan-toggle]').forEach((b) => b.addEventListener('click', () => {
         const id = b.getAttribute('data-plan-toggle');
@@ -1940,12 +2224,17 @@
       const dows = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
       const todayKey = new Date().toISOString().slice(0, 10);
 
-      // Map date -> categories
+      // Map date -> categories (fait) & planned (prévu non fait)
       const byDay = {};
       state.logs.forEach((l) => {
         const key = (l.date || '').slice(0, 10);
         if (!byDay[key]) byDay[key] = [];
         byDay[key].push(l.category);
+      });
+      const planByDay = {};
+      (state.plannedSlots || []).filter((s) => !s.done && s.date).forEach((s) => {
+        if (!planByDay[s.date]) planByDay[s.date] = [];
+        planByDay[s.date].push(s.cat || 'muscu');
       });
 
       let cells = dows.map((d) => `<div class="cal-dow">${d}</div>`);
@@ -1960,10 +2249,12 @@
         for (let d = 1; d <= daysInMonth; d++) {
           const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
           const cats = byDay[key] || [];
+          const plans = planByDay[key] || [];
           const vac = getVacationForDate(key);
-          const dots = cats.slice(0, 3).map((c) => `<span class="cal-dot" style="background:${(CATEGORIES[c]||{}).color||'#a78bfa'};"></span>`).join('');
-          const clickableAttr = (cats.length || vac) ? `data-cal-date="${key}"` : '';
-          cells.push(`<div class="cal-cell ${key===todayKey?'today':''} ${cats.length?'has-log':''} ${vac?'vacation':''}" ${clickableAttr} ${vac?`title="${esc(vac.label)}"`:''}>${d}<div class="cal-dots">${dots}</div></div>`);
+          const dots = cats.slice(0, 2).map((c) => `<span class="cal-dot" style="background:${(CATEGORIES[c]||{}).color||'#a78bfa'};"></span>`).join('')
+            + plans.slice(0, 2).map((c) => `<span class="cal-dot-planned" style="color:${(CATEGORIES[c]||{}).color||'#38bdf8'};"></span>`).join('');
+          const clickableAttr = (cats.length || plans.length || vac) ? `data-cal-date="${key}"` : '';
+          cells.push(`<div class="cal-cell ${key===todayKey?'today':''} ${cats.length?'has-log':''} ${plans.length?'has-planned':''} ${vac?'vacation':''}" ${clickableAttr} ${vac?`title="${esc(vac.label)}"`:''}>${d}<div class="cal-dots">${dots}</div></div>`);
         }
       } else {
         const ref = new Date(calRefDate);
@@ -1974,17 +2265,19 @@
           const day = new Date(ref); day.setDate(ref.getDate() + i);
           const key = day.toISOString().slice(0, 10);
           const cats = byDay[key] || [];
+          const plans = planByDay[key] || [];
           const vac = getVacationForDate(key);
-          const dots = cats.slice(0, 3).map((c) => `<span class="cal-dot" style="background:${(CATEGORIES[c]||{}).color||'#a78bfa'};"></span>`).join('');
-          const clickableAttr = (cats.length || vac) ? `data-cal-date="${key}"` : '';
-          cells.push(`<div class="cal-cell ${key===todayKey?'today':''} ${cats.length?'has-log':''} ${vac?'vacation':''}" ${clickableAttr} ${vac?`title="${esc(vac.label)}"`:''}>${day.getDate()}<div class="cal-dots">${dots}</div></div>`);
+          const dots = cats.slice(0, 2).map((c) => `<span class="cal-dot" style="background:${(CATEGORIES[c]||{}).color||'#a78bfa'};"></span>`).join('')
+            + plans.slice(0, 2).map((c) => `<span class="cal-dot-planned" style="color:${(CATEGORIES[c]||{}).color||'#38bdf8'};"></span>`).join('');
+          const clickableAttr = (cats.length || plans.length || vac) ? `data-cal-date="${key}"` : '';
+          cells.push(`<div class="cal-cell ${key===todayKey?'today':''} ${cats.length?'has-log':''} ${plans.length?'has-planned':''} ${vac?'vacation':''}" ${clickableAttr} ${vac?`title="${esc(vac.label)}"`:''}>${day.getDate()}<div class="cal-dots">${dots}</div></div>`);
         }
       }
       grid.innerHTML = cells.join('');
 
       document.getElementById('calLegend').innerHTML = Object.values(CATEGORIES).map((c) =>
         `<span style="display:inline-flex; align-items:center; gap:4px; font-size:0.69rem; color:var(--text-secondary); flex-shrink:0;"><span class="cal-dot" style="background:${c.color};"></span>${c.label}</span>`
-      ).join('') + `<span style="display:inline-flex; align-items:center; gap:4px; font-size:0.69rem; color:var(--text-muted); flex-shrink:0;"><span class="cal-dot" style="background:#64748b;"></span>Pause</span>`;
+      ).join('') + `<span style="display:inline-flex; align-items:center; gap:4px; font-size:0.69rem; color:var(--sky); flex-shrink:0;"><span class="cal-dot-planned" style="color:var(--sky);"></span>Prévu</span><span style="display:inline-flex; align-items:center; gap:4px; font-size:0.69rem; color:var(--text-muted); flex-shrink:0;"><span class="cal-dot" style="background:#64748b;"></span>Pause</span>`;
     }
 
     document.querySelectorAll('[data-calmode]').forEach((b) => b.addEventListener('click', () => {
@@ -2067,21 +2360,32 @@
     function startLive(templateId) {
       const tpl = state.templates.find((t) => t.id === templateId);
       if (!tpl) return;
-      liveSession = {
+      startLiveFromObject({
+        plannedSlotId: null,
         templateId: tpl.id,
         name: tpl.name,
         category: tpl.category,
+        exercises: tpl.exercises || []
+      });
+    }
+
+    function startLiveFromObject(obj) {
+      liveSession = {
+        plannedSlotId: obj.plannedSlotId || null,
+        templateId: obj.templateId || null,
+        name: obj.name || 'Séance',
+        category: obj.category || 'muscu',
         elapsedSec: 0,
         idx: 0,
         feeling: '',
-        exercises: (tpl.exercises || []).map((ex) => ({
+        exercises: (obj.exercises || []).map((ex) => ({
           ...ex,
           setsArr: Array.from({ length: ex.sets || 1 }, () => ({ weight: ex.weight || 'PDC', reps: ex.reps || '10', done: false })),
           skipped: false
         }))
       };
       document.getElementById('liveOverlay').classList.remove('hidden');
-      document.getElementById('liveTitle').textContent = tpl.name;
+      document.getElementById('liveTitle').textContent = liveSession.name;
       clearInterval(liveTimerInt);
       liveTimerInt = setInterval(() => {
         liveSession.elapsedSec += 1;
@@ -2090,6 +2394,8 @@
       setLiveRest(90, false);
       renderLive();
     }
+
+
 
     function setLiveRest(sec, auto = true) {
       clearInterval(liveRestInt);
@@ -2237,8 +2543,12 @@
           feeling: liveSession.feeling,
           exercises: loggedEx
         });
+        if (liveSession.plannedSlotId) {
+          const ps = (state.plannedSlots || []).find((x) => x.id === liveSession.plannedSlotId);
+          if (ps) ps.done = true;
+        }
         saveState();
-        toast('Séance enregistrée !');
+        toast('Séance enregistrée (prévu → fait) !');
       }
       liveSession = null;
       document.getElementById('liveOverlay').classList.add('hidden');
@@ -2678,6 +2988,9 @@
             cat: CATEGORIES[sl.cat] ? sl.cat : 'muscu',
             date: sl.date || new Date().toISOString().slice(0, 10),
             tplId: tpl?.id || null,
+            note: sl.note || '',
+            exercises: cloneExercisesForSlot(tpl?.id || null, sl.cat || 'muscu'),
+            miniChat: [],
             done: false
           });
         });
