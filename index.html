@@ -1012,6 +1012,21 @@
         cues: ['Imagine un fil qui tire la hanche supérieure vers le plafond.', 'Alignement parfait tête–bassin–pied : commence genou plié sur le banc si besoin.'],
         yt: 'copenhagen plank proper form progression'
       },
+      'planche inversée': {
+        breath: 'Expire en montant la jambe, inspire en reposant doucement sans laisser tomber le bassin.',
+        cues: ['Pousse le sol avec les paumes et ouvre la poitrine vers le plafond.', 'Hanches hautes et alignées : ne laisse pas le bassin pivoter quand la jambe lève.'],
+        yt: 'reverse plank leg lift form tutorial'
+      },
+      'v-sit': {
+        breath: 'Expire à chaque élévation de jambe, garde un buste long et détendu.',
+        cues: ['Imagine un fil au sommet du crâne pour garder le dos droit sans t’arrondir.', 'Mouvement fluide et contrôlé : c’est le centre qui porte la jambe.'],
+        yt: 'v sit alternating leg lift core form'
+      },
+      'dead bug': {
+        breath: 'Expire longuement en éloignant bras et jambe opposés, inspire en revenant au centre.',
+        cues: ['Garde le bas du dos collé au sol comme un aimant.', 'Va lentement : bras et jambe bougent ensemble, bassin totalement immobile.'],
+        yt: 'dead bug alternating arm and leg proper form'
+      },
       'leg extension': {
         breath: 'Expire sur les 3 s de montée, inspire sur les 3 s de descente.',
         cues: ['Pousse dans du miel : zéro à-coup.', 'Plaque le bassin contre le siège.'],
@@ -3146,7 +3161,7 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
       const routTxt = (typeof omniRoutines !== 'undefined' && omniRoutines.length)
         ? ' Routines OMNI (dernière validation): ' + omniRoutines.filter(r => r.lastDone).slice(0, 12).map(r => `${r.id}:${r.lastDone}`).join(', ') + '.'
         : '';
-      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours. Exercices appréciés / inspirés à utiliser quand pertinent: Fente isométrique sur la pointe de pied (quads, fessiers, mollets, proprioception cheville/genou, tendons sans impact, PDC, maison ou salle) ; Planche Copenhague (adducteurs, obliques/gainage profond, stabilité bassin/genou, isométrie sans impact, banc ou chaise, maison ou salle).${agendaTxt}${routTxt}`;
+      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours. Exercices appréciés / inspirés à utiliser quand pertinent: Fente isométrique sur la pointe de pied (quads, fessiers, mollets, proprioception cheville/genou, tendons sans impact, PDC, maison ou salle) ; Planche Copenhague (adducteurs, obliques/gainage profond, stabilité bassin/genou, isométrie sans impact, banc ou chaise, maison ou salle) ; Planche inversée + levée de jambe (chaîne postérieure, fessiers, ischios, épaules, 5/côté, maison) ; V-sit + levée de jambe alternée (abdos profonds, psoas, contrôle postural, 10/côté, maison) ; Dead bug alterné bras/jambe (gainage anti-extension, coordination, protection lombaire, 10/côté, maison).${agendaTxt}${routTxt}`;
     }
 
     function localCoachAnalysis() {
