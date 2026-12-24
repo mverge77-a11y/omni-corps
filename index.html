@@ -1002,6 +1002,11 @@
         cues: ['Recule les fesses comme si tu t’asseyais sur une chaise invisible.', 'Sens-toi étirée vers le plafond par un fil au sommet du crâne.'],
         yt: 'spanish squat form tutorial'
       },
+      'fente': {
+        breath: 'Respiration fluide et régulière en isométrie : inspire 3 s par le nez, expire 4 s sans bloquer.',
+        cues: ['Talon avant décollé, appui ferme sur l’avant-pied comme un ressort.', 'Bassin gainé et buste fier : genou aligné dans l’axe du pied.'],
+        yt: 'isometric split squat calf raise hold form'
+      },
       'leg extension': {
         breath: 'Expire sur les 3 s de montée, inspire sur les 3 s de descente.',
         cues: ['Pousse dans du miel : zéro à-coup.', 'Plaque le bassin contre le siège.'],
@@ -3136,7 +3141,7 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
       const routTxt = (typeof omniRoutines !== 'undefined' && omniRoutines.length)
         ? ' Routines OMNI (dernière validation): ' + omniRoutines.filter(r => r.lastDone).slice(0, 12).map(r => `${r.id}:${r.lastDone}`).join(', ') + '.'
         : '';
-      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours.${agendaTxt}${routTxt}`;
+      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours. Exercices appréciés / inspirés à utiliser quand pertinent: Fente isométrique sur la pointe de pied (quads, fessiers, mollets, proprioception cheville/genou, tendons sans impact, PDC, maison ou salle).${agendaTxt}${routTxt}`;
     }
 
     function localCoachAnalysis() {
