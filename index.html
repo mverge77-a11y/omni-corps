@@ -390,6 +390,53 @@
     .detail-sec-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); font-weight: 700; margin: 0 0 8px 0; }
 
     .hidden { display: none !important; }
+    /* NUTRITION & RECETTES (OLED) */
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #0a0d13;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 12px;
+    }
+    .seg-btn {
+      padding: 9px 10px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid rgba(167,139,250,0.4);
+    }
+    .nutri-row { margin-bottom: 8px; }
+    .nutri-row-head { display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; margin-bottom:3px; }
+    .nutri-bar-bg { width:100%; height:6px; border-radius:999px; background:#090c12; border:1px solid var(--border); overflow:hidden; }
+    .nutri-bar-fill { height:100%; border-radius:999px; transition:width 0.25s ease; }
+    .deficit-box {
+      background: rgba(251,191,36,0.08);
+      border: 1px solid rgba(251,191,36,0.3);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+    }
+    .recipe-card {
+      background: #0b0f16;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .recipe-card.ai-draft { border-style: dashed; border-color: rgba(167,139,250,0.45); }
+    .recipe-tags { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
   </style>
   <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -546,34 +593,87 @@
          ONGLET 4 : SANTÉ (Sommeil, Pas, Eau, Import .tcx / JSON)
          ================================================================== -->
     <main id="view-health" class="view hidden">
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Tendances Santé</h2>
-          <button type="button" class="btn btn-xs btn-primary" id="btnAddHealthLog">+ Jour</button>
-        </div>
-        <div class="grid-3" id="healthKpis"></div>
-        <div id="healthHistoryList" style="margin-top:12px;"></div>
+      <div class="seg-tabs" role="tablist">
+        <button type="button" class="seg-btn active" id="segHealthGeneral">Sommeil &amp; Santé</button>
+        <button type="button" class="seg-btn" id="segHealthNutri">Nutrition &amp; Recettes</button>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Imports &amp; Sauvegarde</h2>
+      <div id="healthPaneGeneral">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Tendances Santé</h2>
+            <button type="button" class="btn btn-xs btn-primary" id="btnAddHealthLog">+ Jour</button>
+          </div>
+          <div class="grid-3" id="healthKpis"></div>
+          <div id="healthHistoryList" style="margin-top:12px;"></div>
         </div>
-        <p class="muted" style="margin:0 0 10px 0;">Importe tes fichiers <strong>.tcx / .xml</strong> (Fitbit, Garmin, montre) ou sauvegarde toutes tes données en JSON.</p>
-        <div class="btn-row">
-          <label class="btn btn-sm btn-emerald" style="cursor:pointer;">
-            Captures Google Health
-            <input type="file" id="inputScreenshots" accept="image/*" multiple hidden />
-          </label>
-          <label class="btn btn-sm btn-sky" style="cursor:pointer;">
-            Importer .tcx / .xml
-            <input type="file" id="inputTcxFile" accept=".tcx,.xml" multiple hidden />
-          </label>
-          <button type="button" class="btn btn-sm btn-ghost" id="btnExportJson">Exporter JSON</button>
-          <label class="btn btn-sm btn-ghost" style="cursor:pointer;">
-            Importer JSON
-            <input type="file" id="inputJsonFile" accept=".json" hidden />
-          </label>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Imports &amp; Sauvegarde</h2>
+          </div>
+          <p class="muted" style="margin:0 0 10px 0;">Importe tes fichiers <strong>.tcx / .xml</strong> (Fitbit, Garmin, montre) ou sauvegarde toutes tes données en JSON.</p>
+          <div class="btn-row">
+            <label class="btn btn-sm btn-emerald" style="cursor:pointer;">
+              Captures Google Health
+              <input type="file" id="inputScreenshots" accept="image/*" multiple hidden />
+            </label>
+            <label class="btn btn-sm btn-sky" style="cursor:pointer;">
+              Importer .tcx / .xml
+              <input type="file" id="inputTcxFile" accept=".tcx,.xml" multiple hidden />
+            </label>
+            <button type="button" class="btn btn-sm btn-ghost" id="btnExportJson">Exporter JSON</button>
+            <label class="btn btn-sm btn-ghost" style="cursor:pointer;">
+              Importer JSON
+              <input type="file" id="inputJsonFile" accept=".json" hidden />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div id="healthPaneNutri" class="hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Macros du jour</h2>
+            <input type="date" id="nutriDateInput" class="input" style="width:auto; padding:4px 8px; font-size:0.76rem;" />
+          </div>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <label class="btn btn-sm btn-emerald" style="cursor:pointer; flex:1;">
+              📸 Photo d’assiette IA
+              <input type="file" id="inputMealPhoto" accept="image/*" capture="environment" hidden />
+            </label>
+            <button type="button" class="btn btn-sm btn-primary" id="btnAddMeal" style="flex:1;">+ Repas</button>
+          </div>
+          <div id="mealAnalyzeStatus" class="muted hidden" style="margin-bottom:8px; font-size:0.78rem;"></div>
+          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;" id="nutriMacroKpis"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Oligo-éléments (7j glissant)</h2>
+            <span class="pill pill-lav" style="font-size:0.68rem;">Sans calories</span>
+          </div>
+          <div id="nutriMicroBars"></div>
+          <div id="nutriDeficitBox" class="deficit-box hidden"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Journal des repas</h2>
+            <span id="mealsCountPill" class="pill pill-sky" style="font-size:0.68rem;">0</span>
+          </div>
+          <div id="mealsList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Carnet de recettes</h2>
+            <button type="button" class="btn btn-xs btn-ghost" id="btnAddRecipe">+ Recette</button>
+          </div>
+          <button type="button" class="btn btn-sm btn-sky" id="btnSuggestRecipes" style="width:100%; margin-bottom:10px;">✨ Proposer 2 recettes (selon mes manques)</button>
+          <div id="aiRecipesStatus" class="muted hidden" style="margin-bottom:8px; font-size:0.78rem;"></div>
+          <div id="aiRecipesBox"></div>
+          <div id="savedRecipesList"></div>
         </div>
       </div>
     </main>
@@ -791,6 +891,100 @@
     </div>
   </div>
 
+  <!-- ====================================================================
+       MODALE : AJOUT / ÉDITION REPAS (Manuel, Texte IA ou Photo IA)
+       ==================================================================== -->
+  <div id="mealModal" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="card-title" id="mealModalTitle">Ajouter un repas</h3>
+        <button type="button" class="btn btn-xs btn-ghost" data-close="mealModal">Fermer</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="grid-2">
+          <div>
+            <label class="label" for="mlDate">Date</label>
+            <input id="mlDate" type="date" class="input" />
+          </div>
+          <div>
+            <label class="label" for="mlType">Moment</label>
+            <select id="mlType" class="select">
+              <option value="dej">Déjeuner</option>
+              <option value="pdj">Petit-déj</option>
+              <option value="collation">Collation</option>
+              <option value="diner">Dîner</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="label" for="mlName">Contenu du repas</label>
+          <div class="btn-row" style="flex-wrap:nowrap;">
+            <input id="mlName" type="text" class="input" placeholder="Ex : Bol skyr, avoine, noix, kiwi..." />
+            <button type="button" class="btn btn-sm btn-sky" id="btnEstimateMealText" title="Estimer via IA">✨ IA</button>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;">
+          <div><label class="label" for="mlProt">Prot (g)</label><input id="mlProt" type="number" step="0.5" class="input" placeholder="0" /></div>
+          <div><label class="label" for="mlCarb">Gluc (g)</label><input id="mlCarb" type="number" step="0.5" class="input" placeholder="0" /></div>
+          <div><label class="label" for="mlFat">Lip (g)</label><input id="mlFat" type="number" step="0.5" class="input" placeholder="0" /></div>
+          <div><label class="label" for="mlFib">Fib (g)</label><input id="mlFib" type="number" step="0.5" class="input" placeholder="0" /></div>
+        </div>
+        <div class="muted" style="font-size:0.72rem; margin-bottom:-4px;">Oligo-éléments estimés (optionnel) :</div>
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;">
+          <div><label class="label" for="mlFe">Fer (mg)</label><input id="mlFe" type="number" step="0.1" class="input" placeholder="0" /></div>
+          <div><label class="label" for="mlMg">Mg (mg)</label><input id="mlMg" type="number" step="1" class="input" placeholder="0" /></div>
+          <div><label class="label" for="mlCa">Ca (mg)</label><input id="mlCa" type="number" step="1" class="input" placeholder="0" /></div>
+          <div><label class="label" for="mlZn">Zn (mg)</label><input id="mlZn" type="number" step="0.1" class="input" placeholder="0" /></div>
+          <div><label class="label" for="mlVitC">Vit.C (mg)</label><input id="mlVitC" type="number" step="1" class="input" placeholder="0" /></div>
+          <div><label class="label" for="mlVitD">Vit.D (µg)</label><input id="mlVitD" type="number" step="0.1" class="input" placeholder="0" /></div>
+          <div><label class="label" for="mlB12">B12 (µg)</label><input id="mlB12" type="number" step="0.1" class="input" placeholder="0" /></div>
+          <div><label class="label" for="mlOmega3">Ω3 (g)</label><input id="mlOmega3" type="number" step="0.1" class="input" placeholder="0" /></div>
+        </div>
+        <div>
+          <label class="label" for="mlNote">Note / Ressenti digestion / énergie</label>
+          <input id="mlNote" type="text" class="input" placeholder="Optionnel (ex : bien rassasiée)" />
+        </div>
+        <button type="button" class="btn btn-emerald" id="btnSaveMeal">Enregistrer le repas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODALE : AJOUT RECETTE AU CARNET
+       ==================================================================== -->
+  <div id="recipeModal" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="card-title">Nouvelle recette</h3>
+        <button type="button" class="btn btn-xs btn-ghost" data-close="recipeModal">Fermer</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="grid-2">
+          <div>
+            <label class="label" for="rcTitle">Titre</label>
+            <input id="rcTitle" type="text" class="input" placeholder="Ex : Bowl lentilles-saumon-épinards" />
+          </div>
+          <div>
+            <label class="label" for="rcTime">Temps (min)</label>
+            <input id="rcTime" type="number" class="input" placeholder="20" />
+          </div>
+        </div>
+        <div>
+          <label class="label" for="rcIngredients">Ingrédients (1 par ligne ou séparés par virgules)</label>
+          <textarea id="rcIngredients" class="textarea" rows="3" placeholder="Lentilles vertes, pavé de saumon, épinards frais, graines de courge, citron..."></textarea>
+        </div>
+        <div>
+          <label class="label" for="rcSteps">Étapes rapides</label>
+          <textarea id="rcSteps" class="textarea" rows="3" placeholder="1. Cuire les lentilles..."></textarea>
+        </div>
+        <div>
+          <label class="label" for="rcBoosts">Atouts (macros / oligo-éléments)</label>
+          <input id="rcBoosts" type="text" class="input" placeholder="Ex : Fer, Magnésium, Oméga-3, Protéines" />
+        </div>
+        <button type="button" class="btn btn-emerald" id="btnSaveRecipe">Enregistrer au carnet</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ====================================================================
        MODALE : PÉRIODES DE VACANCES / PAUSES (jours grisés calendrier)
@@ -1211,6 +1405,8 @@
           ]
         },
         plannedSlots: [],
+        meals: [],
+        recipes: [],
         health: [
           { date: '2026-12-17', sleep: 7.5, steps: 8200, water: 1.8, rhr: 60, note: 'Bonne énergie' }
         ],
@@ -1270,6 +1466,8 @@
         if (!p.profile.workNote || p.profile.workNote.startsWith('À préciser') || p.profile.workNote === 'Becton Dickinson, Le Pont-de-Claix — Lun–Jeu sur site · Ven télétravail · Week-end dispo si pas de déplacement') p.profile.workNote = defaultState().profile.workNote;
         if (!Array.isArray(p.plannedSlots)) p.plannedSlots = [];
         p.plannedSlots = dedupePlannedSlots(p.plannedSlots);
+        if (!Array.isArray(p.meals)) p.meals = [];
+        if (!Array.isArray(p.recipes)) p.recipes = [];
         const seeds = defaultState().logs;
         seeds.forEach((s) => {
           const idx = p.logs.findIndex((l) => l.id === s.id);
@@ -2843,6 +3041,7 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
           </div>
         </div>
       `).join('') || `<div class="muted">Aucune entrée santé.</div>`;
+      if (typeof renderNutrition === 'function') renderNutrition();
     }
 
     function openHealthModal() {
@@ -2864,6 +3063,424 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
       document.getElementById('healthModal').classList.add('hidden');
       renderHealth();
       toast('Données santé enregistrées');
+    });
+
+    /* ======================================================================
+       MODULE NUTRITION & RECETTES (Photos IA, Macros, Oligo-éléments 7j)
+       ====================================================================== */
+    const MICRO_TARGETS = [
+      { key: 'fe', label: 'Fer', unit: 'mg', target: 16, hint: 'lentilles, épinards, bœuf, graines de courge' },
+      { key: 'mg', label: 'Magnésium', unit: 'mg', target: 300, hint: 'amandes, chocolat noir, banane, flocons d’avoine' },
+      { key: 'ca', label: 'Calcium', unit: 'mg', target: 950, hint: 'skyr, fromage, yaourt, sardines, brocoli' },
+      { key: 'zn', label: 'Zinc', unit: 'mg', target: 10, hint: 'graines de courge, œufs, noix de cajou, viande' },
+      { key: 'vitC', label: 'Vitamine C', unit: 'mg', target: 110, hint: 'kiwi, poivron, agrumes, persil, brocoli' },
+      { key: 'vitD', label: 'Vitamine D', unit: 'µg', target: 15, hint: 'saumon, maquereau, sardines, jaune d’œuf' },
+      { key: 'b12', label: 'Vitamine B12', unit: 'µg', target: 4, hint: 'poisson, œufs, produits laitiers, volaille' },
+      { key: 'omega3', label: 'Oméga-3', unit: 'g', target: 1.6, hint: 'noix, graines de lin/chia, saumon, sardines' }
+    ];
+    const MACRO_REFS = [
+      { key: 'prot', label: 'Protéines', unit: 'g', target: 80, color: 'var(--lavender)' },
+      { key: 'carb', label: 'Glucides', unit: 'g', target: 220, color: 'var(--sky)' },
+      { key: 'fat', label: 'Lipides', unit: 'g', target: 70, color: 'var(--amber)' },
+      { key: 'fib', label: 'Fibres', unit: 'g', target: 28, color: 'var(--emerald)' }
+    ];
+    const MEAL_TYPE_LABELS = { pdj: 'Petit-déj', dej: 'Déjeuner', collation: 'Collation', diner: 'Dîner' };
+    let _aiSuggestedRecipes = [];
+    let _nutriActiveDate = new Date().toISOString().slice(0, 10);
+
+    function setHealthSubTab(tab) {
+      const isNutri = tab === 'nutri';
+      document.getElementById('segHealthGeneral')?.classList.toggle('active', !isNutri);
+      document.getElementById('segHealthNutri')?.classList.toggle('active', isNutri);
+      document.getElementById('healthPaneGeneral')?.classList.toggle('hidden', isNutri);
+      document.getElementById('healthPaneNutri')?.classList.toggle('hidden', !isNutri);
+      if (isNutri) renderNutrition();
+    }
+    document.getElementById('segHealthGeneral')?.addEventListener('click', () => setHealthSubTab('general'));
+    document.getElementById('segHealthNutri')?.addEventListener('click', () => setHealthSubTab('nutri'));
+
+    function computeNutritionStats(targetDate) {
+      const dStr = targetDate || new Date().toISOString().slice(0, 10);
+      const meals = Array.isArray(state.meals) ? state.meals : [];
+      const dayMeals = meals.filter((m) => m && m.date === dStr);
+      const dayTotals = { prot: 0, carb: 0, fat: 0, fib: 0, fe: 0, mg: 0, ca: 0, zn: 0, vitC: 0, vitD: 0, b12: 0, omega3: 0 };
+      dayMeals.forEach((m) => {
+        Object.keys(dayTotals).forEach((k) => { dayTotals[k] += Number(m[k] || 0); });
+      });
+
+      // Moyenne glissante 7 jours (uniquement sur les jours où au moins 1 repas est saisi pour rester honnête)
+      const cutoff = new Date(dStr + 'T12:00:00');
+      cutoff.setDate(cutoff.getDate() - 6);
+      const minIso = cutoff.toISOString().slice(0, 10);
+      const recent = meals.filter((m) => m && m.date >= minIso && m.date <= dStr);
+      const daysSet = new Set(recent.map((m) => m.date));
+      const div = Math.max(1, daysSet.size);
+      const avg7 = { prot: 0, carb: 0, fat: 0, fib: 0, fe: 0, mg: 0, ca: 0, zn: 0, vitC: 0, vitD: 0, b12: 0, omega3: 0 };
+      recent.forEach((m) => {
+        Object.keys(avg7).forEach((k) => { avg7[k] += Number(m[k] || 0); });
+      });
+      Object.keys(avg7).forEach((k) => { avg7[k] = avg7[k] / div; });
+
+      const lowMicros = recent.length
+        ? MICRO_TARGETS
+            .map((t) => ({ ...t, val: avg7[t.key] || 0, pct: Math.min(150, ((avg7[t.key] || 0) / t.target) * 100) }))
+            .sort((a, b) => a.pct - b.pct)
+            .slice(0, 3)
+        : [];
+      const lowMacros = recent.length
+        ? MACRO_REFS
+            .map((t) => ({ ...t, val: avg7[t.key] || 0, pct: Math.min(150, ((avg7[t.key] || 0) / t.target) * 100) }))
+            .filter((t) => t.pct < 75)
+            .sort((a, b) => a.pct - b.pct)
+        : [];
+
+      return { dayMeals, dayTotals, avg7, loggedDays7: daysSet.size, lowMicros, lowMacros };
+    }
+
+    function renderNutrition() {
+      const dateInput = document.getElementById('nutriDateInput');
+      if (!dateInput) return;
+      if (!dateInput.value) dateInput.value = _nutriActiveDate;
+      _nutriActiveDate = dateInput.value;
+
+      const st = computeNutritionStats(_nutriActiveDate);
+
+      // 1. Macros du jour
+      document.getElementById('nutriMacroKpis').innerHTML = MACRO_REFS.map((m) => {
+        const v = Math.round((st.dayTotals[m.key] || 0) * 10) / 10;
+        return `<div class="kpi-box" style="padding:8px 4px;">
+          <div class="kpi-val" style="color:${m.color}; font-size:0.98rem;">${v}${m.unit}</div>
+          <div class="kpi-lbl" style="font-size:0.65rem;">${m.label}</div>
+        </div>`;
+      }).join('');
+
+      // 2. Oligo-éléments (7j glissant)
+      const barsEl = document.getElementById('nutriMicroBars');
+      if (!st.loggedDays7) {
+        barsEl.innerHTML = `<div class="muted" style="font-size:0.8rem;">Ajoute un repas (ou une photo d’assiette IA) pour suivre tes oligo-éléments sans compter les calories.</div>`;
+        document.getElementById('nutriDeficitBox').classList.add('hidden');
+      } else {
+        barsEl.innerHTML = MICRO_TARGETS.map((t) => {
+          const val = st.avg7[t.key] || 0;
+          const pct = Math.min(100, Math.round((val / t.target) * 100));
+          const col = pct >= 85 ? 'var(--emerald)' : pct >= 55 ? 'var(--amber)' : 'var(--rose)';
+          const dispVal = t.unit === 'g' || t.unit === 'µg' || t.target < 20 ? val.toFixed(1) : Math.round(val);
+          return `<div class="nutri-row">
+            <div class="nutri-row-head">
+              <span><strong>${t.label}</strong></span>
+              <span class="muted" style="font-size:0.72rem;">${dispVal} / ${t.target} ${t.unit} · <strong style="color:${col};">${pct}%</strong></span>
+            </div>
+            <div class="nutri-bar-bg"><div class="nutri-bar-fill" style="width:${pct}%; background:${col};"></div></div>
+          </div>`;
+        }).join('');
+
+        const defBox = document.getElementById('nutriDeficitBox');
+        const names = [
+          ...st.lowMacros.slice(0, 1).map((x) => `${x.label} (${Math.round(x.pct)}%)`),
+          ...st.lowMicros.filter((x) => x.pct < 80).map((x) => `${x.label} (${Math.round(x.pct)}%)`)
+        ];
+        if (names.length) {
+          const topTips = st.lowMicros.slice(0, 2).map((x) => `<strong>${x.label}</strong> : ${x.hint}`).join('<br/>');
+          defBox.innerHTML = `
+            <div style="font-weight:700; color:var(--amber); margin-bottom:4px;">À renforcer (${st.loggedDays7}j suivis) : ${names.join(' · ')}</div>
+            <div class="muted" style="font-size:0.74rem; line-height:1.45;">${topTips}</div>
+          `;
+          defBox.classList.remove('hidden');
+        } else {
+          defBox.innerHTML = `<div style="font-weight:700; color:var(--emerald);">Bel équilibre global sur tes ${st.loggedDays7} derniers jours suivis !</div>`;
+          defBox.classList.remove('hidden');
+        }
+      }
+
+      // 3. Journal des repas du jour
+      document.getElementById('mealsCountPill').textContent = String(st.dayMeals.length);
+      document.getElementById('mealsList').innerHTML = st.dayMeals.length
+        ? st.dayMeals.map((m) => {
+            const tags = MICRO_TARGETS.filter((t) => Number(m[t.key] || 0) >= t.target * 0.18).slice(0, 4).map((t) => `<span class="pill pill-eme" style="font-size:0.65rem;">+${t.label}</span>`).join('');
+            return `<div class="item-row" style="align-items:flex-start;">
+              <div class="item-main">
+                <div class="item-title">${esc(m.name || 'Repas')} <span class="pill pill-sky" style="font-size:0.63rem; margin-left:4px;">${MEAL_TYPE_LABELS[m.type] || m.type || 'Repas'}</span></div>
+                <div class="item-meta">P ${Math.round(m.prot||0)}g · G ${Math.round(m.carb||0)}g · L ${Math.round(m.fat||0)}g · Fib ${Math.round(m.fib||0)}g</div>
+                ${tags ? `<div class="recipe-tags">${tags}</div>` : ''}
+                ${m.note ? `<div class="muted" style="font-size:0.72rem; margin-top:3px;">${esc(m.note)}</div>` : ''}
+              </div>
+              <button type="button" class="btn btn-xs btn-ghost" data-del-meal="${esc(m.id)}" title="Supprimer">✕</button>
+            </div>`;
+          }).join('')
+        : `<div class="muted" style="font-size:0.8rem;">Aucun repas enregistré ce jour.</div>`;
+
+      document.getElementById('mealsList').querySelectorAll('[data-del-meal]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const id = b.getAttribute('data-del-meal');
+          state.meals = (state.meals || []).filter((x) => x.id !== id);
+          saveState();
+          renderNutrition();
+          toast('Repas supprimé');
+        });
+      });
+
+      // 4. Recettes IA proposées (brouillons)
+      const aiBox = document.getElementById('aiRecipesBox');
+      aiBox.innerHTML = _aiSuggestedRecipes.map((r, i) => `
+        <div class="recipe-card ai-draft">
+          <div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">
+            <strong style="font-size:0.9rem;">✨ ${esc(r.title)}</strong>
+            <span class="pill pill-lav" style="font-size:0.65rem;">${esc(String(r.time || 20))} min</span>
+          </div>
+          ${r.why ? `<div class="muted" style="font-size:0.73rem; margin:4px 0;">${esc(r.why)}</div>` : ''}
+          <div style="font-size:0.76rem; margin-top:4px;"><strong>Ingrédients :</strong> ${esc(Array.isArray(r.ingredients) ? r.ingredients.join(', ') : (r.ingredients || ''))}</div>
+          ${r.steps ? `<div class="muted" style="font-size:0.74rem; margin-top:4px; white-space:pre-line;">${esc(r.steps)}</div>` : ''}
+          ${r.boosts ? `<div class="recipe-tags"><span class="pill pill-eme" style="font-size:0.65rem;">${esc(r.boosts)}</span></div>` : ''}
+          <div class="btn-row" style="margin-top:8px;">
+            <button type="button" class="btn btn-xs btn-primary" data-save-ai-rc="${i}">+ Carnet</button>
+            <button type="button" class="btn btn-xs btn-emerald" data-log-ai-rc="${i}">J’ai mangé ça ✓</button>
+          </div>
+        </div>
+      `).join('');
+
+      aiBox.querySelectorAll('[data-save-ai-rc]').forEach((b) => b.addEventListener('click', () => {
+        const r = _aiSuggestedRecipes[Number(b.getAttribute('data-save-ai-rc'))];
+        if (!r) return;
+        if (!Array.isArray(state.recipes)) state.recipes = [];
+        state.recipes.unshift({
+          id: 'rc_' + Date.now(),
+          title: r.title || 'Recette',
+          time: Number(r.time) || 20,
+          ingredients: Array.isArray(r.ingredients) ? r.ingredients.join(', ') : (r.ingredients || ''),
+          steps: r.steps || '',
+          boosts: r.boosts || '',
+          macros: r.macros || null
+        });
+        saveState(); renderNutrition(); toast('Recette ajoutée au carnet !');
+      }));
+
+      aiBox.querySelectorAll('[data-log-ai-rc]').forEach((b) => b.addEventListener('click', () => {
+        const r = _aiSuggestedRecipes[Number(b.getAttribute('data-log-ai-rc'))];
+        if (!r) return;
+        const mac = r.macros || {};
+        if (!Array.isArray(state.meals)) state.meals = [];
+        state.meals.unshift({
+          id: 'ml_' + Date.now(),
+          date: _nutriActiveDate,
+          type: 'dej',
+          name: r.title || 'Recette',
+          prot: Number(mac.prot) || 0, carb: Number(mac.carb) || 0, fat: Number(mac.fat) || 0, fib: Number(mac.fib) || 0,
+          fe: Number(mac.fe) || 0, mg: Number(mac.mg) || 0, ca: Number(mac.ca) || 0, zn: Number(mac.zn) || 0,
+          vitC: Number(mac.vitC) || 0, vitD: Number(mac.vitD) || 0, b12: Number(mac.b12) || 0, omega3: Number(mac.omega3) || 0,
+          note: r.boosts ? 'Atouts : ' + r.boosts : ''
+        });
+        saveState(); renderNutrition(); toast('Repas ajouté au journal !');
+      }));
+
+      // 5. Carnet de recettes sauvegardées
+      const saved = Array.isArray(state.recipes) ? state.recipes : [];
+      document.getElementById('savedRecipesList').innerHTML = saved.length
+        ? saved.map((r) => `
+          <div class="recipe-card">
+            <div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">
+              <strong style="font-size:0.88rem;">${esc(r.title)}</strong>
+              <span class="pill pill-sky" style="font-size:0.65rem;">${esc(String(r.time || 20))} min</span>
+            </div>
+            ${r.ingredients ? `<div class="muted" style="font-size:0.74rem; margin-top:4px;">${esc(r.ingredients)}</div>` : ''}
+            ${r.boosts ? `<div class="recipe-tags"><span class="pill pill-eme" style="font-size:0.65rem;">${esc(r.boosts)}</span></div>` : ''}
+            <div class="btn-row" style="margin-top:8px;">
+              <button type="button" class="btn btn-xs btn-emerald" data-log-rc="${esc(r.id)}">J’ai mangé ça ✓</button>
+              <button type="button" class="btn btn-xs btn-ghost" data-del-rc="${esc(r.id)}">Supprimer</button>
+            </div>
+          </div>
+        `).join('')
+        : `<div class="muted" style="font-size:0.78rem;">Ton carnet est vide — ajoute une recette ou demande des idées à l’IA.</div>`;
+
+      document.getElementById('savedRecipesList').querySelectorAll('[data-del-rc]').forEach((b) => b.addEventListener('click', () => {
+        const id = b.getAttribute('data-del-rc');
+        state.recipes = (state.recipes || []).filter((x) => x.id !== id);
+        saveState(); renderNutrition(); toast('Recette supprimée');
+      }));
+      document.getElementById('savedRecipesList').querySelectorAll('[data-log-rc]').forEach((b) => b.addEventListener('click', () => {
+        const r = (state.recipes || []).find((x) => x.id === b.getAttribute('data-log-rc'));
+        if (!r) return;
+        openMealModal({
+          date: _nutriActiveDate,
+          name: r.title,
+          note: r.boosts ? 'Recette : ' + r.boosts : '',
+          ...(r.macros || {})
+        });
+      }));
+    }
+
+    document.getElementById('nutriDateInput')?.addEventListener('change', (e) => {
+      _nutriActiveDate = e.target.value || new Date().toISOString().slice(0, 10);
+      renderNutrition();
+    });
+
+    function openMealModal(prefill = {}) {
+      document.getElementById('mlDate').value = prefill.date || _nutriActiveDate || new Date().toISOString().slice(0, 10);
+      document.getElementById('mlType').value = prefill.type || 'dej';
+      document.getElementById('mlName').value = prefill.name || '';
+      ['prot','carb','fat','fib','fe','mg','ca','zn','vitC','vitD','b12','omega3'].forEach((k) => {
+        const id = 'ml' + k.charAt(0).toUpperCase() + k.slice(1);
+        const el = document.getElementById(id);
+        if (el) el.value = prefill[k] !== undefined && prefill[k] !== null && prefill[k] !== 0 ? prefill[k] : '';
+      });
+      document.getElementById('mlNote').value = prefill.note || '';
+      document.getElementById('mealModalTitle').textContent = prefill._fromAi ? 'Vérifier le repas (IA)' : 'Ajouter un repas';
+      document.getElementById('mealModal').classList.remove('hidden');
+    }
+
+    document.getElementById('btnAddMeal')?.addEventListener('click', () => openMealModal());
+    document.getElementById('btnSaveMeal')?.addEventListener('click', () => {
+      const meal = {
+        id: 'ml_' + Date.now(),
+        date: document.getElementById('mlDate').value || _nutriActiveDate,
+        type: document.getElementById('mlType').value || 'dej',
+        name: document.getElementById('mlName').value.trim() || 'Repas',
+        prot: Number(document.getElementById('mlProt').value) || 0,
+        carb: Number(document.getElementById('mlCarb').value) || 0,
+        fat: Number(document.getElementById('mlFat').value) || 0,
+        fib: Number(document.getElementById('mlFib').value) || 0,
+        fe: Number(document.getElementById('mlFe').value) || 0,
+        mg: Number(document.getElementById('mlMg').value) || 0,
+        ca: Number(document.getElementById('mlCa').value) || 0,
+        zn: Number(document.getElementById('mlZn').value) || 0,
+        vitC: Number(document.getElementById('mlVitC').value) || 0,
+        vitD: Number(document.getElementById('mlVitD').value) || 0,
+        b12: Number(document.getElementById('mlB12').value) || 0,
+        omega3: Number(document.getElementById('mlOmega3').value) || 0,
+        note: document.getElementById('mlNote').value.trim()
+      };
+      if (!Array.isArray(state.meals)) state.meals = [];
+      state.meals.unshift(meal);
+      _nutriActiveDate = meal.date;
+      saveState();
+      document.getElementById('mealModal').classList.add('hidden');
+      renderNutrition();
+      toast('Repas enregistré !');
+    });
+
+    function compressImageToBase64(file, maxDim = 960, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Lecture image impossible'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Format image invalide'));
+          img.onload = () => {
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve(dataUrl.split(',')[1]);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function parseJsonLoose(text) {
+      const m = String(text || '').match(/\{[\s\S]*\}/);
+      if (!m) return null;
+      try { return JSON.parse(m[0]); } catch (_) { return null; }
+    }
+
+    async function estimateMealWithGemini({ imageBase64, description }) {
+      const apiKey = getSavedApiKey();
+      if (!apiKey || apiKey.length < 12) {
+        toast('Ajoute d’abord ta clé Gemini dans Coach IA !');
+        return null;
+      }
+      const prompt = `Tu es nutritionniste bienveillant (zéro régime restrictif, zéro focus calories). Analyse ${imageBase64 ? 'cette photo d’assiette' : 'ce repas décrit'}${description ? ' : "' + description + '"' : ''}.
+Réponds UNIQUEMENT par un objet JSON strict (aucun texte autour) :
+{"name":"nom court en français","prot":0,"carb":0,"fat":0,"fib":0,"fe":0,"mg":0,"ca":0,"zn":0,"vitC":0,"vitD":0,"b12":0,"omega3":0,"note":"point fort nutritionnel en 1 phrase courte"}
+Unités : prot/carb/fat/fib/omega3 en g, fe/mg/ca/zn/vitC en mg, vitD/b12 en µg. Estime réalistement les portions visibles.`;
+      const parts = [{ text: prompt }];
+      if (imageBase64) parts.push({ inlineData: { mimeType: 'image/jpeg', data: imageBase64 } });
+      const res = await callGeminiWithFallback({ contents: [{ role: 'user', parts }] }, apiKey);
+      if (!res.ok) { toast('Erreur IA : ' + (res.error || 'échec')); return null; }
+      return parseJsonLoose(res.text);
+    }
+
+    document.getElementById('inputMealPhoto')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      const st = document.getElementById('mealAnalyzeStatus');
+      st.textContent = '⏳ Analyse de la photo par Gemini…';
+      st.classList.remove('hidden');
+      try {
+        const b64 = await compressImageToBase64(file);
+        const parsed = await estimateMealWithGemini({ imageBase64: b64 });
+        st.classList.add('hidden');
+        if (parsed) openMealModal({ ...parsed, date: _nutriActiveDate, _fromAi: true });
+      } catch (err) {
+        st.classList.add('hidden');
+        toast('Impossible d’analyser la photo.');
+      }
+    });
+
+    document.getElementById('btnEstimateMealText')?.addEventListener('click', async () => {
+      const desc = document.getElementById('mlName').value.trim();
+      if (!desc) return toast('Écris d’abord ce que tu as mangé');
+      const btn = document.getElementById('btnEstimateMealText');
+      btn.disabled = true; btn.textContent = '…';
+      const parsed = await estimateMealWithGemini({ description: desc });
+      btn.disabled = false; btn.textContent = '✨ IA';
+      if (parsed) openMealModal({ ...parsed, date: document.getElementById('mlDate').value || _nutriActiveDate, type: document.getElementById('mlType').value, _fromAi: true });
+    });
+
+    document.getElementById('btnAddRecipe')?.addEventListener('click', () => {
+      ['rcTitle','rcIngredients','rcSteps','rcBoosts'].forEach((id) => { document.getElementById(id).value = ''; });
+      document.getElementById('rcTime').value = '20';
+      document.getElementById('recipeModal').classList.remove('hidden');
+    });
+    document.getElementById('btnSaveRecipe')?.addEventListener('click', () => {
+      const title = document.getElementById('rcTitle').value.trim();
+      if (!title) return toast('Donne un titre à ta recette');
+      if (!Array.isArray(state.recipes)) state.recipes = [];
+      state.recipes.unshift({
+        id: 'rc_' + Date.now(),
+        title,
+        time: Number(document.getElementById('rcTime').value) || 20,
+        ingredients: document.getElementById('rcIngredients').value.trim(),
+        steps: document.getElementById('rcSteps').value.trim(),
+        boosts: document.getElementById('rcBoosts').value.trim(),
+        macros: null
+      });
+      saveState();
+      document.getElementById('recipeModal').classList.add('hidden');
+      renderNutrition();
+      toast('Recette enregistrée !');
+    });
+
+    document.getElementById('btnSuggestRecipes')?.addEventListener('click', async () => {
+      const apiKey = getSavedApiKey();
+      if (!apiKey || apiKey.length < 12) return toast('Ajoute ta clé Gemini dans Coach IA !');
+      const st = document.getElementById('aiRecipesStatus');
+      const btn = document.getElementById('btnSuggestRecipes');
+      btn.disabled = true; st.textContent = '⏳ Recherche de 2 recettes adaptées à tes besoins…'; st.classList.remove('hidden');
+
+      const nStats = computeNutritionStats(_nutriActiveDate);
+      const needs = nStats.loggedDays7
+        ? [...nStats.lowMacros.map((x) => `${x.label} (${Math.round(x.pct)}%)`), ...nStats.lowMicros.map((x) => `${x.label} (${Math.round(x.pct)}%)`)].join(', ')
+        : 'équilibre sportif général (protéines, fer, magnésium, oméga-3)';
+      const lastW = state.logs[0] ? `${state.logs[0].name} (${state.logs[0].date.slice(0,10)})` : 'aucune';
+      const prompt = `Propose 2 recettes simples, rapides (<= 25 min), savoureuses et réalistes pour Marine (sportive, zéro régime restrictif, zéro calories).
+Priorités nutritionnelles actuelles (7j glissant) : ${needs}.
+Dernière séance sport : ${lastW}.
+Réponds UNIQUEMENT par un JSON strict :
+{"recipes":[{"title":"...","time":20,"why":"1 phrase sur les manques ciblés","ingredients":["..."],"steps":"1. ...\\n2. ...","boosts":"Fer, Magnésium, Oméga-3","macros":{"prot":30,"carb":45,"fat":18,"fib":8,"fe":4,"mg":120,"ca":150,"zn":3,"vitC":40,"vitD":4,"b12":2,"omega3":1.2}}]}`;
+      const res = await callGeminiWithFallback({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }, apiKey);
+      btn.disabled = false; st.classList.add('hidden');
+      if (!res.ok) return toast('Erreur IA : ' + (res.error || 'échec'));
+      const parsed = parseJsonLoose(res.text);
+      if (parsed && Array.isArray(parsed.recipes)) {
+        _aiSuggestedRecipes = parsed.recipes.slice(0, 2);
+        renderNutrition();
+      } else {
+        toast('Réponse IA illisible, réessaie.');
+      }
     });
 
     // Import TCX / XML (Fitbit / Garmin)
@@ -3161,7 +3778,17 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
       const routTxt = (typeof omniRoutines !== 'undefined' && omniRoutines.length)
         ? ' Routines OMNI (dernière validation): ' + omniRoutines.filter(r => r.lastDone).slice(0, 12).map(r => `${r.id}:${r.lastDone}`).join(', ') + '.'
         : '';
-      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours. Exercices appréciés / inspirés à utiliser quand pertinent: Fente isométrique sur la pointe de pied (quads, fessiers, mollets, proprioception cheville/genou, tendons sans impact, PDC, maison ou salle) ; Planche Copenhague (adducteurs, obliques/gainage profond, stabilité bassin/genou, isométrie sans impact, banc ou chaise, maison ou salle) ; Planche inversée + levée de jambe (chaîne postérieure, fessiers, ischios, épaules, 5/côté, maison) ; V-sit + levée de jambe alternée (abdos profonds, psoas, contrôle postural, 10/côté, maison) ; Dead bug alterné bras/jambe (gainage anti-extension, coordination, protection lombaire, 10/côté, maison).${agendaTxt}${routTxt}`;
+      let nutriTxt = '';
+      try {
+        if (typeof computeNutritionStats === 'function') {
+          const ns = computeNutritionStats();
+          if (ns.loggedDays7 > 0) {
+            const lows = [...ns.lowMacros.slice(0,1), ...ns.lowMicros.filter(x => x.pct < 80)].map(x => `${x.label} ${Math.round(x.pct)}%`).join(', ');
+            nutriTxt = ` Nutrition (${ns.loggedDays7}j suivis, zéro calories): moy. P ${Math.round(ns.avg7.prot)}g / G ${Math.round(ns.avg7.carb)}g / L ${Math.round(ns.avg7.fat)}g / Fib ${Math.round(ns.avg7.fib)}g${lows ? ' · à renforcer: ' + lows : ' · bon équilibre'}.`;
+          }
+        }
+      } catch (_) {}
+      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours. Exercices appréciés / inspirés à utiliser quand pertinent: Fente isométrique sur la pointe de pied (quads, fessiers, mollets, proprioception cheville/genou, tendons sans impact, PDC, maison ou salle) ; Planche Copenhague (adducteurs, obliques/gainage profond, stabilité bassin/genou, isométrie sans impact, banc ou chaise, maison ou salle) ; Planche inversée + levée de jambe (chaîne postérieure, fessiers, ischios, épaules, 5/côté, maison) ; V-sit + levée de jambe alternée (abdos profonds, psoas, contrôle postural, 10/côté, maison) ; Dead bug alterné bras/jambe (gainage anti-extension, coordination, protection lombaire, 10/côté, maison).${agendaTxt}${routTxt}${nutriTxt}`;
     }
 
     function localCoachAnalysis() {
@@ -3772,6 +4399,8 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
               if (!Array.isArray(remote.plannedSlots)) remote.plannedSlots = [];
               const prevSlotsLen = remote.plannedSlots.length;
               remote.plannedSlots = dedupePlannedSlots(remote.plannedSlots);
+              if (!Array.isArray(remote.meals)) remote.meals = [];
+              if (!Array.isArray(remote.recipes)) remote.recipes = [];
               state.apiKey = localKey;
               _origSaveState();
               if (remote.plannedSlots.length < prevSlotsLen) scheduleCloudSave();
