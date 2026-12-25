@@ -481,7 +481,15 @@
       </div>
 
       <!-- Séries & Harmonie RPG (compact) -->
-      <div class="grid-3" id="homeStreakStrip" style="margin-bottom:12px;"></div>
+      <div class="grid-3" id="homeStreakStrip" style="margin-bottom:10px;"></div>
+
+      <button type="button" id="btnOpenWeekly" class="card" style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; margin-bottom:12px; cursor:pointer; text-align:left; border:1px solid rgba(167,139,250,0.28);">
+        <div>
+          <div style="font-size:0.88rem; font-weight:700; color:var(--text);">Bilan 7j · OMS &amp; Objectifs</div>
+          <div class="muted" style="font-size:0.72rem;" id="homeWeeklySub">Sport, sommeil, nutrition &amp; objectifs OMNI</div>
+        </div>
+        <span class="pill pill-lav" style="font-size:0.72rem; flex-shrink:0;">Ouvrir ›</span>
+      </button>
 
       <!-- Calendrier Semaine / Mois -->
       <div class="card">
@@ -1129,6 +1137,21 @@
     <div class="fullpage-body" id="planningBody"></div>
   </div>
 
+  <!-- ====================================================================
+       PLEINE PAGE : BILAN 7 JOURS (Sport, Sommeil, Nutrition, Objectifs OMS/OMNI)
+       ==================================================================== -->
+  <div id="weeklyOverlay" class="fullpage-detail hidden" role="dialog" aria-modal="true">
+    <div class="fullpage-head">
+      <button type="button" class="btn btn-xs btn-ghost" data-close="weeklyOverlay">← Retour</button>
+      <div style="min-width:0; flex:1; text-align:center;">
+        <h3 class="card-title">Bilan 7 jours</h3>
+        <div class="muted" id="weeklySub" style="font-size:0.7rem;">Sport · Sommeil · Nutrition · Objectifs</div>
+      </div>
+      <button type="button" class="btn btn-xs btn-primary" id="btnWeeklyRefresh">↻</button>
+    </div>
+    <div class="fullpage-body" id="weeklyBody"></div>
+  </div>
+
   <script>
     /* ======================================================================
        CONSTANTES, CATÉGORIES & QUALITÉS ATHLÉTIQUES (RPG)
@@ -1451,6 +1474,7 @@
             { name: 'Fifty Nine Grenoble Presqu’île', address: '84/86 Avenue des Martyrs, 38000 Grenoble', hours: '7j/7 · 6h–23h' }
           ]
         },
+        goals: { cardioMinWeek: 150, strengthWeek: 2, sleepH: 7.5, waterL: 1.8, custom: '' },
         plannedSlots: [],
         meals: [
           {
@@ -1563,6 +1587,7 @@
         p.plannedSlots = dedupePlannedSlots(p.plannedSlots);
         if (!Array.isArray(p.meals)) p.meals = [];
         if (!Array.isArray(p.recipes)) p.recipes = [];
+        p.goals = { ...defaultState().goals, ...(p.goals && typeof p.goals === 'object' ? p.goals : {}) };
         const seeds = defaultState().logs;
         seeds.forEach((s) => {
           const idx = p.logs.findIndex((l) => l.id === s.id);
@@ -2606,6 +2631,186 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
     document.getElementById('btnPlanVacQuick').addEventListener('click', () => {
       openVacationModal();
     });
+
+    /* ======================================================================
+       BILAN 7 JOURS (Sport + Sommeil + Nutrition + Objectifs OMS & OMNI)
+       ====================================================================== */
+    function computeWeeklySummary() {
+      const today = new Date();
+      const todayIso = today.toISOString().slice(0, 10);
+      const cut = new Date(todayIso + 'T12:00:00');
+      cut.setDate(cut.getDate() - 6);
+      const minIso = cut.toISOString().slice(0, 10);
+
+      const g = { cardioMinWeek: 150, strengthWeek: 2, sleepH: 7.5, waterL: 1.8, custom: '', ...(state.goals || {}) };
+
+      // 1. Sport (7j)
+      const wLogs = (state.logs || []).filter((l) => {
+        const d = String(l?.date || '').slice(0, 10);
+        return d >= minIso && d <= todayIso;
+      });
+      const cardioMin = Math.round(wLogs.filter((l) => l.category === 'cardio' || l.category === 'danse').reduce((s, l) => s + Number(l.durationSec || 0), 0) / 60);
+      const strengthCnt = wLogs.filter((l) => l.category === 'muscu').length;
+      const totalMin = Math.round(wLogs.reduce((s, l) => s + Number(l.durationSec || 0), 0) / 60);
+      const sportAxes = new Set();
+      wLogs.forEach((l) => ((CATEGORIES[l.category] || {}).qualities || []).forEach((q) => sportAxes.add(q)));
+      const missingAxes = QUALITIES.filter((q) => !sportAxes.has(q.id)).map((q) => q.short || q.label);
+
+      // 2. Sommeil & Santé (7j)
+      const wHealth = (state.health || []).filter((h) => h && h.date >= minIso && h.date <= todayIso);
+      const avgSleep = wHealth.filter((h) => h.sleep).length ? wHealth.filter((h) => h.sleep).reduce((s, h) => s + Number(h.sleep), 0) / wHealth.filter((h) => h.sleep).length : null;
+      const avgWater = wHealth.filter((h) => h.water).length ? wHealth.filter((h) => h.water).reduce((s, h) => s + Number(h.water), 0) / wHealth.filter((h) => h.water).length : null;
+      const avgSteps = wHealth.filter((h) => h.steps).length ? Math.round(wHealth.filter((h) => h.steps).reduce((s, h) => s + Number(h.steps), 0) / wHealth.filter((h) => h.steps).length) : null;
+
+      // 3. Nutrition (7j glissant via computeNutritionStats)
+      const ns = typeof computeNutritionStats === 'function' ? computeNutritionStats(todayIso) : { loggedDays7: 0, avg7: {}, lowMicros: [], lowMacros: [] };
+      let nutriScore = null;
+      if (ns.loggedDays7 > 0) {
+        const mAvg = MACRO_REFS.reduce((s, m) => s + Math.min(1, (ns.avg7[m.key] || 0) / m.target), 0) / MACRO_REFS.length;
+        const prioL = MICRO_TARGETS.filter((t) => t.prio);
+        const allL = MICRO_TARGETS.filter((t) => !t.maxRef);
+        const pAvg = prioL.reduce((s, t) => s + Math.min(1, (ns.avg7[t.key] || 0) / t.target), 0) / prioL.length;
+        const aAvg = allL.reduce((s, t) => s + Math.min(1, (ns.avg7[t.key] || 0) / t.target), 0) / allL.length;
+        const naAvg = ns.avg7.na || 0;
+        const sodPts = naAvg <= 2000 ? 10 : naAvg <= 2600 ? 3 : -5;
+        nutriScore = Math.round(Math.max(0, Math.min(100, mAvg * 40 + (pAvg * 0.6 + aAvg * 0.4) * 50 + sodPts)));
+      }
+
+      // Score global /100 (Sport 40 + Sommeil/Eau 25 + Nutrition 35)
+      const cardioRatio = Math.min(1, cardioMin / Math.max(1, g.cardioMinWeek));
+      const strRatio = Math.min(1, strengthCnt / Math.max(1, g.strengthWeek));
+      const sportPts = (cardioRatio * 0.55 + strRatio * 0.45) * 40;
+      const sleepPts = avgSleep !== null ? Math.min(1, avgSleep / Math.max(1, g.sleepH)) * 15 : 0;
+      const waterPts = avgWater !== null ? Math.min(1, avgWater / Math.max(1, g.waterL)) * 10 : 0;
+      const nutriPts = nutriScore !== null ? (nutriScore / 100) * 35 : 0;
+      const totalPossible = 40 + (avgSleep !== null ? 15 : 0) + (avgWater !== null ? 10 : 0) + (nutriScore !== null ? 35 : 0);
+      const rawScore = sportPts + sleepPts + waterPts + nutriPts;
+      const globalScore = Math.round((rawScore / Math.max(40, totalPossible)) * 100);
+
+      return { minIso, todayIso, g, wLogs, cardioMin, strengthCnt, totalMin, sportAxes: [...sportAxes], missingAxes, wHealth, avgSleep, avgWater, avgSteps, ns, nutriScore, globalScore };
+    }
+
+    function renderWeekly() {
+      const w = computeWeeklySummary();
+      const body = document.getElementById('weeklyBody');
+      if (!body) return;
+      document.getElementById('weeklySub').textContent = `${w.minIso.slice(5).split('-').reverse().join('/')} → ${w.todayIso.slice(5).split('-').reverse().join('/')} · OMS & Objectifs`;
+
+      const scCol = w.globalScore >= 75 ? 'var(--emerald)' : w.globalScore >= 50 ? 'var(--amber)' : 'var(--rose)';
+      const scLbl = w.globalScore >= 75 ? 'Dans les clous' : w.globalScore >= 50 ? 'Partiel — écarts à combler' : 'Sous tes objectifs / OMS';
+
+      const bar = (val, target, unit, col, extra = '') => {
+        const pct = Math.min(100, Math.round((val / Math.max(0.1, target)) * 100));
+        return `<div class="nutri-row">
+          <div class="nutri-row-head"><span>${extra}</span><span class="muted" style="font-size:0.72rem;"><strong>${val}</strong> / ${target} ${unit} · <strong style="color:${col};">${pct}%</strong></span></div>
+          <div class="nutri-bar-bg"><div class="nutri-bar-fill" style="width:${pct}%; background:${col};"></div></div>
+        </div>`;
+      };
+
+      const omniSportRoutines = (typeof omniRoutines !== 'undefined' ? omniRoutines : []).filter((r) => /salle|run|cardio|danse|sport|sante/i.test(`${r.id} ${r.title}`));
+      const omniFocusHtml = (typeof omniMonthFocus !== 'undefined' && omniMonthFocus && (omniMonthFocus.theme || omniMonthFocus.items.length))
+        ? `<div style="margin-bottom:8px; padding:8px 10px; border-radius:10px; background:#090c12; border:1px solid var(--border); font-size:0.75rem;">
+            <div style="font-weight:700; color:var(--lavender); margin-bottom:3px;">Objectifs mensuels OMNI (${omniMonthFocus.month})</div>
+            ${omniMonthFocus.theme ? `<div class="muted" style="margin-bottom:3px;">Thème : ${esc(omniMonthFocus.theme)}</div>` : ''}
+            ${omniMonthFocus.items.map((it) => `<div>• ${esc(it)}</div>`).join('')}
+          </div>`
+        : '';
+      const omniRoutinesHtml = omniSportRoutines.length
+        ? `<div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">${omniSportRoutines.map((r) => `<span class="pill pill-sky" style="font-size:0.66rem;">${esc(r.title)}${r.streak ? ' · 🔥' + r.streak : ''}</span>`).join('')}</div>`
+        : `<div class="muted" style="font-size:0.72rem; margin-bottom:10px;">Connecte Firebase pour lire tes routines &amp; objectifs mensuels OMNI Marine-life.</div>`;
+
+      const nutriHtml = w.ns.loggedDays7 > 0
+        ? `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:0.8rem;">
+            <span>Score moyen (${w.ns.loggedDays7}j saisis)</span>
+            <strong style="color:${w.nutriScore >= 75 ? 'var(--emerald)' : w.nutriScore >= 50 ? 'var(--amber)' : 'var(--rose)'};">${w.nutriScore}/100</strong>
+          </div>
+          ${bar(Math.round(w.ns.avg7.fib || 0), 28, 'g', (w.ns.avg7.fib || 0) >= 25 ? 'var(--emerald)' : 'var(--amber)', 'Fibres (Anses)')}
+          ${bar(Math.round(w.ns.avg7.na || 0), 2000, 'mg', (w.ns.avg7.na || 0) <= 2000 ? 'var(--emerald)' : 'var(--rose)', 'Sodium (plafond OMS)')}
+          <div class="muted" style="font-size:0.73rem; margin-top:4px;"><strong style="color:var(--amber);">Manques Anses :</strong> ${w.ns.lowMicros.slice(0, 3).map((x) => `${x.label} (${Math.round(x.pct)}%)`).join(' · ') || '—'}</div>
+        `
+        : `<div class="muted" style="font-size:0.78rem;">Aucun repas saisi sur les 7 derniers jours (Santé → Nutrition &amp; Recettes).</div>`;
+
+      body.innerHTML = `
+        <div class="card" style="text-align:center;">
+          <div class="muted" style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.05em;">Score global semaine</div>
+          <div style="font-size:2.1rem; font-weight:800; color:${scCol}; line-height:1.1; margin:4px 0;">${w.globalScore}<span style="font-size:0.9rem; color:var(--muted);">/100</span></div>
+          <div style="font-size:0.82rem; font-weight:700; margin-bottom:8px;">${scLbl}</div>
+          <div class="nutri-bar-bg"><div class="nutri-bar-fill" style="width:${w.globalScore}%; background:${scCol};"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3 class="card-title">Sport (7j)</h3><span class="pill pill-lav" style="font-size:0.68rem;">${w.wLogs.length} séance(s) · ${w.totalMin} min</span></div>
+          ${bar(w.cardioMin, w.g.cardioMinWeek, 'min', w.cardioMin >= w.g.cardioMinWeek ? 'var(--emerald)' : 'var(--amber)', 'Cardio / Danse (cible OMS 150 min)')}
+          ${bar(w.strengthCnt, w.g.strengthWeek, 'séances', w.strengthCnt >= w.g.strengthWeek ? 'var(--emerald)' : 'var(--amber)', 'Renfo musculaire (cible OMS 2×)')}
+          <div class="muted" style="font-size:0.73rem; margin-top:4px;"><strong>Axes travaillés :</strong> ${w.sportAxes.length}/${QUALITIES.length}${w.missingAxes.length ? ` · <strong>À zéro :</strong> ${w.missingAxes.slice(0, 5).join(', ')}` : ''}</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3 class="card-title">Sommeil &amp; Récup (7j)</h3><span class="pill pill-sky" style="font-size:0.68rem;">${w.wHealth.length}j suivis</span></div>
+          ${w.avgSleep !== null ? bar(w.avgSleep.toFixed(1), w.g.sleepH, 'h', w.avgSleep >= w.g.sleepH ? 'var(--emerald)' : 'var(--amber)', 'Sommeil moyen') : `<div class="muted" style="font-size:0.76rem;">Sommeil non renseigné cette semaine.</div>`}
+          ${w.avgWater !== null ? bar(w.avgWater.toFixed(1), w.g.waterL, 'L', w.avgWater >= w.g.waterL ? 'var(--emerald)' : 'var(--amber)', 'Eau / jour') : `<div class="muted" style="font-size:0.76rem; margin-top:4px;">Hydratation non renseignée.</div>`}
+          ${w.avgSteps !== null ? `<div class="muted" style="font-size:0.74rem; margin-top:4px;">Pas moyens : <strong>${w.avgSteps.toLocaleString('fr-FR')}</strong> / jour</div>` : ''}
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3 class="card-title">Nutrition (7j · OMS / Anses)</h3></div>
+          ${nutriHtml}
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3 class="card-title">Mes objectifs (OMNI + Perso)</h3></div>
+          ${omniFocusHtml}
+          ${omniRoutinesHtml}
+          <div class="grid-2" style="gap:8px; margin-bottom:8px;">
+            <div><label class="label" for="glCardio">Cardio (min/sem)</label><input id="glCardio" type="number" class="input" value="${w.g.cardioMinWeek}" /></div>
+            <div><label class="label" for="glStrength">Renfo (séances/sem)</label><input id="glStrength" type="number" class="input" value="${w.g.strengthWeek}" /></div>
+            <div><label class="label" for="glSleep">Sommeil cible (h)</label><input id="glSleep" type="number" step="0.25" class="input" value="${w.g.sleepH}" /></div>
+            <div><label class="label" for="glWater">Eau cible (L/j)</label><input id="glWater" type="number" step="0.1" class="input" value="${w.g.waterL}" /></div>
+          </div>
+          <label class="label" for="glCustom">Objectifs perso (libre)</label>
+          <input id="glCustom" type="text" class="input" placeholder="Ex : courir 5 km < 30 min, 60 s planche Copenhague…" value="${esc(w.g.custom || '')}" style="margin-bottom:8px;" />
+          <button type="button" class="btn btn-sm btn-emerald" id="btnSaveGoals" style="width:100%;">Enregistrer mes objectifs</button>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btnWeeklyDebriefCoach" style="width:100%;">💬 Débriefer ce bilan avec le Coach IA</button>
+      `;
+
+      document.getElementById('btnSaveGoals')?.addEventListener('click', () => {
+        state.goals = {
+          cardioMinWeek: Math.max(30, Number(document.getElementById('glCardio').value) || 150),
+          strengthWeek: Math.max(1, Number(document.getElementById('glStrength').value) || 2),
+          sleepH: Math.max(5, Math.min(11, Number(document.getElementById('glSleep').value) || 7.5)),
+          waterL: Math.max(0.5, Number(document.getElementById('glWater').value) || 1.8),
+          custom: document.getElementById('glCustom').value.trim()
+        };
+        saveState();
+        renderWeekly();
+        toast('Objectifs mis à jour !');
+      });
+
+      document.getElementById('btnWeeklyDebriefCoach')?.addEventListener('click', () => {
+        const msg = `Fais-moi un bilan factuel de ma semaine (OMS + mes objectifs, zéro flatterie) :
+Score global : ${w.globalScore}/100
+Sport 7j : ${w.wLogs.length} séance(s), cardio/danse ${w.cardioMin}/${w.g.cardioMinWeek} min, renfo ${w.strengthCnt}/${w.g.strengthWeek}. Axes à zéro : ${w.missingAxes.join(', ') || 'aucun'}.
+Sommeil moy : ${w.avgSleep !== null ? w.avgSleep.toFixed(1) + 'h' : 'n/a'} (cible ${w.g.sleepH}h), eau moy : ${w.avgWater !== null ? w.avgWater.toFixed(1) + 'L' : 'n/a'} (cible ${w.g.waterL}L).
+Nutrition 7j : ${w.nutriScore !== null ? w.nutriScore + '/100, fibres ' + Math.round(w.ns.avg7.fib||0) + 'g, sodium ' + Math.round(w.ns.avg7.na||0) + 'mg, manques: ' + w.ns.lowMicros.slice(0,3).map(x=>x.label).join(', ') : 'non saisie'}.
+Objectifs perso : ${w.g.custom || 'aucun'}.
+Objectifs mensuels OMNI : ${(omniMonthFocus?.items || []).join(' ; ') || 'aucun'}.
+Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine prochaine.`;
+        document.getElementById('weeklyOverlay').classList.add('hidden');
+        goTab('coach');
+        const inp = document.getElementById('coachPromptInput');
+        if (inp) { inp.value = msg; document.getElementById('btnCoachSend')?.click(); }
+      });
+    }
+
+    function openWeekly() {
+      renderWeekly();
+      document.getElementById('weeklyOverlay').classList.remove('hidden');
+    }
+    document.getElementById('btnOpenWeekly')?.addEventListener('click', openWeekly);
+    document.getElementById('btnWeeklyRefresh')?.addEventListener('click', () => { renderWeekly(); toast('Bilan actualisé'); });
 
     function renderCalendar() {
       const grid = document.getElementById('calendarGrid');
@@ -4588,6 +4793,7 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
 
     let omniAgenda = [];
     let omniRoutines = [];
+    let omniMonthFocus = null;
     let _omniReadUnsub = null;
 
     function setSyncBadge(txt, isOk = false) {
@@ -4695,6 +4901,7 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
               });
               remote.meals.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
               if (!Array.isArray(remote.recipes)) remote.recipes = [];
+              remote.goals = { ...defaultState().goals, ...(remote.goals && typeof remote.goals === 'object' ? remote.goals : {}) };
               let seededRecipesAdded = false;
               defaultState().recipes.forEach((rc) => {
                 if (!remote.recipes.some((r) => r && r.id === rc.id)) { remote.recipes.push(rc); seededRecipesAdded = true; }
@@ -4737,7 +4944,10 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
               }));
             omniRoutines = (omniState.routines || [])
               .slice(0, 25)
-              .map((r) => ({ id: r.id, title: r.title || r.name || r.id, lastDone: r.lastDone || '' }));
+              .map((r) => ({ id: r.id, title: r.title || r.name || r.id, lastDone: r.lastDone || '', streak: Number(r.streak || 0), freq: r.freq || r.frequency || '' }));
+            const curYm = new Date().toISOString().slice(0, 7);
+            const mg = (omniState.monthGlance && omniState.monthGlance[curYm]) || null;
+            omniMonthFocus = mg ? { month: curYm, theme: mg.theme || '', items: [mg.f1, mg.f2, mg.f3].filter(Boolean) } : null;
           } catch (e) {}
         }, () => {});
       });
