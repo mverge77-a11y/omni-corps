@@ -1459,7 +1459,21 @@
             note: 'Saisie depuis le chat — estimation Anses (belles sources de calcium, B12, vit. D & oméga-3).'
           }
         ],
-        recipes: [],
+        recipes: [
+          {
+            id: 'rc_bowl_riz_effiloche_avocat',
+            title: 'Bowl riz, bœuf effiloché (ou thon), avocat & sriracha mayo',
+            time: 15,
+            ingredients: 'Riz basmati cuit, effiloché de bœuf (ou thon naturel), ½ avocat, concombre, maïs doux, oignon rouge, graines de sésame noir, filet de sauce sriracha mayo',
+            steps: '1. Déposer le riz chaud au fond du bol.\n2. Disposer l’effiloché de bœuf (ou thon), le concombre en rondelles, le maïs, l’oignon rouge émincé et l’avocat tranché.\n3. Parsemer de sésame noir et ajouter un filet de sriracha mayo.',
+            boosts: 'Protéines, Fer, Zinc, B12, Potassium, Magnésium, Vit. E & B9',
+            macros: {
+              prot: 32, carb: 58, fat: 20, fib: 7,
+              fe: 3.4, mg: 85, ca: 70, zn: 4.8, vitC: 16, vitD: 0.6, b12: 2.2, omega3: 0.3,
+              micros: { vitA: 35, vitD: 0.6, vitE: 2.8, vitK: 28, vitC: 16, b1: 0.25, b2: 0.35, b3: 7.5, b5: 1.8, b6: 0.75, b8: 8, b9: 95, b12: 2.2, ca: 70, mg: 85, p: 360, k: 920, na: 520, cl: 780, s: 310, fe: 3.4, zn: 4.8, i: 15, se: 28, cu: 0.38, mn: 0.9, cr: 4, mo: 20, f: 0.2, co: 0.9, choline: 95, omega3: 0.3, omega6: 3.8 }
+            }
+          }
+        ],
         health: [
           { date: '2026-12-17', sleep: 7.5, steps: 8200, water: 1.8, rhr: 60, note: 'Bonne énergie' }
         ],
@@ -1532,6 +1546,9 @@
           if (!p.meals.some((m) => m && m.id === ms.id)) p.meals.push(ms);
         });
         p.meals.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+        defaultState().recipes.forEach((rc) => {
+          if (!p.recipes.some((r) => r && r.id === rc.id)) p.recipes.push(rc);
+        });
         return p;
       } catch (e) { return defaultState(); }
     }
@@ -4534,9 +4551,13 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
               });
               remote.meals.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
               if (!Array.isArray(remote.recipes)) remote.recipes = [];
+              let seededRecipesAdded = false;
+              defaultState().recipes.forEach((rc) => {
+                if (!remote.recipes.some((r) => r && r.id === rc.id)) { remote.recipes.push(rc); seededRecipesAdded = true; }
+              });
               state.apiKey = localKey;
               _origSaveState();
-              if (remote.plannedSlots.length < prevSlotsLen || seededMealsAdded) scheduleCloudSave();
+              if (remote.plannedSlots.length < prevSlotsLen || seededMealsAdded || seededRecipesAdded) scheduleCloudSave();
               setSyncBadge('☁️ Sync', true);
               const activeNav = document.querySelector('.nav-btn.active')?.dataset.nav || 'home';
               goTab(activeNav);
