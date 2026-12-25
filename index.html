@@ -908,6 +908,37 @@
   </div>
 
   <!-- ====================================================================
+       MODALE : VALIDATION DE CE QUE L'IA VOIT SUR LA PHOTO
+       ==================================================================== -->
+  <div id="mealVerifyModal" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="card-title">Vérifier ce que l’IA voit</h3>
+        <button type="button" class="btn btn-xs btn-ghost" data-close="mealVerifyModal">Annuler</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; gap:10px; align-items:center;">
+          <img id="mvPhotoPreview" src="" alt="Photo repas" style="width:72px; height:72px; object-fit:cover; border-radius:12px; border:1px solid var(--border); flex-shrink:0;" />
+          <div style="min-width:0; flex:1;">
+            <label class="label" for="mvName">Repas détecté</label>
+            <input id="mvName" type="text" class="input" placeholder="Nom du repas" />
+          </div>
+        </div>
+        <div>
+          <label class="label" for="mvItems">Aliments &amp; portions vus par l’IA (corrige si besoin)</label>
+          <textarea id="mvItems" class="textarea" rows="4" placeholder="1 aliment par ligne (ex : Foie gras (~30 g))"></textarea>
+        </div>
+        <div id="mvMacroPreview" class="muted" style="font-size:0.76rem; background:#090c12; border:1px solid var(--border); border-radius:10px; padding:8px 10px;"></div>
+        <div id="mvStatus" class="muted hidden" style="font-size:0.75rem;"></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm btn-sky" id="btnMvRecalc" style="flex:1;">↻ Recalculer IA</button>
+          <button type="button" class="btn btn-sm btn-emerald" id="btnMvConfirm" style="flex:1;">✓ Valider &amp; ajuster</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
        MODALE : AJOUT / ÉDITION REPAS (Manuel, Texte IA ou Photo IA)
        ==================================================================== -->
   <div id="mealModal" class="modal-bg hidden">
@@ -3876,15 +3907,59 @@ Dernière séance sport : ${lastW}.
       try { return JSON.parse(m[0]); } catch (_) { return null; }
     }
 
+    let _pendingVerifiedMeal = null;
+
+    function openMealVerifyModal(parsed, imageBase64) {
+      _pendingVerifiedMeal = { ...parsed, date: _nutriActiveDate, _fromAi: true };
+      const img = document.getElementById('mvPhotoPreview');
+      if (img) {
+        if (imageBase64) { img.src = 'data:image/jpeg;base64,' + imageBase64; img.classList.remove('hidden'); }
+        else img.classList.add('hidden');
+      }
+      document.getElementById('mvName').value = parsed.name || 'Repas';
+      const itemsArr = Array.isArray(parsed.items) ? parsed.items : (parsed.name ? [parsed.name] : []);
+      document.getElementById('mvItems').value = itemsArr.map((it) => typeof it === 'string' ? it : `${it.name || ''}${it.portion ? ' (' + it.portion + ')' : ''}`).join('\n');
+      const m = parsed.micros || {};
+      const na = m.na ?? parsed.na ?? 0;
+      document.getElementById('mvMacroPreview').innerHTML = `<strong>Estimation actuelle :</strong> P ${Math.round(parsed.prot||0)}g · G ${Math.round(parsed.carb||0)}g · L ${Math.round(parsed.fat||0)}g · Fib ${Math.round(parsed.fib||0)}g · Sodium ${Math.round(na)} mg`;
+      document.getElementById('mvStatus').classList.add('hidden');
+      document.getElementById('mealVerifyModal').classList.remove('hidden');
+    }
+
+    document.getElementById('btnMvRecalc')?.addEventListener('click', async () => {
+      const itemsText = document.getElementById('mvItems').value.trim();
+      const nameVal = document.getElementById('mvName').value.trim();
+      if (!itemsText && !nameVal) return toast('Indique au moins un aliment');
+      const btn = document.getElementById('btnMvRecalc');
+      const st = document.getElementById('mvStatus');
+      btn.disabled = true; st.textContent = '⏳ Recalcul des 33 nutriments…'; st.classList.remove('hidden');
+      const parsed = await estimateMealWithGemini({ description: `${nameVal ? nameVal + ' : ' : ''}${itemsText.replace(/\n+/g, ', ')}` });
+      btn.disabled = false; st.classList.add('hidden');
+      if (parsed) {
+        _pendingVerifiedMeal = { ...parsed, name: nameVal || parsed.name, date: _nutriActiveDate, _fromAi: true };
+        const m = parsed.micros || {};
+        document.getElementById('mvMacroPreview').innerHTML = `<strong>Nouvelle estimation :</strong> P ${Math.round(parsed.prot||0)}g · G ${Math.round(parsed.carb||0)}g · L ${Math.round(parsed.fat||0)}g · Fib ${Math.round(parsed.fib||0)}g · Sodium ${Math.round(m.na ?? parsed.na ?? 0)} mg`;
+        toast('Valeurs recalculées ✓');
+      }
+    });
+
+    document.getElementById('btnMvConfirm')?.addEventListener('click', () => {
+      if (!_pendingVerifiedMeal) return;
+      const customName = document.getElementById('mvName').value.trim();
+      const payload = { ..._pendingVerifiedMeal, name: customName || _pendingVerifiedMeal.name, date: _nutriActiveDate, _fromAi: true };
+      document.getElementById('mealVerifyModal').classList.add('hidden');
+      openMealModal(payload);
+    });
+
     async function estimateMealWithGemini({ imageBase64, description }) {
       const apiKey = getSavedApiKey();
       if (!apiKey || apiKey.length < 12) {
         toast('Ajoute d’abord ta clé Gemini dans Coach IA !');
         return null;
       }
-      const prompt = `Tu es nutritionniste bienveillant (zéro régime restrictif, zéro focus calories). Analyse ${imageBase64 ? 'cette photo d’assiette' : 'ce repas décrit'}${description ? ' : "' + description + '"' : ''}.
-Réponds UNIQUEMENT par un objet JSON strict (aucun texte autour) couvrant la liste Anses complète (13 vitamines, 7 minéraux, 10 oligo-éléments, choline, oméga-3/6) :
-{"name":"nom court en français","prot":0,"carb":0,"fat":0,"fib":0,"micros":{"vitA":0,"vitD":0,"vitE":0,"vitK":0,"vitC":0,"b1":0,"b2":0,"b3":0,"b5":0,"b6":0,"b8":0,"b9":0,"b12":0,"ca":0,"mg":0,"p":0,"k":0,"na":0,"cl":0,"s":0,"fe":0,"zn":0,"i":0,"se":0,"cu":0,"mn":0,"cr":0,"mo":0,"f":0,"co":0,"choline":0,"omega3":0,"omega6":0},"note":"point fort nutritionnel en 1 phrase courte"}
+      const prompt = `Tu es un nutritionniste factuel, précis et réaliste (zéro flatterie, zéro focus calories). Analyse ${imageBase64 ? 'cette photo d’assiette' : 'ce repas décrit'}${description ? ' : "' + description + '"' : ''}.
+Réponds UNIQUEMENT par un objet JSON strict (aucun texte autour) couvrant les aliments visibles avec portion estimée ET la liste Anses complète (13 vitamines, 7 minéraux, 10 oligo-éléments, choline, oméga-3/6) :
+{"name":"nom court en français","items":["Aliment 1 (~portion en g ou unité)","Aliment 2 (~portion)"],"prot":0,"carb":0,"fat":0,"fib":0,"micros":{"vitA":0,"vitD":0,"vitE":0,"vitK":0,"vitC":0,"b1":0,"b2":0,"b3":0,"b5":0,"b6":0,"b8":0,"b9":0,"b12":0,"ca":0,"mg":0,"p":0,"k":0,"na":0,"cl":0,"s":0,"fe":0,"zn":0,"i":0,"se":0,"cu":0,"mn":0,"cr":0,"mo":0,"f":0,"co":0,"choline":0,"omega3":0,"omega6":0},"note":"constat nutritionnel factuel en 1 phrase courte"}
 Unités : prot/carb/fat/fib/omega3/omega6 en g ; vitC/vitE/b1/b2/b3/b5/b6/ca/mg/p/k/na/cl/s/fe/zn/cu/mn/f/choline en mg ; vitA/vitD/vitK/b8/b9/b12/i/se/cr/mo/co en µg. Estime réalistement les portions visibles (0 si négligeable).`;
       const parts = [{ text: prompt }];
       if (imageBase64) parts.push({ inlineData: { mimeType: 'image/jpeg', data: imageBase64 } });
@@ -3904,7 +3979,7 @@ Unités : prot/carb/fat/fib/omega3/omega6 en g ; vitC/vitE/b1/b2/b3/b5/b6/ca/mg/
         const b64 = await compressImageToBase64(file);
         const parsed = await estimateMealWithGemini({ imageBase64: b64 });
         st.classList.add('hidden');
-        if (parsed) openMealModal({ ...parsed, date: _nutriActiveDate, _fromAi: true });
+        if (parsed) openMealVerifyModal(parsed, b64);
       } catch (err) {
         st.classList.add('hidden');
         toast('Impossible d’analyser la photo.');
