@@ -645,6 +645,7 @@
             <button type="button" class="btn btn-sm btn-primary" id="btnAddMeal" style="flex:1;">+ Repas</button>
           </div>
           <div id="mealAnalyzeStatus" class="muted hidden" style="margin-bottom:8px; font-size:0.78rem;"></div>
+          <div id="nutriDayScoreBox" style="margin-bottom:10px;"></div>
           <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;" id="nutriMacroKpis"></div>
         </div>
 
@@ -3271,6 +3272,54 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
       _nutriActiveDate = dateInput.value;
 
       const st = computeNutritionStats(_nutriActiveDate);
+
+      // 0. Score & bilan fun de la journée alimentaire (/100, zéro calories, zéro culpabilité)
+      const scoreBox = document.getElementById('nutriDayScoreBox');
+      if (scoreBox) {
+        if (!st.dayMeals.length) {
+          scoreBox.innerHTML = `<div style="background:#090c12; border:1px dashed rgba(167,139,250,0.3); border-radius:12px; padding:10px 12px; font-size:0.78rem;" class="muted">Ajoute au moins un repas pour voir ton <strong>score bilan du jour /100</strong> !</div>`;
+        } else {
+          // 40 pts : couverture macros (plafonnée à 100% chacune)
+          const macroAvg = MACRO_REFS.reduce((sum, m) => sum + Math.min(1, (st.dayTotals[m.key] || 0) / m.target), 0) / MACRO_REFS.length;
+          const macroPts = macroAvg * 40;
+          // 45 pts : diversité micro Anses (8 essentiels + tous les autres hors sodium)
+          const prioList = MICRO_TARGETS.filter((t) => t.prio);
+          const allList = MICRO_TARGETS.filter((t) => !t.maxRef);
+          const prioAvg = prioList.reduce((sum, t) => sum + Math.min(1, (st.dayTotals[t.key] || 0) / t.target), 0) / prioList.length;
+          const allAvg = allList.reduce((sum, t) => sum + Math.min(1, (st.dayTotals[t.key] || 0) / t.target), 0) / allList.length;
+          const microPts = (prioAvg * 0.6 + allAvg * 0.4) * 45;
+          // 15 pts : régularité (repas saisis, max 10 pts) + modération sodium (<= 2300 mg : +5 pts)
+          const regPts = Math.min(10, st.dayMeals.length * 5);
+          const sodPts = (st.dayTotals.na || 0) <= 2300 ? 5 : 2;
+          const score = Math.round(Math.min(100, macroPts + microPts + regPts + sodPts));
+
+          const col = score >= 80 ? 'var(--emerald)' : score >= 55 ? 'var(--sky)' : score >= 35 ? 'var(--amber)' : 'var(--rose)';
+          const badge = score >= 80 ? '🌿 Journée Équilibre' : score >= 60 ? '💪 Journée Solide' : score >= 40 ? '✨ En bonne voie' : '🎉 Journée Plaisir / En cours';
+          const topPlus = allList
+            .map((t) => ({ ...t, pct: ((st.dayTotals[t.key] || 0) / t.target) * 100 }))
+            .filter((t) => t.pct >= 40)
+            .sort((a, b) => b.pct - a.pct)
+            .slice(0, 3)
+            .map((t) => t.label);
+          const topBoost = prioList
+            .map((t) => ({ ...t, pct: ((st.dayTotals[t.key] || 0) / t.target) * 100 }))
+            .sort((a, b) => a.pct - b.pct)
+            .slice(0, 2);
+
+          scoreBox.innerHTML = `<div style="background:#090c12; border:1px solid var(--border); border-radius:14px; padding:10px 12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+              <div>
+                <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.04em;" class="muted">Bilan alimentaire du jour</div>
+                <div style="font-size:0.86rem; font-weight:700; margin-top:1px;">${badge}</div>
+              </div>
+              <div style="font-size:1.35rem; font-weight:800; color:${col}; line-height:1;">${score}<span style="font-size:0.75rem; color:var(--muted); font-weight:600;">/100</span></div>
+            </div>
+            <div class="nutri-bar-bg" style="margin-bottom:7px;"><div class="nutri-bar-fill" style="width:${score}%; background:${col};"></div></div>
+            ${topPlus.length ? `<div style="font-size:0.72rem; margin-bottom:2px;"><strong style="color:var(--emerald);">Top :</strong> ${topPlus.join(', ')}</div>` : ''}
+            <div style="font-size:0.72rem;" class="muted"><strong style="color:var(--amber);">Petit boost :</strong> ${topBoost.map((x) => `${x.label} (${x.hint.split(',')[0]})`).join(' · ')}</div>
+          </div>`;
+        }
+      }
 
       // 1. Macros du jour
       document.getElementById('nutriMacroKpis').innerHTML = MACRO_REFS.map((m) => {
