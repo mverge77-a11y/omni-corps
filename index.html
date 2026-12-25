@@ -1254,6 +1254,16 @@
         cues: ['Genoux à 2 cm du sol (comme si tu frôlais une feuille de papier).', 'Pousse le support avec les mains et rentre légèrement le nombril.'],
         yt: 'kneeling quad hover isometric hold form'
       },
+      'sissy squat': {
+        breath: 'Inspire sur la descente lente, expire en remontant grâce aux quadriceps.',
+        cues: ['Commence en tenant un support (poteau, TRX ou mur) : gagne de l’amplitude avant d’ajouter du poids.', 'Bassin aligné avec les genoux et les épaules, zéro à-coup.'],
+        yt: 'assisted sissy squat progression form'
+      },
+      'genoux en avant': {
+        breath: 'Inspire en avançant le genou avec contrôle, expire en repoussant le sol.',
+        cues: ['Talon avant légèrement surélevé si la cheville manque encore de mobilité.', 'Progresse d’abord sur l’amplitude et le tempo lent avant toute charge.'],
+        yt: 'atg split squat knees over toes progression'
+      },
       'leg extension': {
         breath: 'Expire sur les 3 s de montée, inspire sur les 3 s de descente.',
         cues: ['Pousse dans du miel : zéro à-coup.', 'Plaque le bassin contre le siège.'],
@@ -1461,6 +1471,19 @@
           }
         ],
         recipes: [
+          {
+            id: 'rc_patate_douce_boeuf_hot_honey',
+            title: 'Patate douce rôtie, bœuf paprika fumé, cottage cheese & hot honey',
+            time: 25,
+            ingredients: '1 patate douce rôtie, bœuf haché au paprika fumé, parmesan râpé, 2 c. à s. de cottage cheese, ½ avocat tranché, salsa tomate/oignon, filet de hot honey (miel pimenté)',
+            steps: '1. Rôtir la patate douce coupée en deux (four ou airfryer).\n2. Faire revenir le bœuf haché au paprika fumé.\n3. Garnir avec le parmesan râpé, le bœuf, le cottage cheese, l’avocat, la salsa et un filet de hot honey.',
+            boosts: 'Protéines, Vit. A, Fer, Zinc, B12, Calcium, Potassium, Vit. C & E',
+            macros: {
+              prot: 38, carb: 46, fat: 22, fib: 9,
+              fe: 3.8, mg: 78, ca: 260, zn: 5.2, vitC: 24, vitD: 0.7, b12: 2.6, omega3: 0.3,
+              micros: { vitA: 980, vitD: 0.7, vitE: 3.1, vitK: 30, vitC: 24, b1: 0.25, b2: 0.45, b3: 8.2, b5: 2.1, b6: 0.85, b8: 10, b9: 85, b12: 2.6, ca: 260, mg: 78, p: 420, k: 1180, na: 560, cl: 790, s: 340, fe: 3.8, zn: 5.2, i: 18, se: 26, cu: 0.42, mn: 0.8, cr: 5, mo: 18, f: 0.2, co: 1.0, choline: 110, omega3: 0.3, omega6: 2.9 }
+            }
+          },
           {
             id: 'rc_bowl_riz_effiloche_avocat',
             title: 'Bowl riz, bœuf effiloché (ou thon), avocat & sriracha mayo',
@@ -4031,7 +4054,7 @@ Réponds UNIQUEMENT par un JSON strict :
           }
         }
       } catch (_) {}
-      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours. Exercices appréciés / inspirés à utiliser quand pertinent: Fente isométrique sur la pointe de pied (quads, fessiers, mollets, proprioception cheville/genou, tendons sans impact, PDC, maison ou salle) ; Planche Copenhague (adducteurs, obliques/gainage profond, stabilité bassin/genou, isométrie sans impact, banc ou chaise, maison ou salle) ; Planche inversée + levée de jambe (chaîne postérieure, fessiers, ischios, épaules, 5/côté, maison) ; V-sit + levée de jambe alternée (abdos profonds, psoas, contrôle postural, 10/côté, maison) ; Dead bug alterné bras/jambe (gainage anti-extension, coordination, protection lombaire, 10/côté, maison) ; Nordic Curl (ischios en excentrique, prévention blessure, chevilles bloquées, progression douce) ; Reverse Nordic Curl (quadriceps & droit fémoral en excentrique/étirement actif, contrôle genou sans cambrure lombaire, option lestée KB) ; RDL unipodal isométrique (ischios, fessiers, équilibre anti-rotation du bassin, KB/haltère) ; Psoas / Hip Flexor Hold debout (fléchisseur de hanche, équilibre unipodal, KB au pied ou PDC) ; Kneeling Box Hover Hold (isométrie quads, gainage & stabilité épaules, genoux à 2 cm du sol).${agendaTxt}${routTxt}${nutriTxt}`;
+      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours. Exercices appréciés / inspirés à utiliser quand pertinent: Fente isométrique sur la pointe de pied (quads, fessiers, mollets, proprioception cheville/genou, tendons sans impact, PDC, maison ou salle) ; Planche Copenhague (adducteurs, obliques/gainage profond, stabilité bassin/genou, isométrie sans impact, banc ou chaise, maison ou salle) ; Planche inversée + levée de jambe (chaîne postérieure, fessiers, ischios, épaules, 5/côté, maison) ; V-sit + levée de jambe alternée (abdos profonds, psoas, contrôle postural, 10/côté, maison) ; Dead bug alterné bras/jambe (gainage anti-extension, coordination, protection lombaire, 10/côté, maison) ; Nordic Curl (ischios en excentrique, prévention blessure, chevilles bloquées, progression douce) ; Reverse Nordic Curl (quadriceps & droit fémoral en excentrique/étirement actif, contrôle genou sans cambrure lombaire, option lestée KB) ; RDL unipodal isométrique (ischios, fessiers, équilibre anti-rotation du bassin, KB/haltère) ; Psoas / Hip Flexor Hold debout (fléchisseur de hanche, équilibre unipodal, KB au pied ou PDC) ; Kneeling Box Hover Hold (isométrie quads, gainage & stabilité épaules, genoux à 2 cm du sol) ; Sissy Squat assisté (quadriceps en flexion profonde, étirement actif) ; Squat genoux en avant / ATG Split Squat (mobilité cheville + force genou en flexion profonde). Principe progression: adapter plutôt qu’arrêter (réduire amplitude, ralentir tempo ou passer en isométrie si gêne), gagner de l’amplitude avant d’ajouter de la charge.${agendaTxt}${routTxt}${nutriTxt}`;
     }
 
     function localCoachAnalysis() {
