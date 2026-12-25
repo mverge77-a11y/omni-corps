@@ -643,7 +643,11 @@
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">Macros du jour</h2>
-            <input type="date" id="nutriDateInput" class="input" style="width:auto; padding:4px 8px; font-size:0.76rem;" />
+            <div style="display:flex; align-items:center; gap:4px;">
+              <button type="button" class="btn btn-xs btn-ghost" id="btnNutriPrevDay" style="padding:4px 8px;">‹</button>
+              <input type="date" id="nutriDateInput" class="input" style="width:auto; padding:4px 6px; font-size:0.74rem;" />
+              <button type="button" class="btn btn-xs btn-ghost" id="btnNutriNextDay" style="padding:4px 8px;">›</button>
+            </div>
           </div>
           <div class="btn-row" style="margin-bottom:10px;">
             <label class="btn btn-sm btn-emerald" style="cursor:pointer; flex:1;">
@@ -679,6 +683,7 @@
             <span id="mealsCountPill" class="pill pill-sky" style="font-size:0.68rem;">0</span>
           </div>
           <div id="mealsList"></div>
+          <div id="mealsHistoryBox" style="margin-top:10px;"></div>
         </div>
 
         <div class="card">
@@ -3752,6 +3757,51 @@ Dernière séance sport : ${lastW}.
         });
       });
 
+      // 3b. Historique des jours précédents (tiroir compact)
+      const histBox = document.getElementById('mealsHistoryBox');
+      if (histBox) {
+        const byDate = {};
+        (state.meals || []).forEach((m) => {
+          if (!m || !m.date) return;
+          if (!byDate[m.date]) byDate[m.date] = [];
+          byDate[m.date].push(m);
+        });
+        const dates = Object.keys(byDate).sort((a, b) => b.localeCompare(a)).slice(0, 14);
+        if (dates.length > 0) {
+          histBox.innerHTML = `<details style="border-top:1px solid var(--border); padding-top:8px;">
+            <summary style="cursor:pointer; font-size:0.74rem; font-weight:700; color:var(--muted); user-select:none;">Historique des repas (${dates.length} jour${dates.length > 1 ? 's' : ''}) ▾</summary>
+            <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
+              ${dates.map((d) => {
+                const list = byDate[d];
+                const totP = Math.round(list.reduce((s, m) => s + Number(m.prot || 0), 0));
+                const totF = Math.round(list.reduce((s, m) => s + Number(m.fib || 0), 0));
+                const dLbl = new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday:'short', day:'numeric', month:'short' });
+                const isAct = d === _nutriActiveDate;
+                return `<button type="button" data-jump-nutri-date="${esc(d)}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; padding:8px 10px; border-radius:10px; text-align:left; background:${isAct ? 'rgba(167,139,250,0.12)' : '#090c12'}; border:1px solid ${isAct ? 'rgba(167,139,250,0.45)' : 'var(--border)'}; color:var(--text); cursor:pointer;">
+                  <div style="min-width:0; flex:1;">
+                    <div style="font-size:0.78rem; font-weight:700;">${dLbl} <span class="muted" style="font-weight:500;">· ${list.length} repas</span></div>
+                    <div class="muted" style="font-size:0.7rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(list.map((m) => m.name).join(' · '))}</div>
+                  </div>
+                  <span class="muted" style="font-size:0.68rem; flex-shrink:0;">P ${totP}g · Fib ${totF}g ›</span>
+                </button>`;
+              }).join('')}
+            </div>
+          </details>`;
+          histBox.querySelectorAll('[data-jump-nutri-date]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const target = b.getAttribute('data-jump-nutri-date');
+              if (!target) return;
+              _nutriActiveDate = target;
+              const di = document.getElementById('nutriDateInput');
+              if (di) di.value = target;
+              renderNutrition();
+            });
+          });
+        } else {
+          histBox.innerHTML = '';
+        }
+      }
+
       // 4. Recettes IA proposées (brouillons)
       const aiBox = document.getElementById('aiRecipesBox');
       aiBox.innerHTML = _aiSuggestedRecipes.map((r, i) => `
@@ -3840,6 +3890,18 @@ Dernière séance sport : ${lastW}.
         });
       }));
     }
+
+    function shiftNutriDay(delta) {
+      const base = _nutriActiveDate || new Date().toISOString().slice(0, 10);
+      const dt = new Date(base + 'T12:00:00');
+      dt.setDate(dt.getDate() + delta);
+      _nutriActiveDate = dt.toISOString().slice(0, 10);
+      const di = document.getElementById('nutriDateInput');
+      if (di) di.value = _nutriActiveDate;
+      renderNutrition();
+    }
+    document.getElementById('btnNutriPrevDay')?.addEventListener('click', () => shiftNutriDay(-1));
+    document.getElementById('btnNutriNextDay')?.addEventListener('click', () => shiftNutriDay(1));
 
     document.getElementById('nutriDateInput')?.addEventListener('change', (e) => {
       _nutriActiveDate = e.target.value || new Date().toISOString().slice(0, 10);
