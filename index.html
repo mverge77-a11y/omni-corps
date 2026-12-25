@@ -1174,22 +1174,26 @@
     }
 
     const CATEGORIES = {
-      muscu: { label: 'Muscu', color: '#a78bfa', qualities: ['force'] },
-      cardio: { label: 'Cardio', color: '#38bdf8', qualities: ['cardio'] },
-      mobilite: { label: 'Mobilité', color: '#34d399', qualities: ['mobilite'] },
-      souplesse: { label: 'Souplesse', color: '#f472b6', qualities: ['souplesse'] },
-      proprio: { label: 'Proprioception', color: '#fbbf24', qualities: ['proprio'] },
-      explosivite: { label: 'Explosivité', color: '#fb7185', qualities: ['explosivite'] },
-      danse: { label: 'Danse', color: '#c084fc', qualities: ['cardio', 'proprio', 'explosivite'] }
+      muscu: { label: 'Muscu', color: '#a78bfa', qualities: ['force', 'concentration'] },
+      cardio: { label: 'Cardio', color: '#38bdf8', qualities: ['cardio', 'explosivite'] },
+      mobilite: { label: 'Mobilité', color: '#34d399', qualities: ['mobilite', 'concentration'] },
+      souplesse: { label: 'Souplesse', color: '#f472b6', qualities: ['souplesse', 'concentration'] },
+      proprio: { label: 'Proprioception', color: '#fbbf24', qualities: ['proprio', 'equilibre', 'concentration'] },
+      explosivite: { label: 'Explosivité', color: '#fb7185', qualities: ['explosivite', 'agilite'] },
+      danse: { label: 'Danse', color: '#c084fc', qualities: ['cardio', 'rythme', 'agilite', 'equilibre'] }
     };
 
     const QUALITIES = [
-      { id: 'force', label: 'Force', color: '#a78bfa' },
-      { id: 'cardio', label: 'Cardio', color: '#38bdf8' },
-      { id: 'mobilite', label: 'Mobilité', color: '#34d399' },
-      { id: 'souplesse', label: 'Souplesse', color: '#f472b6' },
-      { id: 'proprio', label: 'Équilibre', color: '#fbbf24' },
-      { id: 'explosivite', label: 'Explosivité', color: '#fb7185' }
+      { id: 'force', label: 'Force', short: 'Force', color: '#a78bfa' },
+      { id: 'cardio', label: 'Cardio', short: 'Cardio', color: '#38bdf8' },
+      { id: 'mobilite', label: 'Mobilité', short: 'Mobilité', color: '#34d399' },
+      { id: 'souplesse', label: 'Souplesse', short: 'Souplesse', color: '#f472b6' },
+      { id: 'proprio', label: 'Proprioception', short: 'Proprio.', color: '#fbbf24' },
+      { id: 'equilibre', label: 'Équilibre', short: 'Équilibre', color: '#fcd34d' },
+      { id: 'agilite', label: 'Agilité', short: 'Agilité', color: '#2dd4bf' },
+      { id: 'explosivite', label: 'Vitesse / Explo.', short: 'Vitesse', color: '#fb7185' },
+      { id: 'rythme', label: 'Rythme', short: 'Rythme', color: '#c084fc' },
+      { id: 'concentration', label: 'Concentration', short: 'Concentr.', color: '#60a5fa' }
     ];
 
     const MUSCLE_LABELS = {
@@ -1799,7 +1803,7 @@
           </div>
           <div class="kpi-box" style="text-align:center;">
             <div class="kpi-val" style="color:${hCol};">${sh.harmonyPct}%</div>
-            <div class="kpi-lbl">Harmonie (${sh.activeQ}/6)</div>
+            <div class="kpi-lbl">Harmonie (${sh.activeQ}/${QUALITIES.length})</div>
           </div>
         `;
       }
@@ -3056,7 +3060,7 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
       if (hb) hb.textContent = `Harmonie ${shB.harmonyPct}% · ${shB.label}`;
 
       const maxQ = Math.max(1, ...QUALITIES.map((q) => m.quality[q.id] || 0));
-      const cx = 110, cy = 96, R = 64;
+      const cx = 145, cy = 112, R = 68;
       const pts = QUALITIES.map((q, i) => {
         const ang = -Math.PI / 2 + (i * 2 * Math.PI) / QUALITIES.length;
         const val = Math.max(0.12, (m.quality[q.id] || 0) / maxQ);
@@ -3066,14 +3070,20 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
         const ang = -Math.PI / 2 + (i * 2 * Math.PI) / QUALITIES.length;
         return [cx + Math.cos(ang) * R, cy + Math.sin(ang) * R];
       });
+      const mid = outer.map(([x, y]) => [cx + (x - cx) * 0.5, cy + (y - cy) * 0.5]);
+      const spokes = outer.map(([x, y]) => `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,0.07)" stroke-width="1" />`).join('');
       const labels = QUALITIES.map((q, i) => {
         const ang = -Math.PI / 2 + (i * 2 * Math.PI) / QUALITIES.length;
-        return `<text x="${cx + Math.cos(ang) * (R + 20)}" y="${cy + Math.sin(ang) * (R + 15) + 3}" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="600">${q.label}</text>`;
+        const lx = cx + Math.cos(ang) * (R + 28);
+        const ly = cy + Math.sin(ang) * (R + 18) + 3;
+        return `<text x="${lx}" y="${ly}" text-anchor="middle" fill="#cbd5e1" font-size="8.5" font-weight="600">${q.short || q.label}</text>`;
       }).join('');
 
       document.getElementById('rpgRadarContainer').innerHTML = `
-        <svg viewBox="0 0 220 192" width="218" height="190">
-          <polygon points="${outer.map((p) => p.join(',')).join(' ')}" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.12)" />
+        <svg viewBox="0 0 290 224" style="width:100%; max-width:300px; height:auto;">
+          <polygon points="${outer.map((p) => p.join(',')).join(' ')}" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.14)" />
+          <polygon points="${mid.map((p) => p.join(',')).join(' ')}" fill="none" stroke="rgba(255,255,255,0.07)" stroke-dasharray="2,2" />
+          ${spokes}
           <polygon points="${pts.map((p) => p.join(',')).join(' ')}" fill="rgba(167,139,250,0.28)" stroke="#a78bfa" stroke-width="2" />
           ${labels}
         </svg>
