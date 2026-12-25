@@ -650,8 +650,15 @@
 
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title">Oligo-éléments (7j glissant)</h2>
+            <h2 class="card-title">Micronutriments (7j · Anses)</h2>
             <span class="pill pill-lav" style="font-size:0.68rem;">Sans calories</span>
+          </div>
+          <div id="microFilterChips" style="display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding-bottom:8px; margin-bottom:4px;">
+            <button type="button" class="btn btn-xs btn-primary" data-mf="prio">Essentiels</button>
+            <button type="button" class="btn btn-xs btn-ghost" data-mf="vit">13 Vitamines</button>
+            <button type="button" class="btn btn-xs btn-ghost" data-mf="min">7 Minéraux</button>
+            <button type="button" class="btn btn-xs btn-ghost" data-mf="oligo">10 Oligo</button>
+            <button type="button" class="btn btn-xs btn-ghost" data-mf="other">Autres</button>
           </div>
           <div id="nutriMicroBars"></div>
           <div id="nutriDeficitBox" class="deficit-box hidden"></div>
@@ -3069,14 +3076,43 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
        MODULE NUTRITION & RECETTES (Photos IA, Macros, Oligo-éléments 7j)
        ====================================================================== */
     const MICRO_TARGETS = [
-      { key: 'fe', label: 'Fer', unit: 'mg', target: 16, hint: 'lentilles, épinards, bœuf, graines de courge' },
-      { key: 'mg', label: 'Magnésium', unit: 'mg', target: 300, hint: 'amandes, chocolat noir, banane, flocons d’avoine' },
-      { key: 'ca', label: 'Calcium', unit: 'mg', target: 950, hint: 'skyr, fromage, yaourt, sardines, brocoli' },
-      { key: 'zn', label: 'Zinc', unit: 'mg', target: 10, hint: 'graines de courge, œufs, noix de cajou, viande' },
-      { key: 'vitC', label: 'Vitamine C', unit: 'mg', target: 110, hint: 'kiwi, poivron, agrumes, persil, brocoli' },
-      { key: 'vitD', label: 'Vitamine D', unit: 'µg', target: 15, hint: 'saumon, maquereau, sardines, jaune d’œuf' },
-      { key: 'b12', label: 'Vitamine B12', unit: 'µg', target: 4, hint: 'poisson, œufs, produits laitiers, volaille' },
-      { key: 'omega3', label: 'Oméga-3', unit: 'g', target: 1.6, hint: 'noix, graines de lin/chia, saumon, sardines' }
+      // 13 Vitamines (repères Anses Femme adulte)
+      { key: 'vitA', label: 'Vitamine A', unit: 'µg', target: 650, grp: 'vit', hint: 'carottes, patate douce, œufs, foie' },
+      { key: 'vitD', label: 'Vitamine D', unit: 'µg', target: 15, grp: 'vit', prio: true, hint: 'saumon, maquereau, sardines, jaune d’œuf' },
+      { key: 'vitE', label: 'Vitamine E', unit: 'mg', target: 9, grp: 'vit', hint: 'huiles végétales, amandes, noisettes' },
+      { key: 'vitK', label: 'Vitamine K', unit: 'µg', target: 79, grp: 'vit', hint: 'légumes verts (épinards, brocoli, chou), œufs' },
+      { key: 'vitC', label: 'Vitamine C', unit: 'mg', target: 110, grp: 'vit', prio: true, hint: 'kiwi, poivron, agrumes, persil, brocoli' },
+      { key: 'b1', label: 'Vit. B1 (thiamine)', unit: 'mg', target: 1.1, grp: 'vit', hint: 'céréales complètes, porc, oléagineux' },
+      { key: 'b2', label: 'Vit. B2 (riboflavine)', unit: 'mg', target: 1.6, grp: 'vit', hint: 'œufs, fromages, levures, abats' },
+      { key: 'b3', label: 'Vit. B3 (niacine)', unit: 'mg', target: 14, grp: 'vit', hint: 'volaille, poissons, levure de bière' },
+      { key: 'b5', label: 'Vit. B5 (pantoth.)', unit: 'mg', target: 5, grp: 'vit', hint: 'jaune d’œuf, champignons, levure, foie' },
+      { key: 'b6', label: 'Vit. B6 (pyridoxine)', unit: 'mg', target: 1.6, grp: 'vit', hint: 'banane, volaille, levures, pois chiches' },
+      { key: 'b8', label: 'Vit. B8 (biotine)', unit: 'µg', target: 40, grp: 'vit', hint: 'œuf, levure de bière, amandes' },
+      { key: 'b9', label: 'Vit. B9 (folates)', unit: 'µg', target: 330, grp: 'vit', hint: 'épinards, asperges, lentilles, levures' },
+      { key: 'b12', label: 'Vitamine B12', unit: 'µg', target: 4, grp: 'vit', prio: true, hint: 'poisson, œufs, produits laitiers, volaille' },
+      // 7 Minéraux majeurs (macroéléments)
+      { key: 'ca', label: 'Calcium', unit: 'mg', target: 950, grp: 'min', prio: true, hint: 'skyr, fromage, yaourt, sardines, brocoli' },
+      { key: 'mg', label: 'Magnésium', unit: 'mg', target: 300, grp: 'min', prio: true, hint: 'cacao, amandes, légumineuses, eaux riches en Mg' },
+      { key: 'p', label: 'Phosphore', unit: 'mg', target: 550, grp: 'min', hint: 'fromages, poissons, viandes, œufs, céréales' },
+      { key: 'k', label: 'Potassium', unit: 'mg', target: 3500, grp: 'min', hint: 'légumes, banane, avocat, légumineuses' },
+      { key: 'na', label: 'Sodium', unit: 'mg', target: 1500, grp: 'min', maxRef: true, hint: 'sel, fromages, bouillons (repère modéré)' },
+      { key: 'cl', label: 'Chlore', unit: 'mg', target: 2300, grp: 'min', hint: 'olives, fromages, sardines, sel' },
+      { key: 's', label: 'Soufre', unit: 'mg', target: 850, grp: 'min', hint: 'œufs, ail, oignon, choux, protéines' },
+      // 10 Oligo-éléments essentiels
+      { key: 'fe', label: 'Fer', unit: 'mg', target: 16, grp: 'oligo', prio: true, hint: 'lentilles, épinards, bœuf, graines de courge' },
+      { key: 'zn', label: 'Zinc', unit: 'mg', target: 10, grp: 'oligo', prio: true, hint: 'graines de courge, œufs, noix de cajou, viande' },
+      { key: 'i', label: 'Iode', unit: 'µg', target: 150, grp: 'oligo', hint: 'poissons, crustacés, œufs, algues, sel iodé' },
+      { key: 'se', label: 'Sélénium', unit: 'µg', target: 70, grp: 'oligo', hint: 'noix du Brésil, poissons, crustacés, volailles' },
+      { key: 'cu', label: 'Cuivre', unit: 'mg', target: 1.5, grp: 'oligo', hint: 'cacao, noisettes, crustacés, foie' },
+      { key: 'mn', label: 'Manganèse', unit: 'mg', target: 2.5, grp: 'oligo', hint: 'noix, graines, céréales complètes, thé' },
+      { key: 'cr', label: 'Chrome', unit: 'µg', target: 25, grp: 'oligo', hint: 'levure, épices, jaune d’œuf, céréales complètes' },
+      { key: 'mo', label: 'Molybdène', unit: 'µg', target: 65, grp: 'oligo', hint: 'légumes secs, céréales, ail' },
+      { key: 'f', label: 'Fluor', unit: 'mg', target: 2.5, grp: 'oligo', hint: 'eaux minérales fluorées, thé' },
+      { key: 'co', label: 'Cobalt', unit: 'µg', target: 2.5, grp: 'oligo', hint: 'lié à la B12 : poissons, œufs, légumes verts' },
+      // Autres briques indispensables
+      { key: 'choline', label: 'Choline', unit: 'mg', target: 400, grp: 'other', hint: 'jaune d’œuf, foie, poisson, brocoli' },
+      { key: 'omega3', label: 'Oméga-3', unit: 'g', target: 1.6, grp: 'other', prio: true, hint: 'noix, graines de lin/chia, saumon, sardines' },
+      { key: 'omega6', label: 'Oméga-6', unit: 'g', target: 9, grp: 'other', hint: 'graines de tournesol, noix, huiles végétales' }
     ];
     const MACRO_REFS = [
       { key: 'prot', label: 'Protéines', unit: 'g', target: 80, color: 'var(--lavender)' },
@@ -3087,6 +3123,14 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
     const MEAL_TYPE_LABELS = { pdj: 'Petit-déj', dej: 'Déjeuner', collation: 'Collation', diner: 'Dîner' };
     let _aiSuggestedRecipes = [];
     let _nutriActiveDate = new Date().toISOString().slice(0, 10);
+    let _microFilter = 'prio';
+    let _pendingMealMicros = {};
+
+    function getMealMicro(m, key) {
+      if (!m) return 0;
+      if (m.micros && m.micros[key] !== undefined && m.micros[key] !== null) return Number(m.micros[key]) || 0;
+      return Number(m[key] || 0);
+    }
 
     function setHealthSubTab(tab) {
       const isNutri = tab === 'nutri';
@@ -3099,13 +3143,26 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
     document.getElementById('segHealthGeneral')?.addEventListener('click', () => setHealthSubTab('general'));
     document.getElementById('segHealthNutri')?.addEventListener('click', () => setHealthSubTab('nutri'));
 
+    document.getElementById('microFilterChips')?.querySelectorAll('[data-mf]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        _microFilter = btn.getAttribute('data-mf') || 'prio';
+        document.getElementById('microFilterChips').querySelectorAll('[data-mf]').forEach((b) => {
+          const on = b.getAttribute('data-mf') === _microFilter;
+          b.className = 'btn btn-xs ' + (on ? 'btn-primary' : 'btn-ghost');
+        });
+        renderNutrition();
+      });
+    });
+
     function computeNutritionStats(targetDate) {
       const dStr = targetDate || new Date().toISOString().slice(0, 10);
       const meals = Array.isArray(state.meals) ? state.meals : [];
       const dayMeals = meals.filter((m) => m && m.date === dStr);
-      const dayTotals = { prot: 0, carb: 0, fat: 0, fib: 0, fe: 0, mg: 0, ca: 0, zn: 0, vitC: 0, vitD: 0, b12: 0, omega3: 0 };
+      const dayTotals = { prot: 0, carb: 0, fat: 0, fib: 0 };
+      MICRO_TARGETS.forEach((t) => { dayTotals[t.key] = 0; });
       dayMeals.forEach((m) => {
-        Object.keys(dayTotals).forEach((k) => { dayTotals[k] += Number(m[k] || 0); });
+        ['prot','carb','fat','fib'].forEach((k) => { dayTotals[k] += Number(m[k] || 0); });
+        MICRO_TARGETS.forEach((t) => { dayTotals[t.key] += getMealMicro(m, t.key); });
       });
 
       // Moyenne glissante 7 jours (uniquement sur les jours où au moins 1 repas est saisi pour rester honnête)
@@ -3115,17 +3172,20 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
       const recent = meals.filter((m) => m && m.date >= minIso && m.date <= dStr);
       const daysSet = new Set(recent.map((m) => m.date));
       const div = Math.max(1, daysSet.size);
-      const avg7 = { prot: 0, carb: 0, fat: 0, fib: 0, fe: 0, mg: 0, ca: 0, zn: 0, vitC: 0, vitD: 0, b12: 0, omega3: 0 };
+      const avg7 = { prot: 0, carb: 0, fat: 0, fib: 0 };
+      MICRO_TARGETS.forEach((t) => { avg7[t.key] = 0; });
       recent.forEach((m) => {
-        Object.keys(avg7).forEach((k) => { avg7[k] += Number(m[k] || 0); });
+        ['prot','carb','fat','fib'].forEach((k) => { avg7[k] += Number(m[k] || 0); });
+        MICRO_TARGETS.forEach((t) => { avg7[t.key] += getMealMicro(m, t.key); });
       });
       Object.keys(avg7).forEach((k) => { avg7[k] = avg7[k] / div; });
 
       const lowMicros = recent.length
         ? MICRO_TARGETS
+            .filter((t) => !t.maxRef) // Ne pas pousser à augmenter le sodium !
             .map((t) => ({ ...t, val: avg7[t.key] || 0, pct: Math.min(150, ((avg7[t.key] || 0) / t.target) * 100) }))
             .sort((a, b) => a.pct - b.pct)
-            .slice(0, 3)
+            .slice(0, 4)
         : [];
       const lowMacros = recent.length
         ? MACRO_REFS
@@ -3154,16 +3214,21 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
         </div>`;
       }).join('');
 
-      // 2. Oligo-éléments (7j glissant)
+      // 2. Micronutriments complets (7j glissant, filtrés par groupe)
       const barsEl = document.getElementById('nutriMicroBars');
       if (!st.loggedDays7) {
-        barsEl.innerHTML = `<div class="muted" style="font-size:0.8rem;">Ajoute un repas (ou une photo d’assiette IA) pour suivre tes oligo-éléments sans compter les calories.</div>`;
+        barsEl.innerHTML = `<div class="muted" style="font-size:0.8rem;">Ajoute un repas (ou une photo d’assiette IA) pour suivre les 13 vitamines, 7 minéraux, 10 oligo-éléments, la choline et les oméga-3/6 (repères Anses).</div>`;
         document.getElementById('nutriDeficitBox').classList.add('hidden');
       } else {
-        barsEl.innerHTML = MICRO_TARGETS.map((t) => {
+        const visibleList = _microFilter === 'prio'
+          ? MICRO_TARGETS.filter((t) => t.prio)
+          : MICRO_TARGETS.filter((t) => t.grp === _microFilter);
+        barsEl.innerHTML = visibleList.map((t) => {
           const val = st.avg7[t.key] || 0;
           const pct = Math.min(100, Math.round((val / t.target) * 100));
-          const col = pct >= 85 ? 'var(--emerald)' : pct >= 55 ? 'var(--amber)' : 'var(--rose)';
+          const col = t.maxRef
+            ? (pct <= 100 ? 'var(--emerald)' : 'var(--amber)')
+            : (pct >= 85 ? 'var(--emerald)' : pct >= 55 ? 'var(--amber)' : 'var(--rose)');
           const dispVal = t.unit === 'g' || t.unit === 'µg' || t.target < 20 ? val.toFixed(1) : Math.round(val);
           return `<div class="nutri-row">
             <div class="nutri-row-head">
@@ -3177,7 +3242,7 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
         const defBox = document.getElementById('nutriDeficitBox');
         const names = [
           ...st.lowMacros.slice(0, 1).map((x) => `${x.label} (${Math.round(x.pct)}%)`),
-          ...st.lowMicros.filter((x) => x.pct < 80).map((x) => `${x.label} (${Math.round(x.pct)}%)`)
+          ...st.lowMicros.filter((x) => x.pct < 80).slice(0, 3).map((x) => `${x.label} (${Math.round(x.pct)}%)`)
         ];
         if (names.length) {
           const topTips = st.lowMicros.slice(0, 2).map((x) => `<strong>${x.label}</strong> : ${x.hint}`).join('<br/>');
@@ -3196,7 +3261,7 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
       document.getElementById('mealsCountPill').textContent = String(st.dayMeals.length);
       document.getElementById('mealsList').innerHTML = st.dayMeals.length
         ? st.dayMeals.map((m) => {
-            const tags = MICRO_TARGETS.filter((t) => Number(m[t.key] || 0) >= t.target * 0.18).slice(0, 4).map((t) => `<span class="pill pill-eme" style="font-size:0.65rem;">+${t.label}</span>`).join('');
+            const tags = MICRO_TARGETS.filter((t) => !t.maxRef && getMealMicro(m, t.key) >= t.target * 0.22).slice(0, 4).map((t) => `<span class="pill pill-eme" style="font-size:0.65rem;">+${t.label}</span>`).join('');
             return `<div class="item-row" style="align-items:flex-start;">
               <div class="item-main">
                 <div class="item-title">${esc(m.name || 'Repas')} <span class="pill pill-sky" style="font-size:0.63rem; margin-left:4px;">${MEAL_TYPE_LABELS[m.type] || m.type || 'Repas'}</span></div>
@@ -3314,13 +3379,19 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
     });
 
     function openMealModal(prefill = {}) {
+      _pendingMealMicros = {};
+      MICRO_TARGETS.forEach((t) => {
+        const val = (prefill.micros && prefill.micros[t.key] !== undefined) ? prefill.micros[t.key] : prefill[t.key];
+        if (val !== undefined && val !== null && Number(val) > 0) _pendingMealMicros[t.key] = Number(val);
+      });
       document.getElementById('mlDate').value = prefill.date || _nutriActiveDate || new Date().toISOString().slice(0, 10);
       document.getElementById('mlType').value = prefill.type || 'dej';
       document.getElementById('mlName').value = prefill.name || '';
       ['prot','carb','fat','fib','fe','mg','ca','zn','vitC','vitD','b12','omega3'].forEach((k) => {
         const id = 'ml' + k.charAt(0).toUpperCase() + k.slice(1);
         const el = document.getElementById(id);
-        if (el) el.value = prefill[k] !== undefined && prefill[k] !== null && prefill[k] !== 0 ? prefill[k] : '';
+        const v = (prefill.micros && prefill.micros[k] !== undefined) ? prefill.micros[k] : prefill[k];
+        if (el) el.value = v !== undefined && v !== null && Number(v) !== 0 ? v : '';
       });
       document.getElementById('mlNote').value = prefill.note || '';
       document.getElementById('mealModalTitle').textContent = prefill._fromAi ? 'Vérifier le repas (IA)' : 'Ajouter un repas';
@@ -3329,6 +3400,11 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
 
     document.getElementById('btnAddMeal')?.addEventListener('click', () => openMealModal());
     document.getElementById('btnSaveMeal')?.addEventListener('click', () => {
+      const mergedMicros = { ..._pendingMealMicros };
+      ['fe','mg','ca','zn','vitC','vitD','b12','omega3'].forEach((k) => {
+        const id = 'ml' + k.charAt(0).toUpperCase() + k.slice(1);
+        mergedMicros[k] = Number(document.getElementById(id).value) || 0;
+      });
       const meal = {
         id: 'ml_' + Date.now(),
         date: document.getElementById('mlDate').value || _nutriActiveDate,
@@ -3338,16 +3414,18 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
         carb: Number(document.getElementById('mlCarb').value) || 0,
         fat: Number(document.getElementById('mlFat').value) || 0,
         fib: Number(document.getElementById('mlFib').value) || 0,
-        fe: Number(document.getElementById('mlFe').value) || 0,
-        mg: Number(document.getElementById('mlMg').value) || 0,
-        ca: Number(document.getElementById('mlCa').value) || 0,
-        zn: Number(document.getElementById('mlZn').value) || 0,
-        vitC: Number(document.getElementById('mlVitC').value) || 0,
-        vitD: Number(document.getElementById('mlVitD').value) || 0,
-        b12: Number(document.getElementById('mlB12').value) || 0,
-        omega3: Number(document.getElementById('mlOmega3').value) || 0,
+        fe: mergedMicros.fe,
+        mg: mergedMicros.mg,
+        ca: mergedMicros.ca,
+        zn: mergedMicros.zn,
+        vitC: mergedMicros.vitC,
+        vitD: mergedMicros.vitD,
+        b12: mergedMicros.b12,
+        omega3: mergedMicros.omega3,
+        micros: mergedMicros,
         note: document.getElementById('mlNote').value.trim()
       };
+      _pendingMealMicros = {};
       if (!Array.isArray(state.meals)) state.meals = [];
       state.meals.unshift(meal);
       _nutriActiveDate = meal.date;
@@ -3392,9 +3470,9 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
         return null;
       }
       const prompt = `Tu es nutritionniste bienveillant (zéro régime restrictif, zéro focus calories). Analyse ${imageBase64 ? 'cette photo d’assiette' : 'ce repas décrit'}${description ? ' : "' + description + '"' : ''}.
-Réponds UNIQUEMENT par un objet JSON strict (aucun texte autour) :
-{"name":"nom court en français","prot":0,"carb":0,"fat":0,"fib":0,"fe":0,"mg":0,"ca":0,"zn":0,"vitC":0,"vitD":0,"b12":0,"omega3":0,"note":"point fort nutritionnel en 1 phrase courte"}
-Unités : prot/carb/fat/fib/omega3 en g, fe/mg/ca/zn/vitC en mg, vitD/b12 en µg. Estime réalistement les portions visibles.`;
+Réponds UNIQUEMENT par un objet JSON strict (aucun texte autour) couvrant la liste Anses complète (13 vitamines, 7 minéraux, 10 oligo-éléments, choline, oméga-3/6) :
+{"name":"nom court en français","prot":0,"carb":0,"fat":0,"fib":0,"micros":{"vitA":0,"vitD":0,"vitE":0,"vitK":0,"vitC":0,"b1":0,"b2":0,"b3":0,"b5":0,"b6":0,"b8":0,"b9":0,"b12":0,"ca":0,"mg":0,"p":0,"k":0,"na":0,"cl":0,"s":0,"fe":0,"zn":0,"i":0,"se":0,"cu":0,"mn":0,"cr":0,"mo":0,"f":0,"co":0,"choline":0,"omega3":0,"omega6":0},"note":"point fort nutritionnel en 1 phrase courte"}
+Unités : prot/carb/fat/fib/omega3/omega6 en g ; vitC/vitE/b1/b2/b3/b5/b6/ca/mg/p/k/na/cl/s/fe/zn/cu/mn/f/choline en mg ; vitA/vitD/vitK/b8/b9/b12/i/se/cr/mo/co en µg. Estime réalistement les portions visibles (0 si négligeable).`;
       const parts = [{ text: prompt }];
       if (imageBase64) parts.push({ inlineData: { mimeType: 'image/jpeg', data: imageBase64 } });
       const res = await callGeminiWithFallback({ contents: [{ role: 'user', parts }] }, apiKey);
