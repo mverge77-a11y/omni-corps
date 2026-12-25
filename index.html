@@ -2037,7 +2037,7 @@
           slot.miniChat.push({ role: 'ai', text: 'Ajustement en cours…' });
           const pIdx = slot.miniChat.length - 1;
           openPlannedDetail(slot.id);
-          const sys = `Tu es le mini-Coach IA d'OMNI Corps dédié à UNE séance précise de Marine (ton pédagogue et rassurant, jamais de poids corporel).
+          const sys = `Tu es le mini-Coach IA d'OMNI Corps dédié à UNE séance précise de Marine (ton direct, factuel, pédagogue, zéro flatterie, jamais de poids corporel).
 Séance actuelle : ${JSON.stringify({ label: slot.label, date: slot.date, cat: slot.cat, exercises: slot.exercises })}
 Contexte global : ${buildContextSummary()}
 Si Marine demande de modifier/adapter la séance, réponds brièvement ET termine par un bloc JSON strict :
@@ -3321,13 +3321,14 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
           const prioAvg = prioList.reduce((sum, t) => sum + Math.min(1, (st.dayTotals[t.key] || 0) / t.target), 0) / prioList.length;
           const allAvg = allList.reduce((sum, t) => sum + Math.min(1, (st.dayTotals[t.key] || 0) / t.target), 0) / allList.length;
           const microPts = (prioAvg * 0.6 + allAvg * 0.4) * 45;
-          // 15 pts : régularité (repas saisis, max 10 pts) + modération sodium (<= 2300 mg : +5 pts)
+          // 15 pts : régularité (repas saisis, max 10 pts) + modération sodium OMS (< 2000 mg : +5 pts, > 2600 mg : pénalité -5)
           const regPts = Math.min(10, st.dayMeals.length * 5);
-          const sodPts = (st.dayTotals.na || 0) <= 2300 ? 5 : 2;
-          const score = Math.round(Math.min(100, macroPts + microPts + regPts + sodPts));
+          const naVal = st.dayTotals.na || 0;
+          const sodPts = naVal <= 2000 ? 5 : naVal <= 2600 ? 0 : -5;
+          const score = Math.round(Math.max(0, Math.min(100, macroPts + microPts + regPts + sodPts)));
 
-          const col = score >= 80 ? 'var(--emerald)' : score >= 55 ? 'var(--sky)' : score >= 35 ? 'var(--amber)' : 'var(--rose)';
-          const badge = score >= 80 ? '🌿 Journée Équilibre' : score >= 60 ? '💪 Journée Solide' : score >= 40 ? '✨ En bonne voie' : '🎉 Journée Plaisir / En cours';
+          const col = score >= 80 ? 'var(--emerald)' : score >= 60 ? 'var(--sky)' : score >= 40 ? 'var(--amber)' : 'var(--rose)';
+          const badge = score >= 80 ? 'Équilibrée (OMS / Anses)' : score >= 60 ? 'Correcte, quelques manques' : score >= 40 ? 'Déséquilibrée — à compléter' : 'Insuffisante / écart marqué';
           const topPlus = allList
             .map((t) => ({ ...t, pct: ((st.dayTotals[t.key] || 0) / t.target) * 100 }))
             .filter((t) => t.pct >= 40)
@@ -3344,14 +3345,17 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
           const aiComment = window._nutriCoachCache[cacheKey] || '';
           const localComment = (() => {
             const parts = [];
-            if (score >= 80) parts.push('Super journée très équilibrée : ton corps a bien tout ce qu’il faut pour récupérer.');
-            else if (score >= 60) parts.push('Solide base aujourd’hui !');
-            else if ((st.dayTotals.na || 0) > 1600) parts.push('Journée conviviale / rapide — zéro culpabilité, un grand verre d’eau aidera à compenser le sel.');
-            else if (st.dayMeals.length === 1) parts.push('Un seul repas saisi pour l’instant : complète au fil de la journée pour un vrai bilan.');
-            else parts.push('Journée tranquille côté apports, parfait pour compléter en douceur.');
+            const fibVal = Math.round(st.dayTotals.fib || 0);
+            const hasAlc = st.dayMeals.some((m) => /vin|bière|alcool|champagne|cocktail|apéro/i.test(m.name || ''));
+            if (st.dayMeals.length === 1) parts.push(`Un seul repas saisi : les chiffres restent incomplets.`);
+            else if (score >= 80) parts.push('Journée conforme aux repères OMS/Anses.');
+            else if (score >= 60) parts.push('Base correcte, mais plusieurs repères restent sous la cible.');
+            else parts.push('En dessous des recommandations OMS/Anses sur la journée.');
 
-            if ((st.dayTotals.fib || 0) < 10) parts.push('Ajoute un peu de fibres (légumes verts ou fruit frais) au prochain repas.');
-            else if (topBoost[0]) parts.push(`Pense à ${topBoost[0].label} (${topBoost[0].hint.split(',')[0]}) pour arrondir l’équilibre.`);
+            if (naVal > 2000) parts.push(`Sodium élevé (${Math.round(naVal)} mg vs < 2000 mg OMS) : hydrate-toi et limite le sel au prochain repas.`);
+            if (fibVal < 12) parts.push(`Fibres faibles (${fibVal} g / 28 g) : vise légumes verts ou légumineuses.`);
+            if (hasAlc) parts.push('Alcool présent : selon l’OMS, aucune dose n’est neutre (impact sommeil & récup).');
+            if (fibVal >= 12 && naVal <= 2000 && topBoost[0]) parts.push(`Priorité manque : ${topBoost[0].label} (${topBoost[0].hint.split(',')[0]}).`);
             return parts.join(' ');
           })();
 
@@ -3364,11 +3368,11 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
               <div style="font-size:1.35rem; font-weight:800; color:${col}; line-height:1;">${score}<span style="font-size:0.75rem; color:var(--muted); font-weight:600;">/100</span></div>
             </div>
             <div class="nutri-bar-bg" style="margin-bottom:7px;"><div class="nutri-bar-fill" style="width:${score}%; background:${col};"></div></div>
-            ${topPlus.length ? `<div style="font-size:0.72rem; margin-bottom:2px;"><strong style="color:var(--emerald);">Top :</strong> ${topPlus.join(', ')}</div>` : ''}
-            <div style="font-size:0.72rem; margin-bottom:7px;" class="muted"><strong style="color:var(--amber);">Petit boost :</strong> ${topBoost.map((x) => `${x.label} (${x.hint.split(',')[0]})`).join(' · ')}</div>
+            ${topPlus.length ? `<div style="font-size:0.72rem; margin-bottom:2px;"><strong style="color:var(--emerald);">Couverts :</strong> ${topPlus.join(', ')}</div>` : ''}
+            <div style="font-size:0.72rem; margin-bottom:7px;" class="muted"><strong style="color:var(--amber);">À corriger :</strong> ${topBoost.map((x) => `${x.label} (${x.hint.split(',')[0]})`).join(' · ')}</div>
             <div style="background:rgba(167,139,250,0.08); border:1px solid rgba(167,139,250,0.22); border-radius:10px; padding:8px 10px;">
               <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:3px;">
-                <span style="font-size:0.68rem; font-weight:700; color:var(--lavender); text-transform:uppercase; letter-spacing:0.04em;">${aiComment ? 'Coach IA' : 'Mot du coach'}</span>
+                <span style="font-size:0.68rem; font-weight:700; color:var(--lavender); text-transform:uppercase; letter-spacing:0.04em;">${aiComment ? 'Coach IA · OMS' : 'Analyse · OMS'}</span>
                 <button type="button" class="btn btn-xs btn-ghost" id="btnNutriCoachComment" style="padding:2px 7px; font-size:0.66rem;">${aiComment ? '↻ Actualiser' : '✨ Avis IA'}</button>
               </div>
               <div id="nutriCoachText" style="font-size:0.75rem; line-height:1.4; color:var(--text);">${esc(aiComment || localComment)}</div>
@@ -3381,16 +3385,22 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
             const btn = document.getElementById('btnNutriCoachComment');
             const txtEl = document.getElementById('nutriCoachText');
             if (btn) btn.disabled = true;
-            if (txtEl) txtEl.textContent = '⏳ Le coach analyse ta journée…';
+            if (txtEl) txtEl.textContent = '⏳ Analyse factuelle OMS / Anses…';
             const mealsDesc = st.dayMeals.map((m) => `${MEAL_TYPE_LABELS[m.type] || m.type}: ${m.name}`).join(' ; ');
             const lastW = state.logs[0] ? `${state.logs[0].name} (${state.logs[0].date.slice(0,10)})` : 'aucune';
-            const prompt = `Tu es le coach sport & nutrition de Marine (ton chaleureux, pédagogue, rassurant, drôle sans moquerie, zéro calories, zéro culpabilité).
-Date : ${_nutriActiveDate}. Score bilan du jour : ${score}/100.
-Repas saisis : ${mealsDesc}.
-Macros du jour : P ${Math.round(st.dayTotals.prot)}g, G ${Math.round(st.dayTotals.carb)}g, L ${Math.round(st.dayTotals.fat)}g, Fib ${Math.round(st.dayTotals.fib)}g.
-Points forts : ${topPlus.join(', ') || 'en cours'}. À renforcer : ${topBoost.map((x) => x.label).join(', ')}. Sodium : ${Math.round(st.dayTotals.na || 0)} mg.
+            const prompt = `Tu es un coach santé & nutrition factuel, direct et exigeant (zéro flatterie, zéro enjolivement, zéro insulte, zéro mention de poids corporel/calories).
+Base-toi strictement sur les repères OMS et Anses Femme adulte :
+- Sodium < 2000 mg/j (OMS)
+- Fibres >= 25-30 g/j (Anses)
+- >= 400 g/j de fruits et légumes (OMS)
+- Alcool : aucune dose sans risque selon l'OMS (impact sommeil & récup)
+- Activité : 150-300 min endurance modérée ou 75-150 min intense/sem + >= 2 séances renfo/sem (OMS)
+Date : ${_nutriActiveDate}. Score : ${score}/100.
+Repas saisis (${st.dayMeals.length}) : ${mealsDesc}.
+Macros : P ${Math.round(st.dayTotals.prot)}g, G ${Math.round(st.dayTotals.carb)}g, L ${Math.round(st.dayTotals.fat)}g, Fib ${Math.round(st.dayTotals.fib)}g.
+Sodium : ${Math.round(st.dayTotals.na || 0)} mg. Couverts : ${topPlus.join(', ') || 'aucun'}. Manques : ${topBoost.map((x) => x.label).join(', ')}.
 Dernière séance sport : ${lastW}.
-Écris un commentaire court (2 à 3 phrases max) personnalisé et concret pour le prochain repas.`;
+Écris 2 à 3 phrases franches : constat objectif des écarts vs OMS/Anses, puis 1 action corrective concrète pour le prochain repas.`;
             const res = await callGeminiWithFallback({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }, apiKey);
             if (btn) btn.disabled = false;
             if (!res.ok) {
@@ -4316,7 +4326,10 @@ Modèles du catalogue (state.templates) : ${JSON.stringify(tpls)}`;
         renderCoach();
         try {
           const sys = `Tu es le coach Sport & Santé personnel de Marine dans OMNI Corps.
-Posture : pédagogue et rassurant (explique brièvement le pourquoi physiologique derrière tes choix, sans blabla inutile).
+Posture : direct, factuel, exigeant et pédagogue (zéro flatterie, zéro enjolivement artificiel, zéro blabla inutile, zéro jugement moral). Si un volume sport, un apport nutritionnel ou un sommeil est sous les repères, dis-le clairement avec les chiffres et propose 1 correction concrète.
+Repères OMS / Anses à utiliser :
+- Activité physique (OMS adulte) : 150–300 min/sem d'endurance modérée (ou 75–150 min intense) + >= 2 séances de renforcement musculaire/sem.
+- Nutrition (OMS/Anses) : sodium < 2000 mg/j, fibres >= 25–30 g/j, >= 400 g/j de fruits/légumes, aucune dose d'alcool sans risque (impact sommeil & récup).
 Indicateurs de progression : Allure/BPM (cardio) et Charge soulevée (muscu). Ne parle JAMAIS de poids corporel.
 ${buildAgentStateSnapshot()}
 Données globales : ${buildContextSummary()}
