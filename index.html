@@ -1412,7 +1412,28 @@
           ]
         },
         plannedSlots: [],
-        meals: [],
+        meals: [
+          {
+            id: 'ml_2026_12_25_midi',
+            date: '2026-12-25',
+            type: 'dej',
+            name: 'Sandwich saucisson & jambon',
+            prot: 22, carb: 52, fat: 20, fib: 2.5,
+            fe: 1.5, mg: 32, ca: 55, zn: 1.8, vitC: 0, vitD: 0.4, b12: 0.9, omega3: 0.2,
+            micros: { vitA: 10, vitD: 0.4, vitE: 0.5, vitK: 3, vitC: 0, b1: 0.45, b2: 0.2, b3: 4.5, b5: 0.6, b6: 0.35, b8: 2, b9: 28, b12: 0.9, ca: 55, mg: 32, p: 210, k: 310, na: 1250, cl: 1900, s: 220, fe: 1.5, zn: 1.8, i: 12, se: 18, cu: 0.15, mn: 0.45, cr: 3, mo: 12, f: 0.2, co: 0.5, choline: 55, omega3: 0.2, omega6: 2.4 },
+            note: 'Saisie depuis le chat — estimation Anses (repas rapide de fête).'
+          },
+          {
+            id: 'ml_2026_12_24_reveillon',
+            date: '2026-12-24',
+            type: 'diner',
+            name: 'Réveillon : raclette, toasts saumon/beurre & tarama, vin blanc',
+            prot: 44, carb: 55, fat: 52, fib: 3,
+            fe: 2.2, mg: 65, ca: 750, zn: 4.2, vitC: 10, vitD: 6.2, b12: 3.6, omega3: 1.5,
+            micros: { vitA: 240, vitD: 6.2, vitE: 2.6, vitK: 14, vitC: 10, b1: 0.28, b2: 0.65, b3: 8.5, b5: 1.7, b6: 0.7, b8: 8, b9: 45, b12: 3.6, ca: 750, mg: 65, p: 640, k: 680, na: 1850, cl: 2600, s: 410, fe: 2.2, zn: 4.2, i: 48, se: 42, cu: 0.28, mn: 0.4, cr: 5, mo: 15, f: 0.35, co: 1.4, choline: 120, omega3: 1.5, omega6: 4.5 },
+            note: 'Saisie depuis le chat — estimation Anses (belles sources de calcium, B12, vit. D & oméga-3).'
+          }
+        ],
         recipes: [],
         health: [
           { date: '2026-12-17', sleep: 7.5, steps: 8200, water: 1.8, rhr: 60, note: 'Bonne énergie' }
@@ -1482,6 +1503,10 @@
           else if (s.id === 'log_2026_12_21_run' && !p.logs[idx].distanceKm) p.logs[idx] = s;
         });
         p.logs.sort((a, b) => new Date(b.date) - new Date(a.date));
+        defaultState().meals.forEach((ms) => {
+          if (!p.meals.some((m) => m && m.id === ms.id)) p.meals.push(ms);
+        });
+        p.meals.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
         return p;
       } catch (e) { return defaultState(); }
     }
@@ -4478,10 +4503,15 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
               const prevSlotsLen = remote.plannedSlots.length;
               remote.plannedSlots = dedupePlannedSlots(remote.plannedSlots);
               if (!Array.isArray(remote.meals)) remote.meals = [];
+              let seededMealsAdded = false;
+              defaultState().meals.forEach((ms) => {
+                if (!remote.meals.some((m) => m && m.id === ms.id)) { remote.meals.push(ms); seededMealsAdded = true; }
+              });
+              remote.meals.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
               if (!Array.isArray(remote.recipes)) remote.recipes = [];
               state.apiKey = localKey;
               _origSaveState();
-              if (remote.plannedSlots.length < prevSlotsLen) scheduleCloudSave();
+              if (remote.plannedSlots.length < prevSlotsLen || seededMealsAdded) scheduleCloudSave();
               setSyncBadge('☁️ Sync', true);
               const activeNav = document.querySelector('.nav-btn.active')?.dataset.nav || 'home';
               goTab(activeNav);
