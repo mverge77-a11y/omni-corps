@@ -3306,6 +3306,22 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
             .sort((a, b) => a.pct - b.pct)
             .slice(0, 2);
 
+          const cacheKey = `${_nutriActiveDate}:${st.dayMeals.map((m) => m.id).join(',')}`;
+          window._nutriCoachCache = window._nutriCoachCache || {};
+          const aiComment = window._nutriCoachCache[cacheKey] || '';
+          const localComment = (() => {
+            const parts = [];
+            if (score >= 80) parts.push('Super journée très équilibrée : ton corps a bien tout ce qu’il faut pour récupérer.');
+            else if (score >= 60) parts.push('Solide base aujourd’hui !');
+            else if ((st.dayTotals.na || 0) > 1600) parts.push('Journée conviviale / rapide — zéro culpabilité, un grand verre d’eau aidera à compenser le sel.');
+            else if (st.dayMeals.length === 1) parts.push('Un seul repas saisi pour l’instant : complète au fil de la journée pour un vrai bilan.');
+            else parts.push('Journée tranquille côté apports, parfait pour compléter en douceur.');
+
+            if ((st.dayTotals.fib || 0) < 10) parts.push('Ajoute un peu de fibres (légumes verts ou fruit frais) au prochain repas.');
+            else if (topBoost[0]) parts.push(`Pense à ${topBoost[0].label} (${topBoost[0].hint.split(',')[0]}) pour arrondir l’équilibre.`);
+            return parts.join(' ');
+          })();
+
           scoreBox.innerHTML = `<div style="background:#090c12; border:1px solid var(--border); border-radius:14px; padding:10px 12px;">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
               <div>
@@ -3316,8 +3332,41 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
             </div>
             <div class="nutri-bar-bg" style="margin-bottom:7px;"><div class="nutri-bar-fill" style="width:${score}%; background:${col};"></div></div>
             ${topPlus.length ? `<div style="font-size:0.72rem; margin-bottom:2px;"><strong style="color:var(--emerald);">Top :</strong> ${topPlus.join(', ')}</div>` : ''}
-            <div style="font-size:0.72rem;" class="muted"><strong style="color:var(--amber);">Petit boost :</strong> ${topBoost.map((x) => `${x.label} (${x.hint.split(',')[0]})`).join(' · ')}</div>
+            <div style="font-size:0.72rem; margin-bottom:7px;" class="muted"><strong style="color:var(--amber);">Petit boost :</strong> ${topBoost.map((x) => `${x.label} (${x.hint.split(',')[0]})`).join(' · ')}</div>
+            <div style="background:rgba(167,139,250,0.08); border:1px solid rgba(167,139,250,0.22); border-radius:10px; padding:8px 10px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:3px;">
+                <span style="font-size:0.68rem; font-weight:700; color:var(--lavender); text-transform:uppercase; letter-spacing:0.04em;">${aiComment ? 'Coach IA' : 'Mot du coach'}</span>
+                <button type="button" class="btn btn-xs btn-ghost" id="btnNutriCoachComment" style="padding:2px 7px; font-size:0.66rem;">${aiComment ? '↻ Actualiser' : '✨ Avis IA'}</button>
+              </div>
+              <div id="nutriCoachText" style="font-size:0.75rem; line-height:1.4; color:var(--text);">${esc(aiComment || localComment)}</div>
+            </div>
           </div>`;
+
+          document.getElementById('btnNutriCoachComment')?.addEventListener('click', async () => {
+            const apiKey = getSavedApiKey();
+            if (!apiKey || apiKey.length < 12) return toast('Ajoute ta clé Gemini dans Coach IA !');
+            const btn = document.getElementById('btnNutriCoachComment');
+            const txtEl = document.getElementById('nutriCoachText');
+            if (btn) btn.disabled = true;
+            if (txtEl) txtEl.textContent = '⏳ Le coach analyse ta journée…';
+            const mealsDesc = st.dayMeals.map((m) => `${MEAL_TYPE_LABELS[m.type] || m.type}: ${m.name}`).join(' ; ');
+            const lastW = state.logs[0] ? `${state.logs[0].name} (${state.logs[0].date.slice(0,10)})` : 'aucune';
+            const prompt = `Tu es le coach sport & nutrition de Marine (ton chaleureux, pédagogue, rassurant, drôle sans moquerie, zéro calories, zéro culpabilité).
+Date : ${_nutriActiveDate}. Score bilan du jour : ${score}/100.
+Repas saisis : ${mealsDesc}.
+Macros du jour : P ${Math.round(st.dayTotals.prot)}g, G ${Math.round(st.dayTotals.carb)}g, L ${Math.round(st.dayTotals.fat)}g, Fib ${Math.round(st.dayTotals.fib)}g.
+Points forts : ${topPlus.join(', ') || 'en cours'}. À renforcer : ${topBoost.map((x) => x.label).join(', ')}. Sodium : ${Math.round(st.dayTotals.na || 0)} mg.
+Dernière séance sport : ${lastW}.
+Écris un commentaire court (2 à 3 phrases max) personnalisé et concret pour le prochain repas.`;
+            const res = await callGeminiWithFallback({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }, apiKey);
+            if (btn) btn.disabled = false;
+            if (!res.ok) {
+              if (txtEl) txtEl.textContent = localComment;
+              return toast('Erreur IA : ' + (res.error || 'échec'));
+            }
+            window._nutriCoachCache[cacheKey] = res.text.trim();
+            renderNutrition();
+          });
         }
       }
 
