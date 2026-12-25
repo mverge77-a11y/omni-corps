@@ -913,27 +913,38 @@
   <div id="mealVerifyModal" class="modal-bg hidden">
     <div class="modal-sheet">
       <div class="modal-head">
-        <h3 class="card-title">Vérifier ce que l’IA voit</h3>
+        <h3 class="card-title">Valider le repas</h3>
         <button type="button" class="btn btn-xs btn-ghost" data-close="mealVerifyModal">Annuler</button>
       </div>
       <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
         <div style="display:flex; gap:10px; align-items:center;">
           <img id="mvPhotoPreview" src="" alt="Photo repas" style="width:72px; height:72px; object-fit:cover; border-radius:12px; border:1px solid var(--border); flex-shrink:0;" />
-          <div style="min-width:0; flex:1;">
-            <label class="label" for="mvName">Repas détecté</label>
-            <input id="mvName" type="text" class="input" placeholder="Nom du repas" />
+          <div style="min-width:0; flex:1; display:flex; flex-direction:column; gap:6px;">
+            <div>
+              <label class="label" for="mvType">Moment</label>
+              <select id="mvType" class="select">
+                <option value="pdj">Petit-déj</option>
+                <option value="dej">Déjeuner</option>
+                <option value="collation">Collation</option>
+                <option value="diner">Dîner</option>
+              </select>
+            </div>
+            <div>
+              <label class="label" for="mvName">Nom du repas</label>
+              <input id="mvName" type="text" class="input" placeholder="Ex : Assiette foie gras & salade" />
+            </div>
           </div>
         </div>
         <div>
-          <label class="label" for="mvItems">Aliments &amp; portions vus par l’IA (corrige si besoin)</label>
-          <textarea id="mvItems" class="textarea" rows="4" placeholder="1 aliment par ligne (ex : Foie gras (~30 g))"></textarea>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <label class="label" for="mvItems" style="margin:0;">Aliments &amp; portions (dicte ou corrige)</label>
+            <button type="button" class="btn btn-xs btn-ghost" id="btnMvClearItems" style="padding:2px 8px; font-size:0.68rem;">🗑 Vider</button>
+          </div>
+          <textarea id="mvItems" class="textarea" rows="4" placeholder="1 aliment par ligne (ex : 2 petits morceaux de foie gras, salade verte assaisonnée, 1 tranche pain complet)"></textarea>
         </div>
-        <div id="mvMacroPreview" class="muted" style="font-size:0.76rem; background:#090c12; border:1px solid var(--border); border-radius:10px; padding:8px 10px;"></div>
-        <div id="mvStatus" class="muted hidden" style="font-size:0.75rem;"></div>
-        <div class="btn-row">
-          <button type="button" class="btn btn-sm btn-sky" id="btnMvRecalc" style="flex:1;">↻ Recalculer IA</button>
-          <button type="button" class="btn btn-sm btn-emerald" id="btnMvConfirm" style="flex:1;">✓ Valider &amp; ajuster</button>
-        </div>
+        <div id="mvStatus" class="muted hidden" style="font-size:0.74rem; background:#090c12; border:1px solid rgba(251,191,36,0.3); border-radius:10px; padding:7px 10px;"></div>
+        <button type="button" class="btn btn-emerald" id="btnMvConfirm" style="width:100%;">✓ Valider &amp; enregistrer</button>
+        <div class="muted" style="font-size:0.7rem; text-align:center;">Les 33 nutriments Anses sont calculés juste après en arrière-plan.</div>
       </div>
     </div>
   </div>
@@ -3920,48 +3931,100 @@ Dernière séance sport : ${lastW}.
       try { return JSON.parse(m[0]); } catch (_) { return null; }
     }
 
-    let _pendingVerifiedMeal = null;
+    function guessMealTypeByHour() {
+      const h = new Date().getHours();
+      if (h < 11) return 'pdj';
+      if (h < 15) return 'dej';
+      if (h < 18.5) return 'collation';
+      return 'diner';
+    }
 
-    function openMealVerifyModal(parsed, imageBase64) {
-      _pendingVerifiedMeal = { ...parsed, date: _nutriActiveDate, _fromAi: true };
+    function openMealVerifyModal(parsed, imageBase64, noticeMsg = '') {
       const img = document.getElementById('mvPhotoPreview');
       if (img) {
         if (imageBase64) { img.src = 'data:image/jpeg;base64,' + imageBase64; img.classList.remove('hidden'); }
         else img.classList.add('hidden');
       }
-      document.getElementById('mvName').value = parsed.name || 'Repas';
-      const itemsArr = Array.isArray(parsed.items) ? parsed.items : (parsed.name ? [parsed.name] : []);
+      document.getElementById('mvType').value = guessMealTypeByHour();
+      document.getElementById('mvName').value = parsed?.name || '';
+      const itemsArr = Array.isArray(parsed?.items) ? parsed.items : [];
       document.getElementById('mvItems').value = itemsArr.map((it) => typeof it === 'string' ? it : `${it.name || ''}${it.portion ? ' (' + it.portion + ')' : ''}`).join('\n');
-      const m = parsed.micros || {};
-      const na = m.na ?? parsed.na ?? 0;
-      document.getElementById('mvMacroPreview').innerHTML = `<strong>Estimation actuelle :</strong> P ${Math.round(parsed.prot||0)}g · G ${Math.round(parsed.carb||0)}g · L ${Math.round(parsed.fat||0)}g · Fib ${Math.round(parsed.fib||0)}g · Sodium ${Math.round(na)} mg`;
-      document.getElementById('mvStatus').classList.add('hidden');
+      const st = document.getElementById('mvStatus');
+      if (noticeMsg) { st.textContent = noticeMsg; st.classList.remove('hidden'); }
+      else { st.classList.add('hidden'); }
       document.getElementById('mealVerifyModal').classList.remove('hidden');
     }
 
-    document.getElementById('btnMvRecalc')?.addEventListener('click', async () => {
-      const itemsText = document.getElementById('mvItems').value.trim();
-      const nameVal = document.getElementById('mvName').value.trim();
-      if (!itemsText && !nameVal) return toast('Indique au moins un aliment');
-      const btn = document.getElementById('btnMvRecalc');
-      const st = document.getElementById('mvStatus');
-      btn.disabled = true; st.textContent = '⏳ Recalcul des 33 nutriments…'; st.classList.remove('hidden');
-      const parsed = await estimateMealWithGemini({ description: `${nameVal ? nameVal + ' : ' : ''}${itemsText.replace(/\n+/g, ', ')}` });
-      btn.disabled = false; st.classList.add('hidden');
-      if (parsed) {
-        _pendingVerifiedMeal = { ...parsed, name: nameVal || parsed.name, date: _nutriActiveDate, _fromAi: true };
-        const m = parsed.micros || {};
-        document.getElementById('mvMacroPreview').innerHTML = `<strong>Nouvelle estimation :</strong> P ${Math.round(parsed.prot||0)}g · G ${Math.round(parsed.carb||0)}g · L ${Math.round(parsed.fat||0)}g · Fib ${Math.round(parsed.fib||0)}g · Sodium ${Math.round(m.na ?? parsed.na ?? 0)} mg`;
-        toast('Valeurs recalculées ✓');
-      }
+    document.getElementById('btnMvClearItems')?.addEventListener('click', () => {
+      const ta = document.getElementById('mvItems');
+      if (ta) { ta.value = ''; ta.focus(); }
     });
 
-    document.getElementById('btnMvConfirm')?.addEventListener('click', () => {
-      if (!_pendingVerifiedMeal) return;
+    async function detectMealItemsFromPhoto(imageBase64) {
+      const apiKey = getSavedApiKey();
+      if (!apiKey || apiKey.length < 12) return { ok: false, error: 'Clé Gemini manquante' };
+      const prompt = `Identifie très rapidement ce que tu vois dans cette assiette en français.
+Réponds UNIQUEMENT par ce JSON court (aucun calcul nutritionnel) :
+{"name":"nom court du repas","items":["Aliment 1 (~portion estimée)","Aliment 2 (~portion)"]}`;
+      const res = await callGeminiWithFallback({
+        contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: imageBase64 } }] }]
+      }, apiKey, { fastFirst: true, timeoutMs: 12000, json: true });
+      if (!res.ok) return { ok: false, error: res.error };
+      const parsed = parseJsonLoose(res.text);
+      return parsed ? { ok: true, data: parsed } : { ok: false, error: 'Réponse illisible' };
+    }
+
+    document.getElementById('btnMvConfirm')?.addEventListener('click', async () => {
       const customName = document.getElementById('mvName').value.trim();
-      const payload = { ..._pendingVerifiedMeal, name: customName || _pendingVerifiedMeal.name, date: _nutriActiveDate, _fromAi: true };
+      const itemsText = document.getElementById('mvItems').value.trim();
+      const mealType = document.getElementById('mvType').value || guessMealTypeByHour();
+      const finalName = customName || itemsText.split('\n')[0]?.slice(0, 60) || 'Repas';
+      if (!finalName && !itemsText) return toast('Écris au moins un aliment');
+
+      const mealId = 'ml_' + Date.now();
+      const meal = {
+        id: mealId,
+        date: _nutriActiveDate || new Date().toISOString().slice(0, 10),
+        type: mealType,
+        name: finalName,
+        prot: 0, carb: 0, fat: 0, fib: 0,
+        fe: 0, mg: 0, ca: 0, zn: 0, vitC: 0, vitD: 0, b12: 0, omega3: 0,
+        micros: {},
+        note: itemsText ? '⏳ Calcul des 33 nutriments…' : ''
+      };
+      if (!Array.isArray(state.meals)) state.meals = [];
+      state.meals.unshift(meal);
+      saveState();
       document.getElementById('mealVerifyModal').classList.add('hidden');
-      openMealModal(payload);
+      renderNutrition();
+      toast('Repas enregistré — calcul des 33 nutriments…');
+
+      const descForAi = `${finalName}${itemsText ? ' : ' + itemsText.replace(/\n+/g, ', ') : ''}`;
+      const parsed = await estimateMealWithGemini({ description: descForAi });
+      const target = (state.meals || []).find((m) => m && m.id === mealId);
+      if (!target) return;
+      if (parsed) {
+        const micros = {};
+        MICRO_TARGETS.forEach((t) => {
+          const v = (parsed.micros && parsed.micros[t.key] !== undefined) ? parsed.micros[t.key] : parsed[t.key];
+          micros[t.key] = Number(v) || 0;
+        });
+        target.prot = Number(parsed.prot) || 0;
+        target.carb = Number(parsed.carb) || 0;
+        target.fat = Number(parsed.fat) || 0;
+        target.fib = Number(parsed.fib) || 0;
+        target.fe = micros.fe; target.mg = micros.mg; target.ca = micros.ca; target.zn = micros.zn;
+        target.vitC = micros.vitC; target.vitD = micros.vitD; target.b12 = micros.b12; target.omega3 = micros.omega3;
+        target.micros = micros;
+        target.note = parsed.note || '';
+        saveState();
+        renderNutrition();
+        toast(`✓ 33 nutriments calculés pour ${finalName}`);
+      } else {
+        target.note = 'Calcul IA indisponible — appuie sur + Repas pour ajuster si besoin.';
+        saveState();
+        renderNutrition();
+      }
     });
 
     async function estimateMealWithGemini({ imageBase64, description }) {
@@ -3976,7 +4039,7 @@ Réponds UNIQUEMENT par un objet JSON strict (aucun texte autour) couvrant les a
 Unités : prot/carb/fat/fib/omega3/omega6 en g ; vitC/vitE/b1/b2/b3/b5/b6/ca/mg/p/k/na/cl/s/fe/zn/cu/mn/f/choline en mg ; vitA/vitD/vitK/b8/b9/b12/i/se/cr/mo/co en µg. Estime réalistement les portions visibles (0 si négligeable).`;
       const parts = [{ text: prompt }];
       if (imageBase64) parts.push({ inlineData: { mimeType: 'image/jpeg', data: imageBase64 } });
-      const res = await callGeminiWithFallback({ contents: [{ role: 'user', parts }] }, apiKey, { fastFirst: true, timeoutMs: 14000, json: true });
+      const res = await callGeminiWithFallback({ contents: [{ role: 'user', parts }] }, apiKey, { fastFirst: true, timeoutMs: 15000, json: true });
       if (!res.ok) { toast('Erreur IA : ' + (res.error || 'échec')); return null; }
       return parseJsonLoose(res.text);
     }
@@ -3987,19 +4050,24 @@ Unités : prot/carb/fat/fib/omega3/omega6 en g ; vitC/vitE/b1/b2/b3/b5/b6/ca/mg/
       if (!file) return;
       const st = document.getElementById('mealAnalyzeStatus');
       let sec = 0;
-      st.textContent = '⏳ Analyse rapide de la photo… 0s';
+      st.textContent = '⏳ Détection des aliments… 0s';
       st.classList.remove('hidden');
-      const tick = setInterval(() => { sec++; st.textContent = `⏳ Analyse rapide de la photo… ${sec}s`; }, 1000);
+      const tick = setInterval(() => { sec++; st.textContent = `⏳ Détection des aliments… ${sec}s`; }, 1000);
+      let b64 = null;
       try {
-        const b64 = await compressImageToBase64(file);
-        const parsed = await estimateMealWithGemini({ imageBase64: b64 });
+        b64 = await compressImageToBase64(file);
+        const det = await detectMealItemsFromPhoto(b64);
         clearInterval(tick);
         st.classList.add('hidden');
-        if (parsed) openMealVerifyModal(parsed, b64);
+        if (det.ok) {
+          openMealVerifyModal(det.data, b64);
+        } else {
+          openMealVerifyModal({ name: '', items: [] }, b64, `⚠️ Détection auto impossible (${det.error || 'délai dépassé'}). Dicte ou écris simplement ce que tu as mangé ci-dessous.`);
+        }
       } catch (err) {
         clearInterval(tick);
         st.classList.add('hidden');
-        toast('Impossible d’analyser la photo.');
+        openMealVerifyModal({ name: '', items: [] }, b64, '⚠️ Lecture photo difficile — dicte ou écris ce que tu as mangé ci-dessous.');
       }
     });
 
