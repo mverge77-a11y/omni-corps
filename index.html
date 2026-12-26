@@ -1351,6 +1351,16 @@
         cues: ['Talon avant légèrement surélevé si la cheville manque encore de mobilité.', 'Progresse d’abord sur l’amplitude et le tempo lent avant toute charge.'],
         yt: 'atg split squat knees over toes progression'
       },
+      'jump squat': {
+        breath: 'Inspire en descendant vite et bas, expire sec en explosant vers le haut.',
+        cues: ['Atterris silencieux comme un chat : absorbe avec les hanches, genoux alignés.', 'Privilégie des répétitions courtes et explosives plutôt que la fatigue.'],
+        yt: 'jump squat soft landing explosive form'
+      },
+      'isolation': {
+        breath: 'Respire fluide sans figer le haut du corps, synchronise chaque arrêt sur l’expiration.',
+        cues: ['Contrôle où le mouvement démarre, voyage et s’arrête net (arrêts propres).', 'Pousse dans le sol pour des transferts de poids nets et une posture ancrée.'],
+        yt: 'dance body isolations dynamics weight transfer drill'
+      },
       'leg extension': {
         breath: 'Expire sur les 3 s de montée, inspire sur les 3 s de descente.',
         cues: ['Pousse dans du miel : zéro à-coup.', 'Plaque le bassin contre le siège.'],
@@ -2785,6 +2795,15 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
             ${omniMonthFocus.items.map((it) => `<div>• ${esc(it)}</div>`).join('')}
           </div>`
         : '';
+      const omniMandalDone = (typeof omniMandalart !== 'undefined' ? omniMandalart : []).reduce((s, p) => s + (p.done || 0), 0);
+      const omniMandalTotal = (typeof omniMandalart !== 'undefined' ? omniMandalart : []).reduce((s, p) => s + (p.total || 0), 0);
+      const omniMandalActive = (typeof omniMandalart !== 'undefined' ? omniMandalart : []).filter((p) => p.todo && p.todo.length).slice(0, 4);
+      const omniMandalHtml = omniMandalActive.length
+        ? `<div style="margin-bottom:8px; padding:8px 10px; border-radius:10px; background:#090c12; border:1px solid var(--border); font-size:0.74rem;">
+            <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--emerald); margin-bottom:4px;"><span>Mandal-Art OMNI</span><span>${omniMandalDone}/${omniMandalTotal || 64}</span></div>
+            ${omniMandalActive.map((p) => `<div style="margin-bottom:3px;"><strong>${esc(p.pillar)}</strong> : ${esc(p.todo.slice(0, 2).join(' · '))}</div>`).join('')}
+          </div>`
+        : '';
       const omniRoutinesHtml = omniSportRoutines.length
         ? `<div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">${omniSportRoutines.map((r) => `<span class="pill pill-sky" style="font-size:0.66rem;">${esc(r.title)}${r.streak ? ' · 🔥' + r.streak : ''}</span>`).join('')}</div>`
         : `<div class="muted" style="font-size:0.72rem; margin-bottom:10px;">Connecte Firebase pour lire tes routines &amp; objectifs mensuels OMNI Marine-life.</div>`;
@@ -2831,6 +2850,7 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
         <div class="card">
           <div class="card-head"><h3 class="card-title">Mes objectifs (OMNI + Perso)</h3></div>
           ${omniFocusHtml}
+          ${omniMandalHtml}
           ${omniRoutinesHtml}
           <div class="grid-2" style="gap:8px; margin-bottom:8px;">
             <div><label class="label" for="glCardio">Cardio (min/sem)</label><input id="glCardio" type="number" class="input" value="${w.g.cardioMinWeek}" /></div>
@@ -4511,7 +4531,10 @@ Réponds UNIQUEMENT par un JSON strict :
           }
         }
       } catch (_) {}
-      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours. Exercices appréciés / inspirés à utiliser quand pertinent: Fente isométrique sur la pointe de pied (quads, fessiers, mollets, proprioception cheville/genou, tendons sans impact, PDC, maison ou salle) ; Planche Copenhague (adducteurs, obliques/gainage profond, stabilité bassin/genou, isométrie sans impact, banc ou chaise, maison ou salle) ; Planche inversée + levée de jambe (chaîne postérieure, fessiers, ischios, épaules, 5/côté, maison) ; V-sit + levée de jambe alternée (abdos profonds, psoas, contrôle postural, 10/côté, maison) ; Dead bug alterné bras/jambe (gainage anti-extension, coordination, protection lombaire, 10/côté, maison) ; Nordic Curl (ischios en excentrique, prévention blessure, chevilles bloquées, progression douce) ; Reverse Nordic Curl (quadriceps & droit fémoral en excentrique/étirement actif, contrôle genou sans cambrure lombaire, option lestée KB) ; RDL unipodal isométrique (ischios, fessiers, équilibre anti-rotation du bassin, KB/haltère) ; Psoas / Hip Flexor Hold debout (fléchisseur de hanche, équilibre unipodal, KB au pied ou PDC) ; Kneeling Box Hover Hold (isométrie quads, gainage & stabilité épaules, genoux à 2 cm du sol) ; Sissy Squat assisté (quadriceps en flexion profonde, étirement actif) ; Squat genoux en avant / ATG Split Squat (mobilité cheville + force genou en flexion profonde). Principe progression: adapter plutôt qu’arrêter (réduire amplitude, ralentir tempo ou passer en isométrie si gêne), gagner de l’amplitude avant d’ajouter de la charge.${agendaTxt}${routTxt}${nutriTxt}`;
+      const mandalTxt = (typeof omniMandalart !== 'undefined' && omniMandalart.length)
+        ? ' Mandal-Art OMNI (actions actives): ' + omniMandalart.filter((p) => p.todo.length).slice(0, 6).map((p) => `${p.pillar} [${p.done}/${p.total}]: ${p.todo.slice(0, 2).join(', ')}`).join(' | ') + '.'
+        : '';
+      return `Séances enregistrées: ${state.logs.length}. Dernière séance: ${last ? `${last.name} (${last.date.slice(0,10)}, ${fmtDurExact(last.durationSec)}${lastStats ? ', ' + lastStats : ''}, ressenti: ${last.feeling||'n/a'})` : 'aucune'}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé récente: ${h ? `sommeil ${h.sleep}h, ${h.steps} pas, eau ${h.water}L` : 'aucune'}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours. Exercices appréciés / inspirés à utiliser quand pertinent: Fente isométrique sur la pointe de pied (quads, fessiers, mollets, proprioception cheville/genou, tendons sans impact, PDC, maison ou salle) ; Planche Copenhague (adducteurs, obliques/gainage profond, stabilité bassin/genou, isométrie sans impact, banc ou chaise, maison ou salle) ; Planche inversée + levée de jambe (chaîne postérieure, fessiers, ischios, épaules, 5/côté, maison) ; V-sit + levée de jambe alternée (abdos profonds, psoas, contrôle postural, 10/côté, maison) ; Dead bug alterné bras/jambe (gainage anti-extension, coordination, protection lombaire, 10/côté, maison) ; Nordic Curl (ischios en excentrique, prévention blessure, chevilles bloquées, progression douce) ; Reverse Nordic Curl (quadriceps & droit fémoral en excentrique/étirement actif, contrôle genou sans cambrure lombaire, option lestée KB) ; RDL unipodal isométrique (ischios, fessiers, équilibre anti-rotation du bassin, KB/haltère) ; Psoas / Hip Flexor Hold debout (fléchisseur de hanche, équilibre unipodal, KB au pied ou PDC) ; Kneeling Box Hover Hold (isométrie quads, gainage & stabilité épaules, genoux à 2 cm du sol) ; Sissy Squat assisté (quadriceps en flexion profonde, étirement actif) ; Squat genoux en avant / ATG Split Squat (mobilité cheville + force genou en flexion profonde) ; Jump Squat (explosivité danse/course, atterrissage souple) ; Isolations danse & transferts de poids (contrôle, arrêts nets, dynamique sharp/soft). Principe progression: adapter plutôt qu’arrêter (réduire amplitude, ralentir tempo ou passer en isométrie si gêne), gagner de l’amplitude avant d’ajouter de la charge.${agendaTxt}${routTxt}${nutriTxt}${mandalTxt}`;
     }
 
     function localCoachAnalysis() {
@@ -5026,6 +5049,7 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
     let omniAgenda = [];
     let omniRoutines = [];
     let omniMonthFocus = null;
+    let omniMandalart = [];
     let _omniReadUnsub = null;
 
     function setSyncBadge(txt, isOk = false) {
@@ -5180,6 +5204,14 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
             const curYm = new Date().toISOString().slice(0, 7);
             const mg = (omniState.monthGlance && omniState.monthGlance[curYm]) || null;
             omniMonthFocus = mg ? { month: curYm, theme: mg.theme || '', items: [mg.f1, mg.f2, mg.f3].filter(Boolean) } : null;
+            omniMandalart = Array.isArray(omniState.mandalart)
+              ? omniState.mandalart.map((p) => ({
+                  pillar: String(p.pillar || '').trim(),
+                  done: (p.items || []).filter((it) => it && it.done).length,
+                  total: (p.items || []).length,
+                  todo: (p.items || []).filter((it) => it && !it.done && String(it.text || '').trim() && !/^(action|objectif|case)\s*\d+$/i.test(String(it.text || '').trim())).map((it) => String(it.text).trim()).slice(0, 4)
+                })).filter((p) => p.pillar || p.todo.length)
+              : [];
           } catch (e) {}
         }, () => {});
       });
