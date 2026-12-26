@@ -1544,7 +1544,7 @@
             { name: 'Fifty Nine Grenoble Presqu’île', address: '84/86 Avenue des Martyrs, 38000 Grenoble', hours: '7j/7 · 6h–23h' }
           ]
         },
-        goals: { cardioMinWeek: 150, strengthWeek: 2, sleepH: 7.5, waterL: 1.8, custom: 'Objectif premier : devenir meilleure en danse (puissance, contrôle, rythme, explosivité, équilibre & ancrage)' },
+        goals: { cardioMinWeek: 150, strengthWeek: 2, sleepH: 7.5, waterL: 1.8, custom: '1) Danse (objectif premier : puissance, contrôle, rythme, explosivité, ancrage) · 2) Reprendre la course (progressif, allure/BPM) · 3) Être plus musclée (force & charges progressives)' },
         plannedSlots: [],
         meals: [
           {
@@ -1668,7 +1668,7 @@
         if (!Array.isArray(p.meals)) p.meals = [];
         if (!Array.isArray(p.recipes)) p.recipes = [];
         p.goals = { ...defaultState().goals, ...(p.goals && typeof p.goals === 'object' ? p.goals : {}) };
-        if (!p.goals.custom) p.goals.custom = defaultState().goals.custom;
+        if (!p.goals.custom || p.goals.custom === 'Objectif premier : devenir meilleure en danse (puissance, contrôle, rythme, explosivité, équilibre & ancrage)') p.goals.custom = defaultState().goals.custom;
         const seeds = defaultState().logs;
         seeds.forEach((s) => {
           const idx = p.logs.findIndex((l) => l.id === s.id);
@@ -4787,7 +4787,9 @@ Modèles du catalogue (state.templates) : ${JSON.stringify(tpls)}`;
         renderCoach();
         try {
           const sys = `Tu es le coach Sport & Santé personnel de Marine dans OMNI Corps.
-Objectif premier de Marine : DEVENIR MEILLEURE EN DANSE (puissance, explosivité, isolations/contrôle corporel, dynamique sharp/soft, rythme, transferts de poids & ancrage au sol, mobilité/souplesse, genoux/chevilles solides). Relie toujours tes choix de séances, d'exercices et de récupération à ce transfert concret vers la danse.
+Objectif premier de Marine : DEVENIR MEILLEURE EN DANSE (puissance, explosivité, isolations/contrôle corporel, dynamique sharp/soft, rythme, transferts de poids & ancrage au sol, mobilité/souplesse, genoux/chevilles solides).
+Objectifs complémentaires : 2) Reprendre la course progressivement (suivi allure/BPM, protection tendons/genoux) ; 3) Être plus musclée (force et hypertrophie via charges progressives).
+Relie tes choix de séances, d'exercices et de récupération à ce trio en priorisant toujours la danse.
 Posture : direct, factuel, exigeant et pédagogue (zéro flatterie, zéro enjolivement artificiel, zéro blabla inutile, zéro jugement moral). Si un volume sport, un apport nutritionnel ou un sommeil est sous les repères, dis-le clairement avec les chiffres et propose 1 correction concrète.
 Repères OMS / Anses à utiliser :
 - Activité physique (OMS adulte) : 150–300 min/sem d'endurance modérée (ou 75–150 min intense) + >= 2 séances de renforcement musculaire/sem.
@@ -5161,7 +5163,7 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
               if (!Array.isArray(remote.recipes)) remote.recipes = [];
               remote.goals = { ...defaultState().goals, ...(remote.goals && typeof remote.goals === 'object' ? remote.goals : {}) };
               let seededGoal = false;
-              if (!remote.goals.custom) { remote.goals.custom = defaultState().goals.custom; seededGoal = true; }
+              if (!remote.goals.custom || remote.goals.custom === 'Objectif premier : devenir meilleure en danse (puissance, contrôle, rythme, explosivité, équilibre & ancrage)') { remote.goals.custom = defaultState().goals.custom; seededGoal = true; }
               let seededRecipesAdded = false;
               defaultState().recipes.forEach((rc) => {
                 if (!remote.recipes.some((r) => r && r.id === rc.id)) { remote.recipes.push(rc); seededRecipesAdded = true; }
