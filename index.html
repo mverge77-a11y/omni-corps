@@ -5184,7 +5184,11 @@ Réponds UNIQUEMENT par un JSON strict :
       const archTxt = (state.coachArchiveSummary || '').trim()
         ? ' RÉSUMÉ DES CONVERSATIONS ARCHIVÉES: ' + state.coachArchiveSummary.trim().replace(/\s+/g, ' ').slice(0, 1400) + '.'
         : '';
-      const memTxt = memFactsTxt + archTxt;
+      const jDays = (typeof coachJournal === 'object' && coachJournal) ? Object.keys(coachJournal).sort().slice(-7) : [];
+      const journalTxt = jDays.length
+        ? ' JOURNAUX QUOTIDIENS FIREBASE (7 derniers jours): ' + jDays.map((d) => `[${d}] ${String(coachJournal[d]).replace(/\s+/g, ' ').slice(0, 280)}`).join(' | ') + '.'
+        : '';
+      const memTxt = memFactsTxt + archTxt + journalTxt;
       return `Séances enregistrées: ${state.logs.length}. 8 dernières séances: ${logsTxt}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé Google Health (7j): ${healthTxt}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours. Exercices appréciés / inspirés à utiliser quand pertinent: Fente isométrique sur la pointe de pied (quads, fessiers, mollets, proprioception cheville/genou, tendons sans impact, PDC, maison ou salle) ; Planche Copenhague (adducteurs, obliques/gainage profond, stabilité bassin/genou, isométrie sans impact, banc ou chaise, maison ou salle) ; Planche inversée + levée de jambe (chaîne postérieure, fessiers, ischios, épaules, 5/côté, maison) ; V-sit + levée de jambe alternée (abdos profonds, psoas, contrôle postural, 10/côté, maison) ; Dead bug alterné bras/jambe (gainage anti-extension, coordination, protection lombaire, 10/côté, maison) ; Nordic Curl (ischios en excentrique, prévention blessure, chevilles bloquées, progression douce) ; Reverse Nordic Curl (quadriceps & droit fémoral en excentrique/étirement actif, contrôle genou sans cambrure lombaire, option lestée KB) ; RDL unipodal isométrique (ischios, fessiers, équilibre anti-rotation du bassin, KB/haltère) ; Psoas / Hip Flexor Hold debout (fléchisseur de hanche, équilibre unipodal, KB au pied ou PDC) ; Kneeling Box Hover Hold (isométrie quads, gainage & stabilité épaules, genoux à 2 cm du sol) ; Sissy Squat assisté (quadriceps en flexion profonde, étirement actif) ; Squat genoux en avant / ATG Split Squat (mobilité cheville + force genou en flexion profonde) ; Jump Squat (explosivité danse/course, atterrissage souple) ; Isolations danse & transferts de poids (contrôle, arrêts nets, dynamique sharp/soft). Principe progression: adapter plutôt qu’arrêter (réduire amplitude, ralentir tempo ou passer en isométrie si gêne), gagner de l’amplitude avant d’ajouter de la charge.${agendaTxt}${routTxt}${nutriTxt}${mandalTxt}${memTxt}`;
     }
 
@@ -5545,6 +5549,7 @@ N'en mets PAS pour des banalités.`;
             planning: parsed.planning,
             actions: parsed.actions
           };
+          appendCoachJournalExchange(userText, parsed.cleanText);
           applyCoachAutoCompaction();
           saveState(); renderCoach();
           if (typeof renderCoachMemoryPanel === 'function' && !document.getElementById('coachMemoryPanel')?.classList.contains('hidden')) renderCoachMemoryPanel();
@@ -5601,7 +5606,8 @@ N'en mets PAS pour des banalités.`;
       const nChat = (state.chat || []).length;
       const nArch = Number(state.coachArchivedCount || 0);
       const facts = Array.isArray(state.coachMemory) ? state.coachMemory : [];
-      metaEl.textContent = `${nChat} msgs en cours · ${nArch} archivés · ${facts.length} faits`;
+      const jDays = (typeof coachJournal === 'object' && coachJournal) ? Object.keys(coachJournal).sort().reverse() : [];
+      metaEl.textContent = `${nChat} msgs · ${nArch} arch. · ${facts.length} faits · ${jDays.length}j journal`;
       const parts = [];
       if ((state.coachArchiveSummary || '').trim()) {
         parts.push(`<div class="md-head" style="margin-top:0;">📦 Résumé archivé</div><div>${fmtCoachMd(state.coachArchiveSummary)}</div>`);
@@ -5613,6 +5619,10 @@ N'en mets PAS pour des banalités.`;
           return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><span>• ${dt}${esc(txt)}</span><button type="button" class="btn btn-xs btn-danger" style="padding:0 5px;min-height:20px;font-size:0.64rem;" data-del-mem="${i}">✕</button></div>`;
         }).join('');
         parts.push(`<div class="md-head">🧠 Faits mémorisés</div>${items}`);
+      }
+      if (jDays.length) {
+        const jRows = jDays.slice(0, 5).map((d) => `<div style="padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><div style="font-size:0.68rem;font-weight:700;color:var(--sky);">${esc(d)}</div><div style="font-size:0.72rem;color:#94a3b8;white-space:pre-line;">${esc(String(coachJournal[d]).slice(-320))}</div></div>`).join('');
+        parts.push(`<div class="md-head">☁️ Journaux quotidiens Firebase (${jDays.length}j)</div>${jRows}`);
       }
       bodyEl.innerHTML = parts.length ? parts.join('') : `<div class="muted">Aucune archive ni fait enregistré pour l’instant. Les conversations de plus de 36 messages s’archivent automatiquement.</div>`;
       bodyEl.querySelectorAll('[data-del-mem]').forEach((b) => {
@@ -5671,7 +5681,10 @@ ${transcript}`;
         state.chat = state.chat.slice(cutCount);
         state.coachArchivedCount = Number(state.coachArchivedCount || 0) + older.length;
       }
-      if (summaryText) state.coachArchiveSummary = summaryText;
+      if (summaryText) {
+        state.coachArchiveSummary = summaryText;
+        appendCoachJournalNote(`Synthèse archivée (${older.length} msgs) : ${summaryText}`);
+      }
       saveState();
       renderCoach();
       renderCoachMemoryPanel();
@@ -5933,6 +5946,61 @@ ${transcript}`;
       }, 650);
     }
 
+    // Journaux quotidiens légers du Coach IA (stockés dans un doc Firestore séparé : omni_corps/coach_journal)
+    const JOURNAL_STORE_KEY = 'omni_corps_coach_journal_v1';
+    let coachJournal = {};
+    let _journalCloudTimer = null;
+    try {
+      const rawJ = localStorage.getItem(JOURNAL_STORE_KEY);
+      if (rawJ) coachJournal = JSON.parse(rawJ) || {};
+    } catch (_) { coachJournal = {}; }
+
+    function trimCoachJournal(map) {
+      const out = {};
+      Object.keys(map || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-30).forEach((k) => {
+        const v = String(map[k] || '').trim();
+        if (v) out[k] = v.slice(-1800);
+      });
+      return out;
+    }
+
+    function saveCoachJournalLocal() {
+      coachJournal = trimCoachJournal(coachJournal);
+      try { localStorage.setItem(JOURNAL_STORE_KEY, JSON.stringify(coachJournal)); } catch (_) {}
+    }
+
+    function scheduleJournalCloudSave() {
+      if (!fbDb || !cloudUser) return;
+      clearTimeout(_journalCloudTimer);
+      _journalCloudTimer = setTimeout(async () => {
+        try {
+          await fbDb.collection('users').doc(cloudUser.uid).collection('omni_corps').doc('coach_journal').set({
+            entries: trimCoachJournal(coachJournal),
+            updatedAt: new Date().toISOString()
+          });
+        } catch (_) {}
+      }, 900);
+    }
+
+    function appendCoachJournalNote(line, dateIso = '') {
+      const day = (dateIso || new Date().toISOString()).slice(0, 10);
+      const clean = String(line || '').replace(/\s+/g, ' ').trim();
+      if (!clean) return;
+      const prev = coachJournal[day] ? String(coachJournal[day]).trim() : '';
+      const entry = `• ${clean.slice(0, 260)}`;
+      if (prev.includes(entry)) return;
+      coachJournal[day] = [prev, entry].filter(Boolean).join('\n').slice(-1800);
+      saveCoachJournalLocal();
+      scheduleJournalCloudSave();
+    }
+
+    function appendCoachJournalExchange(userText, aiText) {
+      const u = String(userText || '').replace(/\s+/g, ' ').trim().slice(0, 110);
+      const a = String(aiText || '').replace(/\s+/g, ' ').replace(/[#*>`]/g, '').trim().slice(0, 150);
+      if (!u && !a) return;
+      appendCoachJournalNote(`Marine: ${u || '—'} -> Coach: ${a || '—'}`);
+    }
+
     // Surcharge saveState() pour déclencher aussi la synchro Firestore
     const _origSaveState = saveState;
     saveState = function() {
@@ -5985,6 +6053,22 @@ ${transcript}`;
         if (!user) { omniAgenda = []; omniRoutines = []; setSyncBadge('Connexion', false); return; }
         setSyncBadge('⏳ Sync…', false);
         const ref = fbDb.collection('users').doc(user.uid).collection('omni_corps').doc('state');
+        // Lecture du journal quotidien léger du Coach IA (séparé de state)
+        fbDb.collection('users').doc(user.uid).collection('omni_corps').doc('coach_journal').get()
+          .then((jSnap) => {
+            const remoteEntries = (jSnap.exists && jSnap.data()?.entries && typeof jSnap.data().entries === 'object') ? jSnap.data().entries : {};
+            const merged = { ...remoteEntries };
+            let dirty = false;
+            Object.entries(coachJournal || {}).forEach(([day, txt]) => {
+              if (!merged[day]) { merged[day] = txt; dirty = true; }
+              else if (String(txt).length > String(merged[day]).length && !String(merged[day]).includes(String(txt))) {
+                merged[day] = String(txt).slice(-1800); dirty = true;
+              }
+            });
+            coachJournal = trimCoachJournal(merged);
+            saveCoachJournalLocal();
+            if (dirty) scheduleJournalCloudSave();
+          }).catch(() => {});
         ref.onSnapshot((snap) => {
           if (!snap.exists || !snap.data()?.data) {
             scheduleCloudSave();
