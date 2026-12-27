@@ -562,6 +562,95 @@
     .hl-mini-lbl { font-size:0.7rem; color:var(--muted); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .hl-mini-val { font-size:0.84rem; font-weight:700; color:#f8fafc; white-space:nowrap; }
     .hl-mini-sub { font-size:0.65rem; color:var(--muted); margin-top:1px; }
+    .gh-strip {
+      display:flex; gap:6px; overflow-x:auto; padding:2px 0 8px;
+      scrollbar-width:none; -webkit-overflow-scrolling:touch;
+      scroll-snap-type:x proximity;
+    }
+    .gh-strip::-webkit-scrollbar { display:none; }
+    .gh-day-pill {
+      flex:1 0 46px; min-width:46px; scroll-snap-align:start;
+      background:#090c12; border:1px solid var(--border);
+      border-radius:12px; padding:7px 4px 6px;
+      display:flex; flex-direction:column; align-items:center; gap:3px;
+      color:var(--muted); cursor:pointer;
+      transition:border-color .18s cubic-bezier(0.22,1,0.36,1), background .18s ease, transform .12s ease;
+    }
+    .gh-day-pill:active { transform:scale(0.95); }
+    .gh-day-pill.active {
+      background:rgba(167,139,250,0.14);
+      border-color:rgba(167,139,250,0.55);
+      color:#f8fafc;
+    }
+    .gh-day-w { font-size:0.64rem; text-transform:uppercase; font-weight:600; letter-spacing:0.03em; }
+    .gh-day-n { font-size:0.9rem; font-weight:700; color:#e2e8f0; line-height:1.1; }
+    .gh-day-dot { width:6px; height:6px; border-radius:999px; background:#334155; }
+    .gh-day-dot.ok { background:#34d399; }
+    .gh-day-dot.mid { background:#fbbf24; }
+    .gh-day-dot.low { background:#fb7185; }
+    .gh-hero {
+      background:#090c12; border:1px solid rgba(255,255,255,0.1);
+      border-radius:14px; padding:12px; margin-top:4px;
+    }
+    .gh-hero-head {
+      display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;
+      flex-wrap:wrap;
+    }
+    .gh-hero-date { font-size:0.92rem; font-weight:700; color:#f8fafc; }
+    .gh-badges { display:flex; gap:5px; flex-wrap:wrap; }
+    .gh-badge {
+      font-size:0.66rem; font-weight:700; padding:2px 8px; border-radius:999px;
+      border:1px solid var(--border); background:rgba(255,255,255,0.04); color:#cbd5e1;
+    }
+    .gh-badge.rdy-low { background:rgba(251,113,133,0.12); border-color:rgba(251,113,133,0.35); color:#fecdd3; }
+    .gh-badge.rdy-mid { background:rgba(251,191,36,0.12); border-color:rgba(251,191,36,0.35); color:#fde68a; }
+    .gh-badge.rdy-ok { background:rgba(52,211,153,0.12); border-color:rgba(52,211,153,0.35); color:#a7f3d0; }
+    .gh-badge.slp { background:rgba(129,140,248,0.14); border-color:rgba(129,140,248,0.35); color:#e0e7ff; }
+    .gh-tiles {
+      display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;
+    }
+    .gh-tile {
+      background:#0f1219; border:1px solid rgba(255,255,255,0.08);
+      border-radius:12px; padding:9px 10px;
+      display:flex; flex-direction:column; gap:2px; min-width:0;
+    }
+    .gh-tile-lbl { font-size:0.68rem; font-weight:600; color:var(--muted); display:flex; align-items:center; gap:5px; }
+    .gh-tile-val { font-size:1.08rem; font-weight:700; color:#f8fafc; line-height:1.2; font-variant-numeric:tabular-nums; }
+    .gh-tile-sub { font-size:0.68rem; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .gh-sleep-box {
+      margin-top:10px; padding-top:9px; border-top:1px solid rgba(255,255,255,0.07);
+    }
+    .gh-stage-bar {
+      display:flex; height:8px; border-radius:999px; overflow:hidden; gap:2px;
+      background:#161b26; margin:5px 0 6px;
+    }
+    .gh-stage-bar.mini { height:4px; margin:4px 0 0; max-width:110px; }
+    .gh-seg-deep { background:#818cf8; }
+    .gh-seg-rem { background:#38bdf8; }
+    .gh-seg-light { background:#a78bfa; opacity:0.65; }
+    .gh-stage-legend {
+      display:flex; flex-wrap:wrap; gap:10px; font-size:0.68rem; color:#94a3b8;
+    }
+    .gh-stage-legend span { display:inline-flex; align-items:center; gap:4px; }
+    .gh-dot-sq { width:7px; height:7px; border-radius:2px; display:inline-block; }
+    .gh-row {
+      width:100%; background:#090c12; border:1px solid rgba(255,255,255,0.08);
+      border-radius:12px; padding:9px 11px; margin-bottom:7px;
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+      cursor:pointer; text-align:left;
+      transition:border-color .16s ease, transform .12s ease;
+    }
+    .gh-row:last-child { margin-bottom:0; }
+    .gh-row:active { transform:scale(0.98); }
+    .gh-row.active { border-color:rgba(167,139,250,0.55); background:rgba(167,139,250,0.06); }
+    .gh-row-l { min-width:0; flex:1; }
+    .gh-row-title { font-size:0.82rem; font-weight:700; color:#f1f5f9; }
+    .gh-row-meta { font-size:0.7rem; color:#94a3b8; margin-top:2px; }
+    .gh-row-r { text-align:right; flex-shrink:0; display:flex; align-items:center; gap:8px; }
+    .gh-row-nums { display:flex; flex-direction:column; align-items:flex-end; gap:1px; }
+    .gh-row-main { font-size:0.84rem; font-weight:700; color:#f8fafc; font-variant-numeric:tabular-nums; }
+    .gh-row-sub { font-size:0.7rem; font-weight:600; color:#a78bfa; font-variant-numeric:tabular-nums; }
+    .gh-chev { color:#64748b; font-size:1rem; font-weight:600; }
   </style>
   <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -734,11 +823,12 @@
       <div id="healthPaneGeneral">
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title">Tendances Santé</h2>
+            <h2 class="card-title">Santé · 7 derniers jours</h2>
             <button type="button" class="btn btn-xs btn-primary" id="btnAddHealthLog">+ Jour</button>
           </div>
-          <div class="grid-3" id="healthKpis"></div>
-          <div id="healthHistoryList" style="margin-top:12px;"></div>
+          <div class="gh-strip" id="healthDayStrip"></div>
+          <div id="healthHeroCard"></div>
+          <div class="grid-3" id="healthKpis" style="margin-top:10px;"></div>
         </div>
 
         <div class="card" id="healthChartsCard">
@@ -752,6 +842,13 @@
           </div>
           <div class="hl-main-chart" id="healthMainChart"></div>
           <div class="hl-mini-grid" id="healthMiniGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Historique jour par jour</h2>
+          </div>
+          <div id="healthHistoryList"></div>
         </div>
 
         <div class="card">
@@ -3536,35 +3633,175 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
     /* ======================================================================
        ONGLET 4 : SANTÉ & IMPORTS (.tcx / .xml / JSON)
        ====================================================================== */
+    let selectedHealthDate = null;
+
+    function parseSleepStages(note) {
+      const s = String(note || '');
+      const toMin = (m) => (m ? Number(m[1]) * 60 + Number(m[2]) : 0);
+      const dm = s.match(/Prof(?:ond)?\s*(\d+)h(\d{1,2})/i);
+      const rm = s.match(/(?:REM|Paradoxal)\s*(\d+)h(\d{1,2})/i);
+      const lm = s.match(/L[ée]g(?:er)?\s*(\d+)h(\d{1,2})/i);
+      const deep = toMin(dm), rem = toMin(rm), light = toMin(lm);
+      const total = deep + rem + light;
+      if (!total) return null;
+      return {
+        deep, rem, light, total,
+        deepLbl: dm ? `${dm[1]}h${String(dm[2]).padStart(2, '0')}` : '',
+        remLbl: rm ? `${rm[1]}h${String(rm[2]).padStart(2, '0')}` : '',
+        lightLbl: lm ? `${lm[1]}h${String(lm[2]).padStart(2, '0')}` : ''
+      };
+    }
+
+    function renderSleepStageBar(stages, mini = false) {
+      if (!stages || !stages.total) return '';
+      const dp = ((stages.deep / stages.total) * 100).toFixed(1);
+      const rp = ((stages.rem / stages.total) * 100).toFixed(1);
+      const lp = ((stages.light / stages.total) * 100).toFixed(1);
+      return `<div class="gh-stage-bar${mini ? ' mini' : ''}"><div class="gh-seg-deep" style="width:${dp}%"></div><div class="gh-seg-rem" style="width:${rp}%"></div><div class="gh-seg-light" style="width:${lp}%"></div></div>`;
+    }
+
     function renderHealth() {
       const h = [...(state.health || [])].sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
-      const sleepVals = h.map((x) => x.sleep).filter((v) => v != null && Number(v) > 0).map(Number);
-      const stepVals = h.map((x) => x.steps).filter((v) => v != null && Number(v) > 0).map(Number);
-      const waterVals = h.map((x) => x.water).filter((v) => v != null && Number(v) > 0).map(Number);
-      const avgSleep = sleepVals.length ? (sleepVals.reduce((s, v) => s + v, 0) / sleepVals.length).toFixed(1) + 'h' : '—';
+      const recent7 = h.slice(0, 7);
+      const recent7Chron = [...recent7].reverse();
+      if (!selectedHealthDate || !h.some((x) => x.date === selectedHealthDate)) {
+        selectedHealthDate = h[0]?.date || null;
+      }
+      const sel = h.find((x) => x.date === selectedHealthDate) || h[0] || null;
+
+      // 1) Ruban 7 derniers jours (style Google Health)
+      const stripEl = document.getElementById('healthDayStrip');
+      if (stripEl) {
+        stripEl.innerHTML = recent7Chron.map((x) => {
+          const dt = new Date(x.date + (String(x.date).length === 10 ? 'T12:00:00' : ''));
+          const wd = dt.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '').slice(0, 3);
+          const dn = dt.getDate();
+          const dotCls = x.sleep == null ? '' : (Number(x.sleep) >= 7 && (x.readiness == null || x.readiness >= 25) ? 'ok' : (x.readiness != null && x.readiness < 18 ? 'low' : 'mid'));
+          return `
+            <button type="button" class="gh-day-pill${x.date === selectedHealthDate ? ' active' : ''}" data-gh-date="${esc(x.date)}">
+              <span class="gh-day-w">${esc(wd)}</span>
+              <span class="gh-day-n">${dn}</span>
+              <span class="gh-day-dot ${dotCls}"></span>
+            </button>
+          `;
+        }).join('');
+        stripEl.querySelectorAll('[data-gh-date]').forEach((b) => {
+          b.addEventListener('click', () => {
+            selectedHealthDate = b.dataset.ghDate;
+            renderHealth();
+          });
+        });
+      }
+
+      // 2) Carte Hero du jour sélectionné (grille 2×2 + barre phases sommeil)
+      const heroEl = document.getElementById('healthHeroCard');
+      if (heroEl) {
+        if (!sel) {
+          heroEl.innerHTML = `<div class="muted" style="padding:10px 0;">Aucune donnée santé enregistrée.</div>`;
+        } else {
+          const dt = new Date(sel.date + (String(sel.date).length === 10 ? 'T12:00:00' : ''));
+          const dateLbl = dt.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+          const capDate = dateLbl.charAt(0).toUpperCase() + dateLbl.slice(1);
+          const rdyCls = sel.readiness == null ? '' : (sel.readiness < 18 ? 'rdy-low' : (sel.readiness < 30 ? 'rdy-mid' : 'rdy-ok'));
+          const stages = parseSleepStages(sel.note);
+          heroEl.innerHTML = `
+            <div class="gh-hero">
+              <div class="gh-hero-head">
+                <div class="gh-hero-date">${esc(capDate)}</div>
+                <div class="gh-badges">
+                  ${sel.sleepScore != null ? `<span class="gh-badge slp">Sommeil ${sel.sleepScore}</span>` : ''}
+                  ${sel.readiness != null ? `<span class="gh-badge ${rdyCls}">Prép. ${sel.readiness}</span>` : ''}
+                </div>
+              </div>
+              <div class="gh-tiles">
+                <div class="gh-tile">
+                  <div class="gh-tile-lbl">👣 Pas</div>
+                  <div class="gh-tile-val" style="color:var(--sky);">${sel.steps != null ? Number(sel.steps).toLocaleString('fr-FR') : '—'}</div>
+                  <div class="gh-tile-sub">${sel.distanceKm != null ? `${Number(sel.distanceKm).toFixed(2).replace('.', ',')} km` : 'Distance n/a'}</div>
+                </div>
+                <div class="gh-tile">
+                  <div class="gh-tile-lbl">🌙 Sommeil</div>
+                  <div class="gh-tile-val" style="color:var(--lavender);">${sel.sleep != null ? (typeof fmtHm === 'function' ? fmtHm(sel.sleep) : Number(sel.sleep).toFixed(1) + 'h') : '—'}</div>
+                  <div class="gh-tile-sub">${sel.sleepScore != null ? `Score ${sel.sleepScore}/100` : (sel.sleep == null ? 'Non suivi cette nuit' : 'Durée totale')}</div>
+                </div>
+                <div class="gh-tile">
+                  <div class="gh-tile-lbl">❤️ FC repos</div>
+                  <div class="gh-tile-val" style="color:#fb7185;">${sel.rhr != null ? `${sel.rhr} bpm` : '—'}</div>
+                  <div class="gh-tile-sub">${sel.avgHr != null ? `FC moy. ${sel.avgHr} bpm` : 'FC moy. n/a'}</div>
+                </div>
+                <div class="gh-tile">
+                  <div class="gh-tile-lbl">🔥 Dépense</div>
+                  <div class="gh-tile-val" style="color:#fb923c;">${sel.calories != null ? `${Number(sel.calories).toLocaleString('fr-FR')}` : '—'}</div>
+                  <div class="gh-tile-sub">${sel.calories != null ? 'kcal brûlées' : 'kcal n/a'}${sel.water != null ? ` · ${sel.water}L eau` : ''}</div>
+                </div>
+              </div>
+              ${stages ? `
+                <div class="gh-sleep-box">
+                  ${renderSleepStageBar(stages, false)}
+                  <div class="gh-stage-legend">
+                    <span><i class="gh-dot-sq gh-seg-deep"></i>Profond <strong>${stages.deepLbl}</strong></span>
+                    <span><i class="gh-dot-sq gh-seg-rem"></i>REM <strong>${stages.remLbl}</strong></span>
+                    <span><i class="gh-dot-sq gh-seg-light"></i>Léger <strong>${stages.lightLbl}</strong></span>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }
+      }
+
+      // 3) Moyennes 7 derniers jours
+      const sleepVals = recent7.map((x) => x.sleep).filter((v) => v != null && Number(v) > 0).map(Number);
+      const stepVals = recent7.map((x) => x.steps).filter((v) => v != null && Number(v) > 0).map(Number);
+      const rhrVals = recent7.map((x) => x.rhr).filter((v) => v != null && Number(v) > 0).map(Number);
+      const avgSleep = sleepVals.length ? (typeof fmtHm === 'function' ? fmtHm(sleepVals.reduce((s, v) => s + v, 0) / sleepVals.length) : (sleepVals.reduce((s, v) => s + v, 0) / sleepVals.length).toFixed(1) + 'h') : '—';
       const avgSteps = stepVals.length ? Math.round(stepVals.reduce((s, v) => s + v, 0) / stepVals.length).toLocaleString('fr-FR') : '—';
-      const avgWater = waterVals.length ? (waterVals.reduce((s, v) => s + v, 0) / waterVals.length).toFixed(1) + 'L' : '—';
+      const avgRhr = rhrVals.length ? Math.round(rhrVals.reduce((s, v) => s + v, 0) / rhrVals.length) + ' bpm' : '—';
 
       document.getElementById('healthKpis').innerHTML = `
         <div class="kpi-box"><div class="kpi-val" style="color:var(--lavender);">${avgSleep}</div><div class="kpi-lbl">Sommeil moy.</div></div>
         <div class="kpi-box"><div class="kpi-val" style="color:var(--sky);">${avgSteps}</div><div class="kpi-lbl">Pas / jour</div></div>
-        <div class="kpi-box"><div class="kpi-val" style="color:var(--emerald);">${avgWater}</div><div class="kpi-lbl">Eau moy.</div></div>
+        <div class="kpi-box"><div class="kpi-val" style="color:#fb7185;">${avgRhr}</div><div class="kpi-lbl">FC repos moy.</div></div>
       `;
 
-      document.getElementById('healthHistoryList').innerHTML = h.slice(0, 7).map((x) => `
-        <div class="item-row">
-          <div class="item-main">
-            <div class="item-title">${new Date(x.date + (String(x.date).length === 10 ? 'T12:00:00' : '')).toLocaleDateString('fr-FR', { weekday:'short', day:'numeric', month:'short' })}</div>
-            <div class="item-meta">
-              ${x.sleep ? `<span>${Number(x.sleep).toFixed(1)}h sommeil</span>` : ''}
-              ${x.steps ? `<span>· ${Number(x.steps).toLocaleString('fr-FR')} pas</span>` : ''}
-              ${x.water ? `<span>· ${x.water}L</span>` : ''}
-              ${x.rhr ? `<span>· FC repos ${x.rhr} bpm</span>` : ''}
+      // 4) Cartes cliquables jour par jour
+      const histEl = document.getElementById('healthHistoryList');
+      histEl.innerHTML = recent7.map((x) => {
+        const dt = new Date(x.date + (String(x.date).length === 10 ? 'T12:00:00' : ''));
+        const lbl = dt.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+        const capLbl = lbl.charAt(0).toUpperCase() + lbl.slice(1);
+        const stages = parseSleepStages(x.note);
+        const metaParts = [
+          x.distanceKm != null ? `${Number(x.distanceKm).toFixed(1).replace('.', ',')} km` : '',
+          x.calories != null ? `${Number(x.calories).toLocaleString('fr-FR')} kcal` : '',
+          x.rhr != null ? `FCr ${x.rhr}` : '',
+          x.readiness != null ? `Prép ${x.readiness}` : ''
+        ].filter(Boolean).join(' · ');
+        return `
+          <button type="button" class="gh-row${x.date === selectedHealthDate ? ' active' : ''}" data-gh-row="${esc(x.date)}">
+            <div class="gh-row-l">
+              <div class="gh-row-title">${esc(capLbl)}</div>
+              <div class="gh-row-meta">${esc(metaParts || x.note || 'Données partielles')}</div>
+              ${renderSleepStageBar(stages, true)}
             </div>
-            ${x.note ? `<div class="muted" style="margin-top:2px;">${esc(x.note)}</div>` : ''}
-          </div>
-        </div>
-      `).join('') || `<div class="muted">Aucune entrée santé.</div>`;
+            <div class="gh-row-r">
+              <div class="gh-row-nums">
+                <span class="gh-row-main">${x.steps != null ? Number(x.steps).toLocaleString('fr-FR') + ' pas' : '—'}</span>
+                <span class="gh-row-sub">${x.sleep != null ? (typeof fmtHm === 'function' ? fmtHm(x.sleep) : Number(x.sleep).toFixed(1) + 'h') : 'Som. n/a'}</span>
+              </div>
+              <span class="gh-chev">›</span>
+            </div>
+          </button>
+        `;
+      }).join('') || `<div class="muted">Aucune entrée santé.</div>`;
+      histEl.querySelectorAll('[data-gh-row]').forEach((b) => {
+        b.addEventListener('click', () => {
+          selectedHealthDate = b.dataset.ghRow;
+          renderHealth();
+          document.getElementById('healthDayStrip')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
       if (typeof renderHealthCharts === 'function') renderHealthCharts(h);
       if (typeof renderNutrition === 'function') renderNutrition();
     }
