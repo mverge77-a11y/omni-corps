@@ -1624,6 +1624,13 @@
           }
         ],
         health: [
+          { date: '2026-12-27', sleep: 6.35, steps: 6051, water: null, rhr: 81, distanceKm: 4.11, calories: 1745, avgHr: 87, readiness: 13, sleepScore: 83, note: '4,11 km · 1 745 kcal · FC moy 87 · Prép 13 · Sommeil 83 (Prof 1h19, REM 1h25, Lég 3h37)' },
+          { date: '2026-12-26', sleep: 7.80, steps: 11843, water: null, rhr: 80, distanceKm: 8.05, calories: 2878, avgHr: 100, readiness: 15, sleepScore: 85, note: '8,05 km · 2 878 kcal · FC moy 100 · Prép 15 · Sommeil 85 (Prof 1h09, REM 1h48, Lég 4h51)' },
+          { date: '2026-12-25', sleep: 6.75, steps: 15461, water: null, rhr: 78, distanceKm: 10.45, calories: 2546, avgHr: 98, readiness: 14, sleepScore: 85, note: '10,45 km · 2 546 kcal · FC moy 98 · Prép 14 · Sommeil 85 (Prof 1h19, REM 1h43, Lég 3h43)' },
+          { date: '2026-12-24', sleep: 9.32, steps: 8125, water: null, rhr: 77, distanceKm: 5.53, calories: 1968, avgHr: 85, readiness: 25, sleepScore: 92, note: '5,53 km · 1 968 kcal · FC moy 85 · Prép 25 · Sommeil 92 (Prof 1h32, REM 2h02, Lég 5h41)' },
+          { date: '2026-12-23', sleep: null, steps: 10605, water: null, rhr: null, distanceKm: 7.02, calories: 1505, avgHr: 92, note: '7,02 km · 1 505 kcal · FC moy 92 (sommeil non suivi)' },
+          { date: '2026-12-22', sleep: null, steps: 9094, water: null, rhr: null, distanceKm: 5.97, calories: 1300, avgHr: 79, note: '5,97 km · 1 300 kcal · FC moy 79 (sommeil non suivi)' },
+          { date: '2026-12-21', sleep: 6.68, steps: 11416, water: null, rhr: 77, distanceKm: 8.89, calories: 1979, avgHr: 98, readiness: 25, sleepScore: 84, note: '8,89 km · 1 979 kcal · FC moy 98 · Prép 25 · Sommeil 84 (Prof 1h16, REM 1h20, Lég 4h05)' },
           { date: '2026-12-17', sleep: 7.5, steps: 8200, water: 1.8, rhr: 60, note: 'Bonne énergie' }
         ],
         chat: [
@@ -1700,6 +1707,15 @@
         defaultState().recipes.forEach((rc) => {
           if (!p.recipes.some((r) => r && r.id === rc.id)) p.recipes.push(rc);
         });
+        if (!Array.isArray(p.health)) p.health = [];
+        defaultState().health.forEach((hs) => {
+          const idx = p.health.findIndex((h) => h && h.date === hs.date);
+          if (idx === -1) p.health.push(hs);
+          else if (p.health[idx].distanceKm == null && hs.distanceKm != null) {
+            p.health[idx] = { ...hs, ...p.health[idx], sleep: p.health[idx].sleep ?? hs.sleep, steps: p.health[idx].steps ?? hs.steps, rhr: p.health[idx].rhr ?? hs.rhr, note: p.health[idx].note || hs.note };
+          }
+        });
+        p.health.sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
         return p;
       } catch (e) { return defaultState(); }
     }
@@ -3397,10 +3413,13 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
        ONGLET 4 : SANTÉ & IMPORTS (.tcx / .xml / JSON)
        ====================================================================== */
     function renderHealth() {
-      const h = state.health;
-      const avgSleep = h.length ? (h.reduce((s, x) => s + (Number(x.sleep) || 0), 0) / h.length).toFixed(1) + 'h' : '—';
-      const avgSteps = h.length ? Math.round(h.reduce((s, x) => s + (Number(x.steps) || 0), 0) / h.length).toLocaleString('fr-FR') : '—';
-      const avgWater = h.length ? (h.reduce((s, x) => s + (Number(x.water) || 0), 0) / h.length).toFixed(1) + 'L' : '—';
+      const h = [...(state.health || [])].sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
+      const sleepVals = h.map((x) => x.sleep).filter((v) => v != null && Number(v) > 0).map(Number);
+      const stepVals = h.map((x) => x.steps).filter((v) => v != null && Number(v) > 0).map(Number);
+      const waterVals = h.map((x) => x.water).filter((v) => v != null && Number(v) > 0).map(Number);
+      const avgSleep = sleepVals.length ? (sleepVals.reduce((s, v) => s + v, 0) / sleepVals.length).toFixed(1) + 'h' : '—';
+      const avgSteps = stepVals.length ? Math.round(stepVals.reduce((s, v) => s + v, 0) / stepVals.length).toLocaleString('fr-FR') : '—';
+      const avgWater = waterVals.length ? (waterVals.reduce((s, v) => s + v, 0) / waterVals.length).toFixed(1) + 'L' : '—';
 
       document.getElementById('healthKpis').innerHTML = `
         <div class="kpi-box"><div class="kpi-val" style="color:var(--lavender);">${avgSleep}</div><div class="kpi-lbl">Sommeil moy.</div></div>
@@ -3411,12 +3430,12 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       document.getElementById('healthHistoryList').innerHTML = h.slice(0, 7).map((x) => `
         <div class="item-row">
           <div class="item-main">
-            <div class="item-title">${new Date(x.date).toLocaleDateString('fr-FR', { weekday:'short', day:'numeric', month:'short' })}</div>
+            <div class="item-title">${new Date(x.date + (String(x.date).length === 10 ? 'T12:00:00' : '')).toLocaleDateString('fr-FR', { weekday:'short', day:'numeric', month:'short' })}</div>
             <div class="item-meta">
-              ${x.sleep ? `<span>${x.sleep}h sommeil</span>` : ''}
-              ${x.steps ? `<span>· ${x.steps} pas</span>` : ''}
+              ${x.sleep ? `<span>${Number(x.sleep).toFixed(1)}h sommeil</span>` : ''}
+              ${x.steps ? `<span>· ${Number(x.steps).toLocaleString('fr-FR')} pas</span>` : ''}
               ${x.water ? `<span>· ${x.water}L</span>` : ''}
-              ${x.rhr ? `<span>· FC ${x.rhr}</span>` : ''}
+              ${x.rhr ? `<span>· FC repos ${x.rhr} bpm</span>` : ''}
             </div>
             ${x.note ? `<div class="muted" style="margin-top:2px;">${esc(x.note)}</div>` : ''}
           </div>
