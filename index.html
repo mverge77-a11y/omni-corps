@@ -970,9 +970,12 @@
         </div>
 
         <div id="coachMemoryPanel" class="hidden" style="flex-shrink:0; background:#090c12; border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px; max-height:42vh; overflow-y:auto;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
             <span id="coachMemoryMeta" class="muted" style="font-size:0.72rem; font-weight:600;"></span>
-            <button type="button" class="btn btn-xs btn-sky" id="btnCompactCoachChat">Compacter</button>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-xs btn-ghost" id="btnExportCoachTxt">📄 .txt</button>
+              <button type="button" class="btn btn-xs btn-sky" id="btnCompactCoachChat">Compacter</button>
+            </div>
           </div>
           <div id="coachMemoryBody" style="font-size:0.78rem; color:#cbd5e1; line-height:1.45;"></div>
         </div>
@@ -5682,7 +5685,53 @@ ${transcript}`;
       p.classList.toggle('hidden');
       if (!p.classList.contains('hidden')) renderCoachMemoryPanel();
     });
+    function exportCoachMemoryTxt() {
+      const today = new Date().toISOString().slice(0, 10);
+      const facts = Array.isArray(state.coachMemory) ? state.coachMemory : [];
+      const arch = (state.coachArchiveSummary || '').trim();
+      const chat = Array.isArray(state.chat) ? state.chat : [];
+      const sections = [
+        `OMNI CORPS — MÉMOIRE & ÉCHANGES COACH IA (${today})`,
+        `Messages en cours : ${chat.length} | Archivés : ${Number(state.coachArchivedCount || 0)} | Faits mémorisés : ${facts.length}`,
+        ''
+      ];
+      if (facts.length) {
+        sections.push('=== FAITS MÉMORISÉS ===');
+        facts.forEach((f) => {
+          const txt = typeof f === 'string' ? f : f.text;
+          const dt = typeof f === 'object' && f.date ? `[${f.date}] ` : '';
+          sections.push(`- ${dt}${txt}`);
+        });
+        sections.push('');
+      }
+      if (arch) {
+        sections.push('=== RÉSUMÉ ARCHIVÉ ===');
+        sections.push(arch);
+        sections.push('');
+      }
+      sections.push('=== ÉCHANGES RÉCENTS ===');
+      chat.forEach((m) => {
+        const who = m.role === 'user' ? 'Marine' : 'Coach IA';
+        sections.push(`[${who}]`);
+        sections.push(String(m.text || '').trim());
+        if (m.generated?.name) sections.push(`  (Brouillon séance : ${m.generated.name})`);
+        if (m.planning?.title) sections.push(`  (Brouillon planning : ${m.planning.title})`);
+        sections.push('');
+      });
+      const blob = new Blob([sections.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `omni-corps-coach-${today}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('📄 Export .txt téléchargé');
+    }
+
     document.getElementById('btnCompactCoachChat')?.addEventListener('click', () => compactCoachHistory(true));
+    document.getElementById('btnExportCoachTxt')?.addEventListener('click', exportCoachMemoryTxt);
 
     document.getElementById('btnToggleApiConfig').addEventListener('click', () => {
       document.getElementById('apiConfigPanel').classList.toggle('hidden');
