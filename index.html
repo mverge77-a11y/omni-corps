@@ -315,22 +315,68 @@
       -webkit-overflow-scrolling: touch;
     }
     .msg {
-      padding: 10px 12px; border-radius: 14px; font-size: 0.84rem; line-height: 1.48;
-      max-width: 94%; min-width: 0; box-sizing: border-box;
+      padding: 12px 13px; border-radius: 15px; font-size: 0.84rem; line-height: 1.5;
+      max-width: 96%; min-width: 0; box-sizing: border-box;
       flex-shrink: 0;
-      white-space: pre-line; overflow-wrap: anywhere; word-break: break-word;
+      white-space: normal; overflow-wrap: anywhere; word-break: break-word;
       overflow-x: hidden;
     }
     .msg strong { color: #f8fafc; font-weight: 700; }
-    .msg em { color: #e2e8f0; font-style: italic; }
+    .msg em { color: #cbd5e1; font-style: italic; }
+    .md-p { margin: 0 0 7px 0; color: #e2e8f0; }
+    .md-p:last-child { margin-bottom: 0; }
+    .md-head {
+      font-size: 0.8rem; font-weight: 700; letter-spacing: 0.01em;
+      color: #f8fafc; margin: 10px 0 5px 0;
+      padding: 3px 0 2px; border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .md-head:first-child { margin-top: 0; }
+    .md-li {
+      display: flex; align-items: flex-start; gap: 7px;
+      margin: 0 0 6px 0; color: #e2e8f0; line-height: 1.46;
+    }
+    .md-li:last-child { margin-bottom: 0; }
+    .md-dot {
+      color: var(--lavender); font-weight: 700; flex-shrink: 0;
+      margin-top: 0.02em; font-size: 0.88em;
+    }
+    .md-li-body { min-width: 0; flex: 1; }
+    .md-callout {
+      margin: 7px 0; padding: 8px 10px; border-radius: 10px;
+      background: rgba(167,139,250,0.08);
+      border: 1px solid rgba(167,139,250,0.2);
+      border-left: 3px solid var(--lavender);
+      color: #e2e8f0; font-size: 0.82rem; line-height: 1.45;
+    }
+    .md-callout:last-child { margin-bottom: 0; }
+    .md-callout.warn {
+      background: rgba(251,191,36,0.08); border-color: rgba(251,191,36,0.22);
+      border-left-color: #fbbf24; color: #fef3c7;
+    }
+    .md-callout.ok {
+      background: rgba(52,211,153,0.08); border-color: rgba(52,211,153,0.22);
+      border-left-color: #34d399; color: #d1fae5;
+    }
+    .md-callout.info {
+      background: rgba(56,189,248,0.08); border-color: rgba(56,189,248,0.22);
+      border-left-color: #38bdf8; color: #e0f2fe;
+    }
+    .md-mem {
+      display: inline-flex; align-items: center; gap: 4px;
+      margin-top: 8px; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.68rem; font-weight: 600;
+      background: rgba(167,139,250,0.14); border: 1px solid rgba(167,139,250,0.3);
+      color: #ddd6fe;
+    }
     .md-code {
-      font-family: var(--font-mono); font-size: 0.78rem;
+      font-family: var(--font-mono); font-size: 0.77rem;
       background: rgba(167,139,250,0.14); border: 1px solid rgba(167,139,250,0.28);
       padding: 1px 5px; border-radius: 5px; color: #ddd6fe;
       white-space: normal; overflow-wrap: anywhere;
     }
-    .msg-ai { background: var(--bg-surface-2); border: 1px solid var(--border); align-self: flex-start; width: 100%; max-width: 96%; }
-    .msg-user { background: var(--lavender-dim); border: 1px solid rgba(167,139,250,0.35); align-self: flex-end; color: #f5f3ff; }
+    .msg-ai { background: var(--bg-surface-2); border: 1px solid var(--border); align-self: flex-start; width: 100%; max-width: 97%; }
+    .msg-user { background: var(--lavender-dim); border: 1px solid rgba(167,139,250,0.35); align-self: flex-end; color: #f5f3ff; white-space: pre-line; }
     .gen-card {
       margin-top: 8px; background: #090c12; border: 1px solid rgba(52,211,153,0.4);
       border-radius: 12px; padding: 10px;
@@ -4532,14 +4578,64 @@ Réponds UNIQUEMENT par un JSON strict :
     /* ======================================================================
        ONGLET 5 : COACH IA (Gemini API + Cerveau local instantané)
        ====================================================================== */
+    function fmtCoachInline(s) {
+      return esc(String(s || ''))
+        .replace(/`([^`\n]+)`/g, '<code class="md-code">$1</code>')
+        .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s.,;:!?)']|$)/g, '$1<em>$2</em>');
+    }
+
     function fmtCoachMd(raw) {
-      let s = esc(String(raw || ''));
-      s = s.replace(/`([^`\n]+)`/g, '<code class="md-code">$1</code>');
-      s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
-      s = s.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s.,;:!?)']|$)/g, '$1<em>$2</em>');
-      s = s.replace(/^\s*#{1,3}\s+(.+)$/gm, '<strong>$1</strong>');
-      s = s.replace(/^\s*[-*]\s+/gm, '• ');
-      return s;
+      const lines = String(raw || '').replace(/\r/g, '').split('\n');
+      const out = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        // Badge mémoire mise à jour
+        if (/^_?Mémoire mise à jour\s*\((\d+)\)_?$/i.test(line)) {
+          const n = line.match(/\d+/)[0];
+          out.push(`<div class="md-mem">🧠 Mémoire mise à jour (${n})</div>`);
+          continue;
+        }
+        // Titre Markdown (# ## ###)
+        const hMatch = line.match(/^#{1,3}\s+(.+)$/);
+        if (hMatch) {
+          out.push(`<div class="md-head">${fmtCoachInline(hMatch[1])}</div>`);
+          continue;
+        }
+        // Ligne encadré (> texte ou badge d'alerte/action en début de ligne)
+        const qMatch = line.match(/^>\s+(.+)$/);
+        if (qMatch) {
+          const body = qMatch[1];
+          const cls = /⚠️|alerte|vigilance|attention/i.test(body) ? 'warn'
+            : /✅|validé|bravo|ok\b/i.test(body) ? 'ok'
+            : /📊|bilan|constat|synthèse/i.test(body) ? 'info' : '';
+          out.push(`<div class="md-callout ${cls}">${fmtCoachInline(body)}</div>`);
+          continue;
+        }
+        if (/^(⚠️|✅|🎯|💡|📊)\s/.test(line) && !/^[-*•]\s/.test(line)) {
+          const cls = line.startsWith('⚠️') ? 'warn'
+            : line.startsWith('✅') ? 'ok'
+            : line.startsWith('📊') ? 'info' : '';
+          out.push(`<div class="md-callout ${cls}">${fmtCoachInline(line)}</div>`);
+          continue;
+        }
+        // Titre de section gras autonome (ex: **Verdict** ou **À préparer :** seul sur la ligne)
+        if (/^\*\*[^*]+\*\*\s*:?$/.test(line)) {
+          out.push(`<div class="md-head">${fmtCoachInline(line.replace(/:$/, ''))}</div>`);
+          continue;
+        }
+        // Liste à puces (- / * / • / 1.)
+        const liMatch = line.match(/^(?:[-*•]|(\d+)\.)\s+(.+)$/);
+        if (liMatch) {
+          const dot = liMatch[1] ? `${liMatch[1]}.` : '•';
+          out.push(`<div class="md-li"><span class="md-dot">${dot}</span><div class="md-li-body">${fmtCoachInline(liMatch[2])}</div></div>`);
+          continue;
+        }
+        // Paragraphe standard
+        out.push(`<p class="md-p">${fmtCoachInline(line)}</p>`);
+      }
+      return out.join('');
     }
 
     function renderCoach() {
@@ -5136,7 +5232,12 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
 {"title":"Titre du planning","slots":[{"date":"YYYY-MM-DD","label":"Nom séance","cat":"muscu|cardio|mobilite|souplesse|proprio|explosivite|danse","note":"pourquoi"}]}
 \`\`\`
 - Ne mets aucun autre texte dans le bloc JSON. Ton texte AVANT le bloc doit expliquer brièvement la logique pour que Marine puisse discuter et ajuster avec toi avant de valider.
-- FORMAT COURT OBLIGATOIRE (MOBILE-FIRST, ZÉRO PAVÉ) : réponds en **5 à 8 lignes max** (~80–120 mots), sauf si Marine demande explicitement « détaille ». Structure : 1 phrase verdict chiffrée + 3 à 4 puces courtes ultra-concrètes (action + pourquoi) + 1 question courte si besoin. Interdiction des intros, des paragraphes longs, ou de répéter des listes de chiffres déjà visibles dans l'app.
+- FORMAT COURT & VISUEL (MOBILE-FIRST, ZÉRO PAVÉ) : réponds en **5 à 8 lignes max** (~80–120 mots), sauf si Marine demande explicitement « détaille ». Utilise cette mise en page aérée (rendue en encadrés visuels dans l'app) :
+  - 1 ligne d'encadré constat commençant par \`📊 \` (chiffre clé + verdict)
+  - 1 ligne d'encadré vigilance si utile commençant par \`⚠️ \` (point d'attention)
+  - **3 puces courtes max** commençant par \`- **Mot-clé** : ...\` (action + pourquoi)
+  - 1 ligne encadré action/question finale commençant par \`🎯 \`
+  Interdiction des intros, des paragraphes compacts, ou de répéter des listes de chiffres déjà visibles dans l'app.
 - Si tu joints un bloc \`omni_workout\`, \`omni_planning\` ou \`omni_actions\`, mets **2 phrases max** avant le bloc (les détails sont déjà dans la carte modifiable).
 - PRÉCISION OBLIGATOIRE : cite TOUJOURS les vrais chiffres présents dans les données ci-dessus (ex : sommeil, FC repos, préparation, pas, distance, allure, BPM, charges, nutriments, axes à 0). Interdiction de donner des conseils vagues ou génériques sans les appuyer sur des faits chiffrés datés.
 - MÉMOIRE DURABLE : dès que Marine mentionne un fait durable utile pour le futur (blessure, gêne, contrainte horaire, exercice aimé/détesté, objectif ou décision), ajoute à la toute fin un bloc :
