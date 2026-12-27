@@ -310,19 +310,34 @@
     }
     .chat-list {
       display: flex; flex-direction: column; gap: 8px;
-      flex: 1; min-height: 120px; overflow-y: auto;
+      flex: 1; min-height: 120px; overflow-y: auto; overflow-x: hidden;
       padding-right: 2px; margin-bottom: 10px;
       -webkit-overflow-scrolling: touch;
     }
     .msg {
-      padding: 10px 12px; border-radius: 14px; font-size: 0.84rem; line-height: 1.45;
-      max-width: 92%; white-space: pre-line; word-wrap: break-word;
+      padding: 10px 12px; border-radius: 14px; font-size: 0.84rem; line-height: 1.48;
+      max-width: 94%; min-width: 0; box-sizing: border-box;
+      white-space: pre-line; overflow-wrap: anywhere; word-break: break-word;
+      overflow: hidden;
     }
-    .msg-ai { background: var(--bg-surface-2); border: 1px solid var(--border); align-self: flex-start; }
+    .msg strong { color: #f8fafc; font-weight: 700; }
+    .msg em { color: #e2e8f0; font-style: italic; }
+    .md-code {
+      font-family: var(--font-mono); font-size: 0.78rem;
+      background: rgba(167,139,250,0.14); border: 1px solid rgba(167,139,250,0.28);
+      padding: 1px 5px; border-radius: 5px; color: #ddd6fe;
+      white-space: normal; overflow-wrap: anywhere;
+    }
+    .msg-ai { background: var(--bg-surface-2); border: 1px solid var(--border); align-self: flex-start; width: 100%; max-width: 96%; }
     .msg-user { background: var(--lavender-dim); border: 1px solid rgba(167,139,250,0.35); align-self: flex-end; color: #f5f3ff; }
     .gen-card {
       margin-top: 8px; background: #090c12; border: 1px solid rgba(52,211,153,0.4);
       border-radius: 12px; padding: 10px;
+      max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden;
+    }
+    .gen-summary {
+      font-size: 0.78rem; font-weight: 700; color: #fde68a; line-height: 1.35;
+      margin-bottom: 6px; overflow-wrap: anywhere; word-break: break-word;
     }
 
     /* Reminder banner */
@@ -3671,7 +3686,7 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
                 <span style="font-size:0.68rem; font-weight:700; color:var(--lavender); text-transform:uppercase; letter-spacing:0.04em;">${aiComment ? 'Coach IA · OMS' : 'Analyse · OMS'}</span>
                 <button type="button" class="btn btn-xs btn-ghost" id="btnNutriCoachComment" style="padding:2px 7px; font-size:0.66rem;">${aiComment ? '↻ Actualiser' : '✨ Avis IA'}</button>
               </div>
-              <div id="nutriCoachText" style="font-size:0.75rem; line-height:1.4; color:var(--text);">${esc(aiComment || localComment)}</div>
+              <div id="nutriCoachText" style="font-size:0.75rem; line-height:1.45; color:var(--text); overflow-wrap:anywhere;">${fmtCoachMd(aiComment || localComment)}</div>
             </div>
           </div>`;
 
@@ -4278,6 +4293,16 @@ Réponds UNIQUEMENT par un JSON strict :
     /* ======================================================================
        ONGLET 5 : COACH IA (Gemini API + Cerveau local instantané)
        ====================================================================== */
+    function fmtCoachMd(raw) {
+      let s = esc(String(raw || ''));
+      s = s.replace(/`([^`\n]+)`/g, '<code class="md-code">$1</code>');
+      s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+      s = s.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s.,;:!?)']|$)/g, '$1<em>$2</em>');
+      s = s.replace(/^\s*#{1,3}\s+(.+)$/gm, '<strong>$1</strong>');
+      s = s.replace(/^\s*[-*]\s+/gm, '• ');
+      return s;
+    }
+
     function renderCoach() {
       const savedKey = getSavedApiKey();
       state.apiKey = savedKey;
@@ -4370,28 +4395,30 @@ Réponds UNIQUEMENT par un JSON strict :
           const actRows = m.actions.items.map((a, ai) => {
             const d = describeAction(a);
             return `
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; background:#0f1219; border:1px solid var(--border); border-radius:8px; padding:6px 8px; margin-bottom:5px; font-size:0.75rem;">
-                <div style="display:flex; align-items:center; gap:6px; min-width:0;">
-                  <span class="pill ${d.cls}" style="font-size:0.64rem; padding:2px 6px;">${d.badge}</span>
-                  <span style="overflow:hidden; text-overflow:ellipsis;">${esc(d.text)}</span>
+              <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px; background:#0f1219; border:1px solid var(--border); border-radius:8px; padding:6px 8px; margin-bottom:5px; font-size:0.75rem;">
+                <div style="display:flex; align-items:flex-start; gap:6px; min-width:0; flex:1;">
+                  <span class="pill ${d.cls}" style="font-size:0.64rem; padding:2px 6px; flex-shrink:0;">${d.badge}</span>
+                  <span style="min-width:0; overflow-wrap:anywhere; word-break:break-word; line-height:1.35;">${esc(d.text)}</span>
                 </div>
-                ${m.appliedActions ? '' : `<button type="button" class="btn btn-xs btn-danger" style="padding:0; min-width:24px; min-height:24px;" data-act-rem="${idx}-${ai}">✕</button>`}
+                ${m.appliedActions ? '' : `<button type="button" class="btn btn-xs btn-danger" style="padding:0; min-width:24px; min-height:24px; flex-shrink:0;" data-act-rem="${idx}-${ai}">✕</button>`}
               </div>
             `;
           }).join('');
           cardHtml += `
             <div class="gen-card" style="border-color:rgba(251,191,36,0.45);">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-                <span class="pill pill-amb" style="font-size:0.65rem;">${esc(m.actions.summary || 'Modifications proposées')}</span>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px; flex-wrap:wrap;">
+                <span class="pill pill-amb" style="font-size:0.65rem;">Modifications proposées</span>
                 ${m.appliedActions ? `<span class="pill pill-eme" style="font-size:0.65rem;">Appliqué ✓</span>` : ''}
               </div>
+              ${m.actions.summary ? `<div class="gen-summary">${esc(m.actions.summary)}</div>` : ''}
               ${actRows}
               ${m.appliedActions ? '' : `<button type="button" class="btn btn-xs btn-emerald" style="width:100%; margin-top:4px;" data-act-apply="${idx}">Appliquer (${m.actions.items.length}) ✓</button>`}
             </div>
           `;
         }
 
-        return `<div class="msg ${m.role==='user'?'msg-user':'msg-ai'}">${esc(m.text)}${cardHtml}</div>`;
+        const msgBody = m.role === 'user' ? esc(m.text) : fmtCoachMd(m.text);
+        return `<div class="msg ${m.role==='user'?'msg-user':'msg-ai'}">${msgBody}${cardHtml}</div>`;
       }).join('');
       list.scrollTop = list.scrollHeight;
 
