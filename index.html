@@ -822,9 +822,12 @@
 
       <div id="healthPaneGeneral">
         <div class="card">
-          <div class="card-head">
+          <div class="card-head" style="gap:6px;">
             <h2 class="card-title">Santé · 7 derniers jours</h2>
-            <button type="button" class="btn btn-xs btn-primary" id="btnAddHealthLog">+ Jour</button>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-xs btn-sky" id="btnCopyHealthPrompt">📋 Prompt</button>
+              <button type="button" class="btn btn-xs btn-primary" id="btnAddHealthLog">+ Jour</button>
+            </div>
           </div>
           <div class="gh-strip" id="healthDayStrip"></div>
           <div id="healthHeroCard"></div>
@@ -1856,7 +1859,7 @@
           }
         ],
         health: [
-          { date: '2026-12-27', sleep: 6.35, steps: 6051, water: null, rhr: 81, distanceKm: 4.11, calories: 1745, activeCalories: 290.18, avgHr: 87, readiness: 13, sleepScore: 83, hrv: 21.6, workloadRatio: 1.48, stressScore: 86, resilience: 'optimale', respRate: 16.6, skinTempDelta: -0.64, skinTempNight: 33.89, skinTempBase: 34.53, vo2Max: 43.45, note: '4,11 km · 1 745 kcal (290 actives) · FC moy 87 · Prép 13 · VFC 21,6 ms · Stress 86 (optimale) · Charge 1,48 · Resp 16,6/min · Temp -0,64 °C · VO2 Max 43,45 · Sommeil 83 (Prof 1h19, REM 1h25, Lég 3h37)' },
+          { date: '2026-12-27', sleep: 6.35, steps: 6084, water: null, rhr: 81, distanceKm: 4.13, calories: 1767, activeCalories: 290.18, avgHr: 87, readiness: 13, sleepScore: 83, hrv: 21.6, workloadRatio: 1.48, stressScore: 86, resilience: 'optimale', respRate: 16.6, skinTempDelta: -0.64, skinTempNight: 33.89, skinTempBase: 34.53, vo2Max: 43.45, floors: 29, azm: 23, azmModMin: 11, azmVigMin: 6, azmPeakMin: 0, sedentaryMin: 711, bedtime: '02:35', wakeTime: '09:02', sleepEfficiency: 98.4, sleepLatencyMin: 6, sleepDeepRemLatencyMin: 18, sleepAwakeMin: 6, sleepRestlessMin: 6, sleepInBedMin: 387, note: '4,13 km · 1 767 kcal (290 actives) · 29 étages · AZM 23 (mod 11, vig 6) · Séd. 11h51 · Coucher 02:35→09:02 (effic. 98,4%, latence 6m, éveil 6m, agité 6m) · Sommeil 83 (Prof 1h19, REM 1h25, Lég 3h37) · VFC 21,6 ms · Stress 86 (optimale) · Charge 1,48 · Resp 16,6/min · Temp -0,64 °C · VO2 Max 43,45' },
           { date: '2026-12-26', sleep: 7.80, steps: 11843, water: null, rhr: 80, distanceKm: 8.05, calories: 2878, avgHr: 100, readiness: 15, sleepScore: 85, note: '8,05 km · 2 878 kcal · FC moy 100 · Prép 15 · Sommeil 85 (Prof 1h09, REM 1h48, Lég 4h51)' },
           { date: '2026-12-25', sleep: 6.75, steps: 15461, water: null, rhr: 78, distanceKm: 10.45, calories: 2546, avgHr: 98, readiness: 14, sleepScore: 85, note: '10,45 km · 2 546 kcal · FC moy 98 · Prép 14 · Sommeil 85 (Prof 1h19, REM 1h43, Lég 3h43)' },
           { date: '2026-12-24', sleep: 9.32, steps: 8125, water: null, rhr: 77, distanceKm: 5.53, calories: 1968, avgHr: 85, readiness: 25, sleepScore: 92, note: '5,53 km · 1 968 kcal · FC moy 85 · Prép 25 · Sommeil 92 (Prof 1h32, REM 2h02, Lég 5h41)' },
@@ -1946,8 +1949,8 @@
         defaultState().health.forEach((hs) => {
           const idx = p.health.findIndex((h) => h && h.date === hs.date);
           if (idx === -1) p.health.push(hs);
-          else if ((p.health[idx].distanceKm == null && hs.distanceKm != null) || (p.health[idx].hrv == null && hs.hrv != null) || (p.health[idx].vo2Max == null && hs.vo2Max != null)) {
-            p.health[idx] = { ...hs, ...p.health[idx], sleep: p.health[idx].sleep ?? hs.sleep, steps: p.health[idx].steps ?? hs.steps, rhr: p.health[idx].rhr ?? hs.rhr, hrv: p.health[idx].hrv ?? hs.hrv, workloadRatio: p.health[idx].workloadRatio ?? hs.workloadRatio, stressScore: p.health[idx].stressScore ?? hs.stressScore, resilience: p.health[idx].resilience || hs.resilience, respRate: p.health[idx].respRate ?? hs.respRate, skinTempDelta: p.health[idx].skinTempDelta ?? hs.skinTempDelta, skinTempNight: p.health[idx].skinTempNight ?? hs.skinTempNight, skinTempBase: p.health[idx].skinTempBase ?? hs.skinTempBase, vo2Max: p.health[idx].vo2Max ?? hs.vo2Max, activeCalories: p.health[idx].activeCalories ?? hs.activeCalories, note: (p.health[idx].note && p.health[idx].note.includes('VFC')) ? p.health[idx].note : hs.note };
+          else if ((p.health[idx].distanceKm == null && hs.distanceKm != null) || (p.health[idx].hrv == null && hs.hrv != null) || (p.health[idx].vo2Max == null && hs.vo2Max != null) || (p.health[idx].azm == null && hs.azm != null)) {
+            p.health[idx] = { ...hs, ...p.health[idx], sleep: p.health[idx].sleep ?? hs.sleep, steps: hs.steps != null && p.health[idx].steps != null && hs.steps > p.health[idx].steps ? hs.steps : (p.health[idx].steps ?? hs.steps), distanceKm: hs.distanceKm != null && p.health[idx].distanceKm != null && hs.distanceKm > p.health[idx].distanceKm ? hs.distanceKm : (p.health[idx].distanceKm ?? hs.distanceKm), calories: hs.calories != null && p.health[idx].calories != null && hs.calories > p.health[idx].calories ? hs.calories : (p.health[idx].calories ?? hs.calories), rhr: p.health[idx].rhr ?? hs.rhr, hrv: p.health[idx].hrv ?? hs.hrv, workloadRatio: p.health[idx].workloadRatio ?? hs.workloadRatio, stressScore: p.health[idx].stressScore ?? hs.stressScore, resilience: p.health[idx].resilience || hs.resilience, respRate: p.health[idx].respRate ?? hs.respRate, skinTempDelta: p.health[idx].skinTempDelta ?? hs.skinTempDelta, skinTempNight: p.health[idx].skinTempNight ?? hs.skinTempNight, skinTempBase: p.health[idx].skinTempBase ?? hs.skinTempBase, vo2Max: p.health[idx].vo2Max ?? hs.vo2Max, activeCalories: p.health[idx].activeCalories ?? hs.activeCalories, floors: p.health[idx].floors ?? hs.floors, azm: p.health[idx].azm ?? hs.azm, azmModMin: p.health[idx].azmModMin ?? hs.azmModMin, azmVigMin: p.health[idx].azmVigMin ?? hs.azmVigMin, azmPeakMin: p.health[idx].azmPeakMin ?? hs.azmPeakMin, sedentaryMin: p.health[idx].sedentaryMin ?? hs.sedentaryMin, bedtime: p.health[idx].bedtime || hs.bedtime, wakeTime: p.health[idx].wakeTime || hs.wakeTime, sleepEfficiency: p.health[idx].sleepEfficiency ?? hs.sleepEfficiency, sleepLatencyMin: p.health[idx].sleepLatencyMin ?? hs.sleepLatencyMin, sleepDeepRemLatencyMin: p.health[idx].sleepDeepRemLatencyMin ?? hs.sleepDeepRemLatencyMin, sleepAwakeMin: p.health[idx].sleepAwakeMin ?? hs.sleepAwakeMin, sleepRestlessMin: p.health[idx].sleepRestlessMin ?? hs.sleepRestlessMin, sleepInBedMin: p.health[idx].sleepInBedMin ?? hs.sleepInBedMin, note: (p.health[idx].note && p.health[idx].note.includes('AZM')) ? p.health[idx].note : hs.note };
           }
         });
         p.health.sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
@@ -3772,6 +3775,13 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
                   ${sel.skinTempDelta != null ? `<span class="gh-badge" style="color:#cbd5e1;">Temp ${sel.skinTempDelta > 0 ? '+' : ''}${Number(sel.skinTempDelta).toFixed(2).replace('.', ',')} °C${sel.skinTempNight != null ? ` (${Number(sel.skinTempNight).toFixed(2).replace('.', ',')}°)` : ''}</span>` : ''}
                   ${sel.vo2Max != null ? `<span class="gh-badge" style="color:#6ee7b7;border-color:rgba(52,211,153,0.35);">VO₂ Max ${Number(sel.vo2Max).toFixed(2).replace('.', ',')}</span>` : ''}
                   ${sel.activeCalories != null ? `<span class="gh-badge" style="color:#fdba74;border-color:rgba(251,146,60,0.3);">Actives ${Math.round(sel.activeCalories)} kcal</span>` : ''}
+                  ${sel.azm != null ? `<span class="gh-badge" style="color:#a7f3d0;border-color:rgba(52,211,153,0.3);">AZM ${sel.azm}${(sel.azmModMin != null || sel.azmVigMin != null) ? ` (${sel.azmModMin || 0}m mod · ${sel.azmVigMin || 0}m vig)` : ''}</span>` : ''}
+                  ${sel.floors != null ? `<span class="gh-badge" style="color:#e2e8f0;">${sel.floors} étages</span>` : ''}
+                  ${sel.sedentaryMin != null ? `<span class="gh-badge" style="color:#94a3b8;">Séd. ${Math.floor(sel.sedentaryMin / 60)}h${String(sel.sedentaryMin % 60).padStart(2, '0')}</span>` : ''}
+                  ${sel.bedtime && sel.wakeTime ? `<span class="gh-badge" style="color:#ddd6fe;border-color:rgba(167,139,250,0.3);">🛏 ${esc(sel.bedtime)} → ${esc(sel.wakeTime)}</span>` : ''}
+                  ${sel.sleepEfficiency != null ? `<span class="gh-badge" style="color:#e0e7ff;">Effic. ${Number(sel.sleepEfficiency).toFixed(1).replace('.', ',')} %</span>` : ''}
+                  ${sel.sleepLatencyMin != null ? `<span class="gh-badge" style="color:#94a3b8;">Latence ${sel.sleepLatencyMin}m</span>` : ''}
+                  ${sel.sleepAwakeMin != null ? `<span class="gh-badge" style="color:#94a3b8;">Éveils ${sel.sleepAwakeMin}m</span>` : ''}
                 </div>
               ` : ''}
             </div>
@@ -4025,6 +4035,83 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       document.getElementById('hlDate').value = new Date().toISOString().slice(0, 10);
       document.getElementById('healthModal').classList.remove('hidden');
     }
+    const HEALTH_COPY_PROMPT = `Donne-moi mes données brutes complètes de la journée (ou des 7 derniers jours, jour par jour) en texte structuré copiable, sans commentaire ni conseil. N'inclus PAS le poids, la taille, l'âge ni l'IMC. Si une donnée est absente, écris N/A.
+
+Format attendu pour chaque jour (YYYY-MM-DD) :
+
+--- SANTÉ, RÉSILIENCE & CARDIO ---
+Date :
+FC moyenne (bpm) :
+FC au repos / RHR (bpm) :
+VFC / HRV (ms) :
+Score d'aptitude (Daily Readiness /100) :
+Ratio de charge d'entraînement (Workload Ratio) :
+Score de gestion du stress (/100) + Résilience :
+Fréquence respiratoire (brpm) :
+Température de sommeil (Variation °C, Nuit °C, Baseline °C) :
+VO2 Max (mL/kg/min) :
+
+--- ZONES DE FRÉQUENCE CARDIAQUE ---
+Légère (min) :
+Modérée / Fat Burn (min) :
+Vigoureuse / Cardio (min) :
+Peak / Maximale (min) :
+
+--- ACTIVITÉ & MOUVEMENT ---
+Pas totaux :
+Distance totale (km) :
+Équivalent étages :
+Active Zone Minutes (AZM) :
+Minutes actives (Modérée / Vigoureuse / Peak) :
+Dépense énergétique active (kcal) :
+Calories totales brûlées (kcal) :
+Temps sédentaire (h m) :
+
+--- SÉANCES D'EXERCICE LOGGÉES --- (lister chaque séance, ou "Aucune")
+Activité :
+Durée exacte (min:s) :
+Distance (km) :
+Allure moyenne (min/km) :
+Pas :
+FC moyenne / FC max (bpm) :
+Charge cardiaque (Cardio Load) :
+Minutes en zone active :
+Calories (kcal) :
+Dénivelé D+ (m) :
+Splits au km (si course) :
+
+--- SOMMEIL & ARCHITECTURE ---
+Durée totale sommeil effectif (h m / min) :
+Fenêtre en lit (h m / min) :
+Heure coucher / lever :
+Score de sommeil (/100) :
+Efficacité (%) :
+Latence d'endormissement (min) :
+Latence profond/REM (min) :
+Interruptions / Éveils (min) :
+Sommeil agité / Restless (min) :
+Léger (h m / %) :
+Profond (h m / %) :
+REM (h m / %) :`;
+
+    document.getElementById('btnCopyHealthPrompt')?.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(HEALTH_COPY_PROMPT);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = HEALTH_COPY_PROMPT;
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        toast('📋 Prompt Google Health copié !');
+      } catch (_) {
+        toast('Impossible de copier automatiquement');
+      }
+    });
+
     document.getElementById('btnAddHealthLog').addEventListener('click', openHealthModal);
     document.getElementById('btnSaveHealthLog').addEventListener('click', () => {
       const entry = {
@@ -5173,7 +5260,7 @@ Réponds UNIQUEMENT par un JSON strict :
           rhrArr.length >= 2 ? `FC repos ${rhrArr[0]}->${rhrArr[rhrArr.length - 1]} bpm (${rhrArr[rhrArr.length - 1] - rhrArr[0] >= 0 ? '+' : ''}${rhrArr[rhrArr.length - 1] - rhrArr[0]})` : (rhrArr.length ? `FC repos ${rhrArr[0]} bpm` : ''),
           rdyArr.length >= 2 ? `préparation ${rdyArr[0]}->${rdyArr[rdyArr.length - 1]} pts` : (rdyArr.length ? `préparation ${rdyArr[0]} pts` : '')
         ].filter(Boolean).join(', ');
-        const rows = hSorted.map((x) => `${x.date}: ${[x.sleep != null ? `${Number(x.sleep).toFixed(2)}h som` : 'som n/a', x.sleepScore != null ? `score ${x.sleepScore}` : '', x.steps != null ? `${x.steps} pas` : '', x.rhr != null ? `FCr ${x.rhr}` : '', x.readiness != null ? `prép ${x.readiness}` : '', x.hrv != null ? `VFC ${x.hrv}ms` : '', x.workloadRatio != null ? `ratioCharge ${x.workloadRatio}` : '', x.stressScore != null ? `stress ${x.stressScore}${x.resilience ? '(' + x.resilience + ')' : ''}` : '', x.respRate != null ? `resp ${x.respRate}/min` : '', x.skinTempDelta != null ? `tempDelta ${x.skinTempDelta > 0 ? '+' : ''}${x.skinTempDelta}C` : '', x.vo2Max != null ? `VO2Max ${x.vo2Max}` : '', x.distanceKm != null ? `${x.distanceKm}km` : '', x.calories != null ? `${x.calories}kcal` : '', x.activeCalories != null ? `kcalActives ${x.activeCalories}` : '', x.avgHr != null ? `FCm ${x.avgHr}` : '', x.water != null ? `eau ${x.water}L` : ''].filter(Boolean).join(' ')}`).join(' | ');
+        const rows = hSorted.map((x) => `${x.date}: ${[x.sleep != null ? `${Number(x.sleep).toFixed(2)}h som` : 'som n/a', x.sleepScore != null ? `score ${x.sleepScore}` : '', x.bedtime && x.wakeTime ? `nuit ${x.bedtime}->${x.wakeTime}` : '', x.sleepEfficiency != null ? `effic ${x.sleepEfficiency}%` : '', x.sleepLatencyMin != null ? `lat ${x.sleepLatencyMin}m` : '', x.sleepAwakeMin != null ? `éveils ${x.sleepAwakeMin}m` : '', x.steps != null ? `${x.steps} pas` : '', x.floors != null ? `${x.floors} étages` : '', x.azm != null ? `AZM ${x.azm}(mod:${x.azmModMin||0},vig:${x.azmVigMin||0})` : '', x.sedentaryMin != null ? `séd ${Math.floor(x.sedentaryMin/60)}h${String(x.sedentaryMin%60).padStart(2,'0')}` : '', x.rhr != null ? `FCr ${x.rhr}` : '', x.readiness != null ? `prép ${x.readiness}` : '', x.hrv != null ? `VFC ${x.hrv}ms` : '', x.workloadRatio != null ? `ratioCharge ${x.workloadRatio}` : '', x.stressScore != null ? `stress ${x.stressScore}${x.resilience ? '(' + x.resilience + ')' : ''}` : '', x.respRate != null ? `resp ${x.respRate}/min` : '', x.skinTempDelta != null ? `tempDelta ${x.skinTempDelta > 0 ? '+' : ''}${x.skinTempDelta}C` : '', x.vo2Max != null ? `VO2Max ${x.vo2Max}` : '', x.distanceKm != null ? `${x.distanceKm}km` : '', x.calories != null ? `${x.calories}kcal` : '', x.activeCalories != null ? `kcalActives ${x.activeCalories}` : '', x.avgHr != null ? `FCm ${x.avgHr}` : '', x.water != null ? `eau ${x.water}L` : ''].filter(Boolean).join(' ')}`).join(' | ');
         healthTxt = `Synthèse 7j: ${trends}. Détail par jour: ${rows}`;
       }
       const agendaTxt = (typeof omniAgenda !== 'undefined' && omniAgenda.length)
@@ -6124,8 +6211,8 @@ ${transcript}`;
               defaultState().health.forEach((hs) => {
                 const idx = remote.health.findIndex((h) => h && h.date === hs.date);
                 if (idx === -1) { remote.health.push(hs); seededHealthAdded = true; }
-                else if ((remote.health[idx].distanceKm == null && hs.distanceKm != null) || (remote.health[idx].hrv == null && hs.hrv != null) || (remote.health[idx].vo2Max == null && hs.vo2Max != null)) {
-                  remote.health[idx] = { ...hs, ...remote.health[idx], sleep: remote.health[idx].sleep ?? hs.sleep, steps: remote.health[idx].steps ?? hs.steps, rhr: remote.health[idx].rhr ?? hs.rhr, hrv: remote.health[idx].hrv ?? hs.hrv, workloadRatio: remote.health[idx].workloadRatio ?? hs.workloadRatio, stressScore: remote.health[idx].stressScore ?? hs.stressScore, resilience: remote.health[idx].resilience || hs.resilience, respRate: remote.health[idx].respRate ?? hs.respRate, skinTempDelta: remote.health[idx].skinTempDelta ?? hs.skinTempDelta, skinTempNight: remote.health[idx].skinTempNight ?? hs.skinTempNight, skinTempBase: remote.health[idx].skinTempBase ?? hs.skinTempBase, vo2Max: remote.health[idx].vo2Max ?? hs.vo2Max, activeCalories: remote.health[idx].activeCalories ?? hs.activeCalories, note: (remote.health[idx].note && remote.health[idx].note.includes('VFC')) ? remote.health[idx].note : hs.note };
+                else if ((remote.health[idx].distanceKm == null && hs.distanceKm != null) || (remote.health[idx].hrv == null && hs.hrv != null) || (remote.health[idx].vo2Max == null && hs.vo2Max != null) || (remote.health[idx].azm == null && hs.azm != null)) {
+                  remote.health[idx] = { ...hs, ...remote.health[idx], sleep: remote.health[idx].sleep ?? hs.sleep, steps: hs.steps != null && remote.health[idx].steps != null && hs.steps > remote.health[idx].steps ? hs.steps : (remote.health[idx].steps ?? hs.steps), distanceKm: hs.distanceKm != null && remote.health[idx].distanceKm != null && hs.distanceKm > remote.health[idx].distanceKm ? hs.distanceKm : (remote.health[idx].distanceKm ?? hs.distanceKm), calories: hs.calories != null && remote.health[idx].calories != null && hs.calories > remote.health[idx].calories ? hs.calories : (remote.health[idx].calories ?? hs.calories), rhr: remote.health[idx].rhr ?? hs.rhr, hrv: remote.health[idx].hrv ?? hs.hrv, workloadRatio: remote.health[idx].workloadRatio ?? hs.workloadRatio, stressScore: remote.health[idx].stressScore ?? hs.stressScore, resilience: remote.health[idx].resilience || hs.resilience, respRate: remote.health[idx].respRate ?? hs.respRate, skinTempDelta: remote.health[idx].skinTempDelta ?? hs.skinTempDelta, skinTempNight: remote.health[idx].skinTempNight ?? hs.skinTempNight, skinTempBase: remote.health[idx].skinTempBase ?? hs.skinTempBase, vo2Max: remote.health[idx].vo2Max ?? hs.vo2Max, activeCalories: remote.health[idx].activeCalories ?? hs.activeCalories, floors: remote.health[idx].floors ?? hs.floors, azm: remote.health[idx].azm ?? hs.azm, azmModMin: remote.health[idx].azmModMin ?? hs.azmModMin, azmVigMin: remote.health[idx].azmVigMin ?? hs.azmVigMin, azmPeakMin: remote.health[idx].azmPeakMin ?? hs.azmPeakMin, sedentaryMin: remote.health[idx].sedentaryMin ?? hs.sedentaryMin, bedtime: remote.health[idx].bedtime || hs.bedtime, wakeTime: remote.health[idx].wakeTime || hs.wakeTime, sleepEfficiency: remote.health[idx].sleepEfficiency ?? hs.sleepEfficiency, sleepLatencyMin: remote.health[idx].sleepLatencyMin ?? hs.sleepLatencyMin, sleepDeepRemLatencyMin: remote.health[idx].sleepDeepRemLatencyMin ?? hs.sleepDeepRemLatencyMin, sleepAwakeMin: remote.health[idx].sleepAwakeMin ?? hs.sleepAwakeMin, sleepRestlessMin: remote.health[idx].sleepRestlessMin ?? hs.sleepRestlessMin, sleepInBedMin: remote.health[idx].sleepInBedMin ?? hs.sleepInBedMin, note: (remote.health[idx].note && remote.health[idx].note.includes('AZM')) ? remote.health[idx].note : hs.note };
                   seededHealthAdded = true;
                 }
               });
