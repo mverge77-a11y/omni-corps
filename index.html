@@ -960,10 +960,21 @@
           </div>
         </div>
 
-        <div class="btn-row" style="margin-bottom:10px; flex-shrink:0;">
-          <button type="button" class="btn btn-xs btn-emerald" id="btnCoachAnalyze">Analyser</button>
-          <button type="button" class="btn btn-xs btn-primary" id="btnCoachGenerate">Séance</button>
-          <button type="button" class="btn btn-xs btn-sky" id="btnCoachPlan">Planning</button>
+        <div class="btn-row" style="margin-bottom:8px; flex-shrink:0; justify-content:space-between;">
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-xs btn-emerald" id="btnCoachAnalyze">Analyser</button>
+            <button type="button" class="btn btn-xs btn-primary" id="btnCoachGenerate">Séance</button>
+            <button type="button" class="btn btn-xs btn-sky" id="btnCoachPlan">Planning</button>
+          </div>
+          <button type="button" class="btn btn-xs btn-ghost" id="btnToggleCoachMemory">📦 Mémoire</button>
+        </div>
+
+        <div id="coachMemoryPanel" class="hidden" style="flex-shrink:0; background:#090c12; border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px; max-height:42vh; overflow-y:auto;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <span id="coachMemoryMeta" class="muted" style="font-size:0.72rem; font-weight:600;"></span>
+            <button type="button" class="btn btn-xs btn-sky" id="btnCompactCoachChat">Compacter</button>
+          </div>
+          <div id="coachMemoryBody" style="font-size:0.78rem; color:#cbd5e1; line-height:1.45;"></div>
         </div>
 
         <div class="chat-list" id="coachChatList"></div>
@@ -1852,6 +1863,8 @@
           { date: '2026-12-17', sleep: 7.5, steps: 8200, water: 1.8, rhr: 60, note: 'Bonne énergie' }
         ],
         coachMemory: [],
+        coachArchiveSummary: '',
+        coachArchivedCount: 0,
         chat: [
           {
             role: 'ai',
@@ -1936,6 +1949,8 @@
         });
         p.health.sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
         if (!Array.isArray(p.coachMemory)) p.coachMemory = [];
+        if (typeof p.coachArchiveSummary !== 'string') p.coachArchiveSummary = '';
+        p.coachArchivedCount = Number(p.coachArchivedCount || 0);
         if (!Array.isArray(p.chat)) p.chat = defaultState().chat;
         return p;
       } catch (e) { return defaultState(); }
@@ -5160,9 +5175,13 @@ Réponds UNIQUEMENT par un JSON strict :
       const mandalTxt = (typeof omniMandalart !== 'undefined' && omniMandalart.length)
         ? ' Mandal-Art OMNI (actions actives): ' + omniMandalart.filter((p) => p.todo.length).slice(0, 6).map((p) => `${p.pillar} [${p.done}/${p.total}]: ${p.todo.slice(0, 2).join(', ')}`).join(' | ') + '.'
         : '';
-      const memTxt = (Array.isArray(state.coachMemory) && state.coachMemory.length)
+      const memFactsTxt = (Array.isArray(state.coachMemory) && state.coachMemory.length)
         ? ' MÉMOIRE DURABLE (faits/contraintes retenus des échanges précédents): ' + state.coachMemory.slice(-25).map((f) => typeof f === 'string' ? f : f.text).filter(Boolean).join(' ; ') + '.'
         : '';
+      const archTxt = (state.coachArchiveSummary || '').trim()
+        ? ' RÉSUMÉ DES CONVERSATIONS ARCHIVÉES: ' + state.coachArchiveSummary.trim().replace(/\s+/g, ' ').slice(0, 1400) + '.'
+        : '';
+      const memTxt = memFactsTxt + archTxt;
       return `Séances enregistrées: ${state.logs.length}. 8 dernières séances: ${logsTxt}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé Google Health (7j): ${healthTxt}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours. Exercices appréciés / inspirés à utiliser quand pertinent: Fente isométrique sur la pointe de pied (quads, fessiers, mollets, proprioception cheville/genou, tendons sans impact, PDC, maison ou salle) ; Planche Copenhague (adducteurs, obliques/gainage profond, stabilité bassin/genou, isométrie sans impact, banc ou chaise, maison ou salle) ; Planche inversée + levée de jambe (chaîne postérieure, fessiers, ischios, épaules, 5/côté, maison) ; V-sit + levée de jambe alternée (abdos profonds, psoas, contrôle postural, 10/côté, maison) ; Dead bug alterné bras/jambe (gainage anti-extension, coordination, protection lombaire, 10/côté, maison) ; Nordic Curl (ischios en excentrique, prévention blessure, chevilles bloquées, progression douce) ; Reverse Nordic Curl (quadriceps & droit fémoral en excentrique/étirement actif, contrôle genou sans cambrure lombaire, option lestée KB) ; RDL unipodal isométrique (ischios, fessiers, équilibre anti-rotation du bassin, KB/haltère) ; Psoas / Hip Flexor Hold debout (fléchisseur de hanche, équilibre unipodal, KB au pied ou PDC) ; Kneeling Box Hover Hold (isométrie quads, gainage & stabilité épaules, genoux à 2 cm du sol) ; Sissy Squat assisté (quadriceps en flexion profonde, étirement actif) ; Squat genoux en avant / ATG Split Squat (mobilité cheville + force genou en flexion profonde) ; Jump Squat (explosivité danse/course, atterrissage souple) ; Isolations danse & transferts de poids (contrôle, arrêts nets, dynamique sharp/soft). Principe progression: adapter plutôt qu’arrêter (réduire amplitude, ralentir tempo ou passer en isométrie si gêne), gagner de l’amplitude avant d’ajouter de la charge.${agendaTxt}${routTxt}${nutriTxt}${mandalTxt}${memTxt}`;
     }
 
@@ -5523,7 +5542,10 @@ N'en mets PAS pour des banalités.`;
             planning: parsed.planning,
             actions: parsed.actions
           };
-          saveState(); renderCoach(); return;
+          applyCoachAutoCompaction();
+          saveState(); renderCoach();
+          if (typeof renderCoachMemoryPanel === 'function' && !document.getElementById('coachMemoryPanel')?.classList.contains('hidden')) renderCoachMemoryPanel();
+          return;
         } catch (err) {
           state.chat[pendingIdx] = { role: 'ai', text: `⚠️ Erreur réseau Gemini : ${err?.message || 'inconnue'}` };
           saveState(); renderCoach(); return;
@@ -5554,6 +5576,113 @@ N'en mets PAS pour des banalités.`;
       }
       saveState(); renderCoach();
     }
+
+    function applyCoachAutoCompaction() {
+      state.chat = Array.isArray(state.chat) ? state.chat : [];
+      if (state.chat.length <= 36) return;
+      const toArchive = state.chat.splice(0, 12);
+      const lines = toArchive
+        .filter((m) => m && m.role === 'user' && (m.text || '').trim())
+        .map((m) => `• ${String(m.text).trim().slice(0, 120)}`)
+        .join('\n');
+      if (lines) {
+        state.coachArchiveSummary = [state.coachArchiveSummary, lines].filter(Boolean).join('\n').slice(-1800);
+      }
+      state.coachArchivedCount = Number(state.coachArchivedCount || 0) + toArchive.length;
+    }
+
+    function renderCoachMemoryPanel() {
+      const metaEl = document.getElementById('coachMemoryMeta');
+      const bodyEl = document.getElementById('coachMemoryBody');
+      if (!metaEl || !bodyEl) return;
+      const nChat = (state.chat || []).length;
+      const nArch = Number(state.coachArchivedCount || 0);
+      const facts = Array.isArray(state.coachMemory) ? state.coachMemory : [];
+      metaEl.textContent = `${nChat} msgs en cours · ${nArch} archivés · ${facts.length} faits`;
+      const parts = [];
+      if ((state.coachArchiveSummary || '').trim()) {
+        parts.push(`<div class="md-head" style="margin-top:0;">📦 Résumé archivé</div><div>${fmtCoachMd(state.coachArchiveSummary)}</div>`);
+      }
+      if (facts.length) {
+        const items = facts.map((f, i) => {
+          const txt = typeof f === 'string' ? f : f.text;
+          const dt = typeof f === 'object' && f.date ? `<span class="muted" style="font-size:0.65rem;">${esc(f.date)}</span> ` : '';
+          return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><span>• ${dt}${esc(txt)}</span><button type="button" class="btn btn-xs btn-danger" style="padding:0 5px;min-height:20px;font-size:0.64rem;" data-del-mem="${i}">✕</button></div>`;
+        }).join('');
+        parts.push(`<div class="md-head">🧠 Faits mémorisés</div>${items}`);
+      }
+      bodyEl.innerHTML = parts.length ? parts.join('') : `<div class="muted">Aucune archive ni fait enregistré pour l’instant. Les conversations de plus de 36 messages s’archivent automatiquement.</div>`;
+      bodyEl.querySelectorAll('[data-del-mem]').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.coachMemory.splice(Number(b.dataset.delMem), 1);
+          saveState();
+          renderCoachMemoryPanel();
+        });
+      });
+    }
+
+    async function compactCoachHistory(manual = false) {
+      state.chat = Array.isArray(state.chat) ? state.chat : [];
+      if (state.chat.length < 6 && !(state.coachArchiveSummary || '').trim()) {
+        if (manual) toast('Conversation encore courte');
+        return;
+      }
+      const btn = document.getElementById('btnCompactCoachChat');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳…'; }
+      const cutCount = state.chat.length >= 10 ? Math.max(4, state.chat.length - 8) : Math.max(0, state.chat.length - 4);
+      const older = state.chat.slice(0, cutCount);
+      let summaryText = '';
+      if (hasValidKey() && older.length) {
+        try {
+          const transcript = older.map((m) => `${m.role === 'user' ? 'Marine' : 'Coach'}: ${m.text || ''}`).join('\n');
+          const prompt = `Mets à jour la « Mémoire du Coach Sport & Santé » de Marine en FUSIONNANT l'ancienne mémoire et les nouveaux échanges.
+Règles strictes : ultra-concis (1000 caractères max), 3 rubriques en puces :
+- **Préférences & contraintes** : ...
+- **Décisions & en cours** : ...
+- **Contexte utile** : ...
+Ne recopie aucun dialogue brut, supprime les infos périmées ou banales. Réponds UNIQUEMENT en JSON : {"memory":"..."}
+
+Ancienne mémoire :
+${state.coachArchiveSummary || '(vide)'}
+
+Échanges à intégrer :
+${transcript}`;
+          const res = await callGeminiWithFallback({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' }
+          }, getSavedApiKey(), { fastFirst: true, timeoutMs: 14000, json: true });
+          if (res.ok && res.text) {
+            const m = res.text.replace(/```json|```/g, '').trim().match(/\{[\s\S]*\}/);
+            if (m) {
+              const obj = JSON.parse(m[0]);
+              if (obj?.memory) summaryText = String(obj.memory).trim().slice(0, 1400);
+            }
+          }
+        } catch (_) {}
+      }
+      if (!summaryText && older.length) {
+        const lines = older.filter((m) => m.role === 'user' && (m.text || '').trim()).map((m) => `• ${String(m.text).trim().slice(0, 110)}`).join('\n');
+        summaryText = [state.coachArchiveSummary, lines].filter(Boolean).join('\n').slice(-1400);
+      }
+      if (cutCount > 0) {
+        state.chat = state.chat.slice(cutCount);
+        state.coachArchivedCount = Number(state.coachArchivedCount || 0) + older.length;
+      }
+      if (summaryText) state.coachArchiveSummary = summaryText;
+      saveState();
+      renderCoach();
+      renderCoachMemoryPanel();
+      if (btn) { btn.disabled = false; btn.textContent = 'Compacter'; }
+      toast(`📦 ${older.length} messages archivés en mémoire`);
+    }
+
+    document.getElementById('btnToggleCoachMemory')?.addEventListener('click', () => {
+      const p = document.getElementById('coachMemoryPanel');
+      if (!p) return;
+      p.classList.toggle('hidden');
+      if (!p.classList.contains('hidden')) renderCoachMemoryPanel();
+    });
+    document.getElementById('btnCompactCoachChat')?.addEventListener('click', () => compactCoachHistory(true));
 
     document.getElementById('btnToggleApiConfig').addEventListener('click', () => {
       document.getElementById('apiConfigPanel').classList.toggle('hidden');
@@ -5851,6 +5980,8 @@ N'en mets PAS pour des banalités.`;
               });
               remote.health.sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
               if (!Array.isArray(remote.coachMemory)) remote.coachMemory = [];
+              if (typeof remote.coachArchiveSummary !== 'string') remote.coachArchiveSummary = '';
+              remote.coachArchivedCount = Number(remote.coachArchivedCount || 0);
               if (!Array.isArray(remote.chat)) remote.chat = defaultState().chat;
               state.apiKey = localKey;
               _origSaveState();
