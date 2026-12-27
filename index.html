@@ -543,8 +543,8 @@
     <main id="view-sessions" class="view hidden">
       <div class="card" style="padding:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; border-color:rgba(167,139,250,0.3); background:linear-gradient(135deg, rgba(167,139,250,0.12), rgba(52,211,153,0.06));">
         <div>
-          <div style="font-size:0.88rem; font-weight:700;">Propositions de planning</div>
-          <div class="muted" style="font-size:0.73rem;">Avant / pendant / après tes pauses &amp; qualités oubliées</div>
+          <div style="font-size:0.88rem; font-weight:700;">Mon planning prévu</div>
+          <div class="muted" style="font-size:0.73rem;">Séances planifiées avec le Coach IA &amp; tes pauses</div>
         </div>
         <button type="button" class="btn btn-xs btn-primary" id="btnOpenPlanning">Ouvrir ›</button>
       </div>
@@ -1191,7 +1191,7 @@
     <div class="fullpage-head">
       <button type="button" class="btn btn-xs btn-ghost" data-close="planningOverlay">← Retour</button>
       <div style="min-width:0; flex:1; text-align:center;">
-        <h3 class="card-title">Propositions de planning</h3>
+        <h3 class="card-title">Mon planning prévu</h3>
         <div class="muted" id="planningSub" style="font-size:0.7rem;">Adapté à tes pauses &amp; ta récup</div>
       </div>
       <button type="button" class="btn btn-xs btn-ghost" id="btnPlanVacQuick">+ Pause</button>
@@ -2644,59 +2644,19 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
                 </div>
               </div>
             `;
-          }).join('') : `<div class="muted" style="font-size:0.78rem;">Appuie sur « + Planifier » ci-dessous pour ajouter une séance à ton planning.</div>`}
+          }).join('') : `<div class="muted" style="font-size:0.78rem;">Aucune séance prévue pour l’instant. Demande au Coach IA de te planifier ta semaine !</div>`}
         </div>
       `;
 
-      const phasesHtml = phases.map((ph, pIdx) => `
-        <div class="detail-section">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px;">
-            <div class="detail-sec-title" style="margin:0;">${esc(ph.title)}</div>
-            <span class="pill ${ph.badgeCls}" style="font-size:0.65rem;">${esc(ph.badge)}</span>
-          </div>
-          <div class="muted" style="font-size:0.75rem; margin-bottom:8px;">${esc(ph.desc)}</div>
-          ${ph.slots.map((sl, sIdx) => {
-            const cat = CATEGORIES[sl.cat] || { label: sl.cat, color: '#a78bfa' };
-            return `
-              <div class="item-row" style="margin-bottom:6px; background:#090c12;">
-                <div class="item-main">
-                  <div class="item-title" style="display:flex; align-items:center; gap:7px;">
-                    <span style="width:8px; height:8px; border-radius:50%; background:${cat.color};"></span>
-                    ${esc(sl.label)}
-                  </div>
-                  <div class="item-meta">${formatFrShort(sl.date)} · ${esc(sl.note)}</div>
-                </div>
-                <div class="btn-row" style="gap:4px;">
-                  ${sl.tplId ? `<button type="button" class="btn btn-xs btn-primary" data-plan-launch="${esc(sl.tplId)}">Lancer</button>` : ''}
-                  <button type="button" class="btn btn-xs btn-ghost" data-plan-add="${pIdx}-${sIdx}">+ Planifier</button>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `).join('');
-
       document.getElementById('planningBody').innerHTML = `
         ${savedHtml}
-        ${phasesHtml}
-        <button type="button" class="btn btn-emerald" id="btnPlanAskCoach" style="width:100%;">Ajuster ce planning avec le Coach IA ✨</button>
+        <button type="button" class="btn btn-emerald" id="btnPlanAskCoach" style="width:100%;">Planifier / ajuster avec le Coach IA ✨</button>
       `;
 
       const body = document.getElementById('planningBody');
       body.querySelectorAll('[data-plan-launch]').forEach((b) => b.addEventListener('click', () => {
         document.getElementById('planningOverlay').classList.add('hidden');
         startLive(b.getAttribute('data-plan-launch'));
-      }));
-      body.querySelectorAll('[data-plan-add]').forEach((b) => b.addEventListener('click', () => {
-        const [pi, si] = b.getAttribute('data-plan-add').split('-').map(Number);
-        const sl = phases[pi]?.slots[si];
-        if (!sl) return;
-        if (!Array.isArray(state.plannedSlots)) state.plannedSlots = [];
-        const added = addUniquePlannedSlot({ id: 'ps_' + Date.now() + '_' + si, label: sl.label, cat: sl.cat, date: sl.date, tplId: sl.tplId, note: sl.note || '', exercises: cloneExercisesForSlot(sl.tplId, sl.cat), miniChat: [], done: false });
-        if (!added) { toast('Déjà présent dans ton planning !'); return; }
-        saveState();
-        renderPlanning();
-        toast('Ajouté à ton planning !');
       }));
       body.querySelectorAll('[data-open-planned]').forEach((row) => row.addEventListener('click', (e) => {
         if (e.target.closest('button')) return;
