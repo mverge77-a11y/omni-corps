@@ -454,6 +454,68 @@
     }
     .recipe-card.ai-draft { border-style: dashed; border-color: rgba(167,139,250,0.45); }
     .recipe-tags { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+    .hl-range-row { display:flex; gap:6px; align-items:center; }
+    .hl-range-btn {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hl-range-btn.active {
+      background: rgba(56,189,248,0.16);
+      border-color: rgba(56,189,248,0.5);
+      color: #e0f2fe;
+    }
+    .hl-main-chart {
+      background: #090c12;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 10px 6px;
+      margin-top: 8px;
+    }
+    .hl-main-head {
+      display:flex;
+      justify-content:space-between;
+      align-items:baseline;
+      gap:8px;
+      margin-bottom:4px;
+      flex-wrap:wrap;
+    }
+    .hl-main-title { font-size:0.86rem; font-weight:700; color:#f1f5f9; }
+    .hl-main-stats { font-size:0.72rem; color:var(--muted); display:flex; gap:8px; flex-wrap:wrap; }
+    .hl-mini-grid {
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap:8px;
+      margin-top:10px;
+    }
+    .hl-mini-card {
+      background: #090c12;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px 6px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .hl-mini-card:hover { background: #0d121b; }
+    .hl-mini-card.active {
+      border-color: var(--accent-c, #38bdf8);
+      background: rgba(255,255,255,0.03);
+    }
+    .hl-mini-top {
+      display:flex;
+      justify-content:space-between;
+      align-items:baseline;
+      gap:4px;
+    }
+    .hl-mini-lbl { font-size:0.7rem; color:var(--muted); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .hl-mini-val { font-size:0.84rem; font-weight:700; color:#f8fafc; white-space:nowrap; }
+    .hl-mini-sub { font-size:0.65rem; color:var(--muted); margin-top:1px; }
   </style>
   <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -631,6 +693,19 @@
           </div>
           <div class="grid-3" id="healthKpis"></div>
           <div id="healthHistoryList" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card" id="healthChartsCard">
+          <div class="card-head">
+            <h2 class="card-title">Évolution</h2>
+            <div class="hl-range-row" id="healthRangeBtns">
+              <button type="button" class="hl-range-btn active" data-hl-range="7">7j</button>
+              <button type="button" class="hl-range-btn" data-hl-range="14">14j</button>
+              <button type="button" class="hl-range-btn" data-hl-range="30">30j</button>
+            </div>
+          </div>
+          <div class="hl-main-chart" id="healthMainChart"></div>
+          <div class="hl-mini-grid" id="healthMiniGrid"></div>
         </div>
 
         <div class="card">
@@ -3441,8 +3516,188 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
           </div>
         </div>
       `).join('') || `<div class="muted">Aucune entrée santé.</div>`;
+      if (typeof renderHealthCharts === 'function') renderHealthCharts(h);
       if (typeof renderNutrition === 'function') renderNutrition();
     }
+
+    let healthChartRange = 7;
+    let healthActiveMetric = 'sleep';
+
+    const fmtHm = (hVal) => {
+      const totalMin = Math.round(Number(hVal) * 60);
+      const hh = Math.floor(totalMin / 60);
+      const mm = totalMin % 60;
+      return `${hh}h${String(mm).padStart(2, '0')}`;
+    };
+
+    const HEALTH_METRICS = [
+      { key: 'sleep', label: 'Sommeil', color: '#a78bfa', kind: 'line', ref: 7, refLabel: '7h OMS', fmt: (v) => fmtHm(v), fmtShort: (v) => `${Number(v).toFixed(1)}h` },
+      { key: 'steps', label: 'Pas', color: '#38bdf8', kind: 'bar', ref: 8000, refLabel: '8k', fmt: (v) => Math.round(v).toLocaleString('fr-FR'), fmtShort: (v) => `${(v / 1000).toFixed(1)}k` },
+      { key: 'rhr', label: 'FC repos', color: '#fb7185', kind: 'line', fmt: (v) => `${Math.round(v)} bpm`, fmtShort: (v) => `${Math.round(v)}` },
+      { key: 'readiness', label: 'Préparation', color: '#fbbf24', kind: 'line', fmt: (v) => `${Math.round(v)} pts`, fmtShort: (v) => `${Math.round(v)}` },
+      { key: 'distanceKm', label: 'Distance', color: '#34d399', kind: 'bar', fmt: (v) => `${Number(v).toFixed(1)} km`, fmtShort: (v) => `${Number(v).toFixed(1)}` },
+      { key: 'calories', label: 'Calories', color: '#fb923c', kind: 'bar', fmt: (v) => `${Math.round(v).toLocaleString('fr-FR')} kcal`, fmtShort: (v) => `${(v / 1000).toFixed(1)}k` },
+      { key: 'avgHr', label: 'FC moy.', color: '#f472b6', kind: 'line', fmt: (v) => `${Math.round(v)} bpm`, fmtShort: (v) => `${Math.round(v)}` },
+      { key: 'sleepScore', label: 'Score sommeil', color: '#818cf8', kind: 'line', ref: 80, refLabel: '80', fmt: (v) => `${Math.round(v)}/100`, fmtShort: (v) => `${Math.round(v)}` }
+    ];
+
+    function buildHealthSeries(allDesc, rangeDays) {
+      if (!allDesc.length) return [];
+      const newest = allDesc[0].date;
+      const maxTs = new Date(newest + (String(newest).length === 10 ? 'T12:00:00' : '')).getTime();
+      const minTs = maxTs - (rangeDays - 1) * 86400000;
+      return [...allDesc]
+        .filter((x) => {
+          const t = new Date(x.date + (String(x.date).length === 10 ? 'T12:00:00' : '')).getTime();
+          return !Number.isNaN(t) && t >= minTs && t <= maxTs + 1000;
+        })
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    }
+
+    function renderMiniSparkSvg(series, m) {
+      const vals = series.map((d) => (d[m.key] != null && d[m.key] !== '' ? Number(d[m.key]) : null));
+      const valid = vals.filter((v) => v != null && Number.isFinite(v));
+      if (!valid.length) return `<svg viewBox="0 0 120 30" width="100%" height="30"></svg>`;
+      const W = 120, H = 30, px = 4, py = 4;
+      let minV = Math.min(...valid);
+      let maxV = Math.max(...valid);
+      if (m.kind === 'bar') minV = 0;
+      if (maxV === minV) { maxV += 1; minV = Math.max(0, minV - 1); }
+      const stepX = series.length > 1 ? (W - px * 2) / (series.length - 1) : 0;
+      const yOf = (v) => H - py - ((v - minV) / (maxV - minV)) * (H - py * 2);
+
+      if (m.kind === 'bar') {
+        const bw = Math.max(4, Math.min(14, ((W - px * 2) / Math.max(1, series.length)) * 0.65));
+        const bars = vals.map((v, i) => {
+          if (v == null) return '';
+          const cx = series.length > 1 ? px + i * stepX : W / 2;
+          const y = yOf(v);
+          return `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, H - py - y).toFixed(1)}" rx="2" fill="${m.color}" fill-opacity="0.75"/>`;
+        }).join('');
+        return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="30">${bars}</svg>`;
+      }
+      const pts = vals.map((v, i) => v == null ? null : [series.length > 1 ? px + i * stepX : W / 2, yOf(v)]);
+      const solidPts = pts.filter(Boolean);
+      const poly = solidPts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+      const dots = solidPts.map((p) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2" fill="${m.color}"/>`).join('');
+      return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="30"><polyline fill="none" stroke="${m.color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/>${dots}</svg>`;
+    }
+
+    function renderHealthCharts(allDesc) {
+      const mainEl = document.getElementById('healthMainChart');
+      const gridEl = document.getElementById('healthMiniGrid');
+      if (!mainEl || !gridEl) return;
+      const list = Array.isArray(allDesc) ? allDesc : [...(state.health || [])].sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
+      const series = buildHealthSeries(list, healthChartRange);
+      if (!series.length) {
+        mainEl.innerHTML = `<div class="muted" style="padding:12px 0;text-align:center;">Aucune donnée santé sur cette période.</div>`;
+        gridEl.innerHTML = '';
+        return;
+      }
+      const m = HEALTH_METRICS.find((x) => x.key === healthActiveMetric) || HEALTH_METRICS[0];
+      const vals = series.map((d) => (d[m.key] != null && d[m.key] !== '' ? Number(d[m.key]) : null));
+      const valid = vals.filter((v) => v != null && Number.isFinite(v));
+      const avg = valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
+      const minRaw = valid.length ? Math.min(...valid) : null;
+      const maxRaw = valid.length ? Math.max(...valid) : null;
+      const delta = valid.length >= 2 ? valid[valid.length - 1] - valid[0] : null;
+      const deltaTxt = delta == null ? '' : (Math.abs(delta) < 0.05 ? '→ stable' : `${delta > 0 ? '↗ +' : '↘ '}${m.fmtShort(delta)}`);
+
+      const W = 320, H = 152, pl = 14, pr = 14, pt = 22, pb = 26;
+      const plotW = W - pl - pr, plotH = H - pt - pb;
+      let yMin = valid.length ? Math.min(...valid) : 0;
+      let yMax = valid.length ? Math.max(...valid) : 10;
+      if (m.kind === 'bar') yMin = 0;
+      if (m.ref != null) { yMin = Math.min(yMin, m.ref); yMax = Math.max(yMax, m.ref); }
+      const pad = (yMax - yMin) * 0.16 || 1;
+      if (m.kind !== 'bar') yMin = Math.max(0, yMin - pad);
+      yMax = yMax + pad;
+      const yOf = (v) => pt + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+      const xOf = (i) => series.length > 1 ? pl + (i * plotW) / (series.length - 1) : W / 2;
+
+      const refLine = m.ref != null ? `
+        <line x1="${pl}" y1="${yOf(m.ref).toFixed(1)}" x2="${W - pr}" y2="${yOf(m.ref).toFixed(1)}" stroke="rgba(255,255,255,0.22)" stroke-dasharray="3 3" stroke-width="1"/>
+        <text x="${W - pr}" y="${(yOf(m.ref) - 3).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="8.5">${esc(m.refLabel)}</text>
+      ` : '';
+
+      let geom = '';
+      if (m.kind === 'bar') {
+        const bw = Math.max(8, Math.min(26, (plotW / Math.max(1, series.length)) * 0.56));
+        geom = vals.map((v, i) => {
+          if (v == null) return '';
+          const cx = xOf(i), y = yOf(v), bh = Math.max(2, pt + plotH - y);
+          const lbl = series.length <= 10 ? `<text x="${cx.toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="8.5" font-weight="600">${esc(m.fmtShort(v))}</text>` : '';
+          return `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${m.color}" fill-opacity="0.78"/>${lbl}`;
+        }).join('');
+      } else {
+        const pts = vals.map((v, i) => v == null ? null : { x: xOf(i), y: yOf(v), v });
+        const solid = pts.filter(Boolean);
+        const linePts = solid.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        const areaPts = solid.length >= 2 ? `${solid[0].x.toFixed(1)},${(pt + plotH).toFixed(1)} ${linePts} ${solid[solid.length - 1].x.toFixed(1)},${(pt + plotH).toFixed(1)}` : '';
+        const area = areaPts ? `<polygon points="${areaPts}" fill="${m.color}" fill-opacity="0.14"/>` : '';
+        const line = solid.length >= 2 ? `<polyline fill="none" stroke="${m.color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${linePts}"/>` : '';
+        const dots = solid.map((p) => `
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="#090c12" stroke="${m.color}" stroke-width="2"/>
+          ${series.length <= 10 ? `<text x="${p.x.toFixed(1)}" y="${(p.y - 7).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="8.5" font-weight="600">${esc(m.fmtShort(p.v))}</text>` : ''}
+        `).join('');
+        geom = area + line + dots;
+      }
+
+      const xLabels = series.map((d, i) => {
+        if (series.length > 10 && i % Math.ceil(series.length / 7) !== 0 && i !== series.length - 1) return '';
+        const dt = new Date(d.date + (String(d.date).length === 10 ? 'T12:00:00' : ''));
+        const lbl = dt.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }).replace('.', '');
+        return `<text x="${xOf(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#64748b" font-size="8.5">${esc(lbl)}</text>`;
+      }).join('');
+
+      mainEl.innerHTML = `
+        <div class="hl-main-head">
+          <div class="hl-main-title" style="color:${m.color};">${esc(m.label)}</div>
+          <div class="hl-main-stats">
+            ${avg != null ? `<span>Moy. <strong style="color:#f1f5f9;">${esc(m.fmt(avg))}</strong></span>` : ''}
+            ${minRaw != null && maxRaw != null ? `<span>Min ${esc(m.fmtShort(minRaw))} · Max ${esc(m.fmtShort(maxRaw))}</span>` : ''}
+            ${deltaTxt ? `<span style="color:${m.color};font-weight:600;">${esc(deltaTxt)}</span>` : ''}
+          </div>
+        </div>
+        <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;overflow:visible;">
+          <line x1="${pl}" y1="${pt + plotH}" x2="${W - pr}" y2="${pt + plotH}" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+          ${refLine}
+          ${geom}
+          ${xLabels}
+        </svg>
+      `;
+
+      gridEl.innerHTML = HEALTH_METRICS.map((km) => {
+        const kv = series.map((d) => (d[km.key] != null && d[km.key] !== '' ? Number(d[km.key]) : null)).filter((v) => v != null && Number.isFinite(v));
+        const lastV = kv.length ? kv[kv.length - 1] : null;
+        const avgV = kv.length ? kv.reduce((a, b) => a + b, 0) / kv.length : null;
+        return `
+          <button type="button" class="hl-mini-card${km.key === healthActiveMetric ? ' active' : ''}" style="--accent-c:${km.color};" data-hl-metric="${km.key}">
+            <div class="hl-mini-top">
+              <span class="hl-mini-lbl">${esc(km.label)}</span>
+              <span class="hl-mini-val" style="color:${lastV != null ? km.color : '#64748b'};">${lastV != null ? esc(km.fmtShort(lastV)) : '—'}</span>
+            </div>
+            ${renderMiniSparkSvg(series, km)}
+            <div class="hl-mini-sub">${avgV != null ? `Moy. ${esc(km.fmt(avgV))} · ${kv.length}j` : 'Aucune donnée'}</div>
+          </button>
+        `;
+      }).join('');
+
+      gridEl.querySelectorAll('[data-hl-metric]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          healthActiveMetric = btn.dataset.hlMetric;
+          renderHealthCharts(list);
+        });
+      });
+    }
+
+    document.getElementById('healthRangeBtns')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-hl-range]');
+      if (!btn) return;
+      healthChartRange = Number(btn.dataset.hlRange) || 7;
+      document.querySelectorAll('#healthRangeBtns .hl-range-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      renderHealthCharts();
+    });
 
     function openHealthModal() {
       document.getElementById('hlDate').value = new Date().toISOString().slice(0, 10);
