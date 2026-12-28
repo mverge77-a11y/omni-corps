@@ -3922,58 +3922,69 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       });
     }
 
+    const EQUIP_BADGE_COLORS = {
+      'Haltères': 'color:#c4b5fd;border-color:rgba(167,139,250,0.4);background:rgba(167,139,250,0.12);',
+      'Barre': 'color:#fdba74;border-color:rgba(251,146,60,0.4);background:rgba(251,146,60,0.12);',
+      'Poulie': 'color:#7dd3fc;border-color:rgba(56,189,248,0.4);background:rgba(56,189,248,0.12);',
+      'Machine': 'color:#fda4af;border-color:rgba(251,113,133,0.4);background:rgba(251,113,133,0.12);',
+      'PDC': 'color:#6ee7b7;border-color:rgba(52,211,153,0.4);background:rgba(52,211,153,0.12);'
+    };
+
     const EXERCISE_ALTS = {
       hamstrings: [
-        { name: 'RDL Unipodal (haltère ou KB)', note: 'Sans machine, super transfert équilibre & course' },
-        { name: 'Pont Fessier Unilatéral (ischios/fessiers)', note: 'Tapis / banc, sans impact' },
-        { name: 'Nordic Curl (assisté)', note: 'Excentrique ischios, chevilles calées' },
-        { name: 'Leg Curl Allongé (machine)', note: 'Alternative directe si la machine assise est prise' }
+        { name: 'RDL Unipodal (haltère ou KB)', equip: 'Haltères', note: 'Sans machine, super transfert équilibre & course' },
+        { name: 'Leg Curl Allongé (machine)', equip: 'Machine', note: 'Équivalent direct si le Leg Curl assis est pris' },
+        { name: 'Pont Fessier Unilatéral (ischios/fessiers)', equip: 'PDC', note: 'Tapis / banc, sans impact' },
+        { name: 'Nordic Curl (assisté)', equip: 'PDC', note: 'Excentrique ischios, chevilles calées' }
       ],
       quads: [
-        { name: 'Fente isométrique sur la pointe de pied', note: 'PDC, zéro matériel, tendons & cheville' },
-        { name: 'ATG Split Squat / Genoux en avant', note: 'Banc ou sol, mobilité + force' },
-        { name: 'Goblet Squat (haltère ou KB)', note: 'Simple et efficace en zone libre' },
-        { name: 'Reverse Nordic Curl', note: 'PDC ou lesté léger, contrôle excentrique' }
+        { name: 'Goblet Squat (haltère ou KB)', equip: 'Haltères', note: 'Simple et efficace en zone libre' },
+        { name: 'ATG Split Squat / Genoux en avant', equip: 'PDC', note: 'Banc ou sol, mobilité + force' },
+        { name: 'Fente isométrique sur la pointe de pied', equip: 'PDC', note: 'Zéro matériel, tendons & cheville' },
+        { name: 'Reverse Nordic Curl', equip: 'PDC', note: 'Contrôle excentrique quadris' }
       ],
       glutes: [
-        { name: 'Hip Thrust (banc + haltère/barre)', note: 'Fessiers + extension de hanche' },
-        { name: 'Pont Fessier Unilatéral', note: 'Tapis, zéro attente machine' },
-        { name: 'Fentes Marchées (haltères)', note: 'Zone libre, fessiers & stabilité' },
-        { name: 'RDL Unipodal (haltère ou KB)', note: 'Bassin + équilibre unipodal' }
+        { name: 'Hip Thrust (banc + haltère/barre)', equip: 'Barre', note: 'Fessiers + extension de hanche' },
+        { name: 'Fentes Marchées (haltères)', equip: 'Haltères', note: 'Zone libre, fessiers & stabilité' },
+        { name: 'RDL Unipodal (haltère ou KB)', equip: 'Haltères', note: 'Bassin + équilibre unipodal' },
+        { name: 'Pont Fessier Unilatéral', equip: 'PDC', note: 'Tapis, zéro attente machine' }
       ],
       calves: [
-        { name: 'Mollets Debout Unilatéral (marche)', note: 'Amplitude lente, sans machine' },
-        { name: 'Fente isométrique sur la pointe de pied', note: 'Gainage cheville + mollet' },
-        { name: 'Mollets Assis (haltères sur genoux)', note: 'Banc plat, cible soléaire' }
+        { name: 'Mollets Assis (haltères sur genoux)', equip: 'Haltères', note: 'Banc plat, cible soléaire' },
+        { name: 'Mollets Debout Unilatéral (marche)', equip: 'PDC', note: 'Amplitude lente, sans machine' },
+        { name: 'Fente isométrique sur la pointe de pied', equip: 'PDC', note: 'Gainage cheville + mollet' }
       ],
       chest: [
-        { name: 'Développé Couché Haltères', note: 'Banc plat, libre amplitude épaules' },
-        { name: 'Pompes (au sol ou inclinées sur banc)', note: 'Zéro matériel, gainage intégré' },
-        { name: 'Écartés Poulie Vis-à-Vis', note: 'Tension continue pectoraux' },
-        { name: 'Développé Incliné Haltères', note: 'Haut des pectoraux, coudes à 45°' }
+        { name: 'Développé Couché Haltères', equip: 'Haltères', note: 'Banc plat, même poussée que Chest Press' },
+        { name: 'Développé Couché Barre', equip: 'Barre', note: 'Équivalent direct à la barre (ou Smith)' },
+        { name: 'Développé Assis Poulie', equip: 'Poulie', note: 'Tension continue pectoraux' },
+        { name: 'Développé Incliné Haltères', equip: 'Haltères', note: 'Haut des pectoraux, coudes à 45°' },
+        { name: 'Écartés Poulie Vis-à-Vis', equip: 'Poulie', note: 'Isolation pectoraux en tension continue' },
+        { name: 'Pompes (au sol ou inclinées sur banc)', equip: 'PDC', note: 'Zéro matériel, gainage intégré' }
       ],
       back: [
-        { name: 'Rowing Unilatéral Haltère (bûcheron)', note: 'Un banc + un haltère, zéro machine' },
-        { name: 'Tirage Vertical Poulie Haute', note: 'Alternative directe dos / grands dorsaux' },
-        { name: 'Face Pull (poulie corde)', note: 'Arrière d’épaule & posture omoplates' },
-        { name: 'Planche inversée + levée de jambe', note: 'Chaîne postérieure + ouverture buste' }
+        { name: 'Rowing Unilatéral Haltère (bûcheron)', equip: 'Haltères', note: 'Un banc + un haltère, zéro machine' },
+        { name: 'Tirage Vertical Poulie Haute', equip: 'Poulie', note: 'Alternative directe dos / grands dorsaux' },
+        { name: 'Tirage Horizontal Poulie Basse', equip: 'Poulie', note: 'Équivalent direct au rowing machine' },
+        { name: 'Face Pull (poulie corde)', equip: 'Poulie', note: 'Arrière d’épaule & posture omoplates' },
+        { name: 'Planche inversée + levée de jambe', equip: 'PDC', note: 'Chaîne postérieure + ouverture buste' }
       ],
       shoulders: [
-        { name: 'Développé Épaules Haltères (assis)', note: 'Banc incliné droit, libre trajectoire' },
-        { name: 'Élévations Latérales Haltères', note: 'Épaules dessinées, contrôle tempo' },
-        { name: 'Face Pull (poulie corde)', note: 'Santé de l’épaule & stabilité' }
+        { name: 'Développé Épaules Haltères (assis)', equip: 'Haltères', note: 'Banc incliné droit, libre trajectoire' },
+        { name: 'Élévations Latérales Haltères', equip: 'Haltères', note: 'Épaules dessinées, contrôle tempo' },
+        { name: 'Face Pull (poulie corde)', equip: 'Poulie', note: 'Santé de l’épaule & stabilité' }
       ],
       arms: [
-        { name: 'Curl Biceps Haltères (alterné)', note: 'Zone libre, zéro poulie requise' },
-        { name: 'Dips sur Banc (triceps)', note: 'PDC, efficace partout' },
-        { name: 'Extension Triceps Haltère au-dessus de la tête', note: 'Haltère léger, amplitude complète' },
-        { name: 'Curl Marteau Haltères', note: 'Biceps + avant-bras' }
+        { name: 'Curl Biceps Haltères (alterné)', equip: 'Haltères', note: 'Zone libre, zéro poulie requise' },
+        { name: 'Curl Marteau Haltères', equip: 'Haltères', note: 'Biceps + avant-bras' },
+        { name: 'Extension Triceps Haltère au-dessus de la tête', equip: 'Haltères', note: 'Haltère léger, amplitude complète' },
+        { name: 'Dips sur Banc (triceps)', equip: 'PDC', note: 'Zéro matériel, efficace partout' }
       ],
       core: [
-        { name: 'Dead bug alterné bras/jambe', note: 'Tapis, protection lombaire' },
-        { name: 'Planche Copenhague', note: 'Banc/chaise, obliques + adducteurs' },
-        { name: 'V-sit + levée de jambe alternée', note: 'Abdos profonds + psoas' },
-        { name: 'Kneeling Box Hover Hold', note: 'Isométrie centre & épaules' }
+        { name: 'Dead bug alterné bras/jambe', equip: 'PDC', note: 'Tapis, protection lombaire' },
+        { name: 'Planche Copenhague', equip: 'PDC', note: 'Banc/chaise, obliques + adducteurs' },
+        { name: 'V-sit + levée de jambe alternée', equip: 'PDC', note: 'Abdos profonds + psoas' },
+        { name: 'Kneeling Box Hover Hold', equip: 'PDC', note: 'Isométrie centre & épaules' }
       ]
     };
 
@@ -3985,17 +3996,22 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       if (subEl) subEl.textContent = `Remplacer « ${cur.name} » (${MUSCLE_LABELS[mKey] || mKey})`;
       const alts = (EXERCISE_ALTS[mKey] || EXERCISE_ALTS.core)
         .filter((a) => a.name.toLowerCase() !== String(cur.name || '').toLowerCase());
-      const listHtml = alts.map((a, i) => `
+      const listHtml = alts.map((a, i) => {
+        const badgeStyle = EQUIP_BADGE_COLORS[a.equip] || 'color:#cbd5e1;border-color:rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);';
+        return `
         <button type="button" class="gh-row" data-swap-idx="${i}">
           <div class="gh-row-l">
-            <div class="gh-row-title">${esc(a.name)}</div>
+            <div class="gh-row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span>${esc(a.name)}</span>
+              ${a.equip ? `<span class="gh-badge" style="font-size:0.62rem;padding:1px 6px;${badgeStyle}">${esc(a.equip)}</span>` : ''}
+            </div>
             <div class="gh-row-meta">${esc(a.note)}</div>
           </div>
           <span class="gh-chev">⇄</span>
-        </button>
-      `).join('');
+        </button>`;
+      }).join('');
       bodyEl.innerHTML = `
-        <div class="muted" style="font-size:0.75rem;margin-bottom:8px;">Même groupe musculaire (1 tap pour remplacer) :</div>
+        <div class="muted" style="font-size:0.75rem;margin-bottom:8px;">Même mouvement sur un autre équipement (1 tap) :</div>
         ${listHtml}
         <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
           <label class="label" for="swapCustomInput">Ou saisis une autre alternative libre :</label>
