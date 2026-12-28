@@ -1406,6 +1406,22 @@
   </div>
 
   <!-- ====================================================================
+       MODALE : ALTERNATIVE EXERCICE EN MODE LIVE (Machine occupée)
+       ==================================================================== -->
+  <div id="swapExModal" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <h3 class="card-title">⇄ Alternative</h3>
+          <div class="muted" id="swapExSub">Remplacer l’exercice</div>
+        </div>
+        <button type="button" class="btn btn-xs btn-ghost" data-close="swapExModal">Fermer</button>
+      </div>
+      <div class="modal-body" id="swapExBody"></div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
        MODALE : FICHE DÉTAILLÉE D'UNE SÉANCE (FITBIT / MUSCU / CARDIO)
        ==================================================================== -->
   <div id="logDetailModal" class="fullpage-detail hidden" role="dialog" aria-modal="true">
@@ -2693,6 +2709,13 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
         </div>
       ` : '';
 
+      const skipHtml = (Array.isArray(l.skippedExercises) && l.skippedExercises.length) ? `
+        <div class="detail-section" style="border-color:rgba(251,191,36,0.28);background:rgba(251,191,36,0.05);">
+          <div class="detail-sec-title" style="color:#fde68a;">Exercices passés / non faits (${l.skippedExercises.length})</div>
+          <div style="font-size:0.78rem;color:#fef3c7;">${l.skippedExercises.map((s) => esc(s)).join(' · ')}</div>
+        </div>
+      ` : '';
+
       const feelHtml = l.feeling ? `
         <div class="detail-section">
           <div class="detail-sec-title">Ressenti &amp; Notes</div>
@@ -2706,6 +2729,7 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
         ${zonesHtml}
         ${splitsHtml}
         ${exHtml}
+        ${skipHtml}
         ${feelHtml}
         <div id="detailEditPanel" class="detail-section hidden">
           <div class="detail-sec-title">Modifier / Compléter</div>
@@ -3494,10 +3518,11 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
           </div>
 
           ${setsHtml}
-          <div class="btn-row" style="justify-content:space-between; margin-top:8px;">
+          <div class="btn-row" style="justify-content:space-between; margin-top:8px; gap:5px; flex-wrap:wrap;">
             <button type="button" class="btn btn-xs btn-ghost" id="btnLiveAddSet">+ Série</button>
             ${cur.isIso ? `<button type="button" class="btn btn-xs btn-primary" id="btnLiveIso">Iso ${cur.isoSec||30}s</button>` : ''}
-            <button type="button" class="btn btn-xs btn-ghost" id="btnLiveSkip">Passer / Occupée ›</button>
+            <button type="button" class="btn btn-xs btn-sky" id="btnLiveSwap">⇄ Alternative</button>
+            <button type="button" class="btn btn-xs btn-ghost" id="btnLiveSkip">Passer ›</button>
           </div>
 
           <div style="margin-top:10px; padding-top:9px; border-top:1px solid var(--border);">
@@ -3508,8 +3533,8 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
         </div>
 
         <div class="card">
-          <label class="label" for="liveFeelingInput">Ressenti global de la séance (énergie, fatigue…)</label>
-          <textarea id="liveFeelingInput" class="textarea" rows="2" placeholder="Note globale de la séance...">${esc(liveSession.feeling)}</textarea>
+          <label class="label" for="liveFeelingInput">Ressenti global (énergie, fatigue, pourquoi arrêtée plus tôt…)</label>
+          <textarea id="liveFeelingInput" class="textarea" rows="2" placeholder="Ex : manque de temps, machine occupée, fatiguée, bonnes sensations...">${esc(liveSession.feeling)}</textarea>
         </div>
 
         <div class="grid-2">
@@ -3535,6 +3560,7 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       });
       if (cur.isIso) document.getElementById('btnLiveIso').addEventListener('click', () => setLiveRest(cur.isoSec || 30, true));
       document.getElementById('btnLiveGuide').addEventListener('click', () => openGuide(cur));
+      document.getElementById('btnLiveSwap')?.addEventListener('click', () => openSwapModal(cur));
       document.getElementById('btnLiveSkip').addEventListener('click', () => {
         cur.skipped = true;
         if (liveSession.idx < total - 1) { liveSession.idx++; renderLive(); }
@@ -3548,15 +3574,125 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       });
     }
 
+    const EXERCISE_ALTS = {
+      hamstrings: [
+        { name: 'RDL Unipodal (haltère ou KB)', note: 'Sans machine, super transfert équilibre & course' },
+        { name: 'Pont Fessier Unilatéral (ischios/fessiers)', note: 'Tapis / banc, sans impact' },
+        { name: 'Nordic Curl (assisté)', note: 'Excentrique ischios, chevilles calées' },
+        { name: 'Leg Curl Allongé (machine)', note: 'Alternative directe si la machine assise est prise' }
+      ],
+      quads: [
+        { name: 'Fente isométrique sur la pointe de pied', note: 'PDC, zéro matériel, tendons & cheville' },
+        { name: 'ATG Split Squat / Genoux en avant', note: 'Banc ou sol, mobilité + force' },
+        { name: 'Goblet Squat (haltère ou KB)', note: 'Simple et efficace en zone libre' },
+        { name: 'Reverse Nordic Curl', note: 'PDC ou lesté léger, contrôle excentrique' }
+      ],
+      glutes: [
+        { name: 'Hip Thrust (banc + haltère/barre)', note: 'Fessiers + extension de hanche' },
+        { name: 'Pont Fessier Unilatéral', note: 'Tapis, zéro attente machine' },
+        { name: 'Fentes Marchées (haltères)', note: 'Zone libre, fessiers & stabilité' },
+        { name: 'RDL Unipodal (haltère ou KB)', note: 'Bassin + équilibre unipodal' }
+      ],
+      calves: [
+        { name: 'Mollets Debout Unilatéral (marche)', note: 'Amplitude lente, sans machine' },
+        { name: 'Fente isométrique sur la pointe de pied', note: 'Gainage cheville + mollet' },
+        { name: 'Mollets Assis (haltères sur genoux)', note: 'Banc plat, cible soléaire' }
+      ],
+      chest: [
+        { name: 'Développé Couché Haltères', note: 'Banc plat, libre amplitude épaules' },
+        { name: 'Pompes (au sol ou inclinées sur banc)', note: 'Zéro matériel, gainage intégré' },
+        { name: 'Écartés Poulie Vis-à-Vis', note: 'Tension continue pectoraux' },
+        { name: 'Développé Incliné Haltères', note: 'Haut des pectoraux, coudes à 45°' }
+      ],
+      back: [
+        { name: 'Rowing Unilatéral Haltère (bûcheron)', note: 'Un banc + un haltère, zéro machine' },
+        { name: 'Tirage Vertical Poulie Haute', note: 'Alternative directe dos / grands dorsaux' },
+        { name: 'Face Pull (poulie corde)', note: 'Arrière d’épaule & posture omoplates' },
+        { name: 'Planche inversée + levée de jambe', note: 'Chaîne postérieure + ouverture buste' }
+      ],
+      shoulders: [
+        { name: 'Développé Épaules Haltères (assis)', note: 'Banc incliné droit, libre trajectoire' },
+        { name: 'Élévations Latérales Haltères', note: 'Épaules dessinées, contrôle tempo' },
+        { name: 'Face Pull (poulie corde)', note: 'Santé de l’épaule & stabilité' }
+      ],
+      arms: [
+        { name: 'Curl Biceps Haltères (alterné)', note: 'Zone libre, zéro poulie requise' },
+        { name: 'Dips sur Banc (triceps)', note: 'PDC, efficace partout' },
+        { name: 'Extension Triceps Haltère au-dessus de la tête', note: 'Haltère léger, amplitude complète' },
+        { name: 'Curl Marteau Haltères', note: 'Biceps + avant-bras' }
+      ],
+      core: [
+        { name: 'Dead bug alterné bras/jambe', note: 'Tapis, protection lombaire' },
+        { name: 'Planche Copenhague', note: 'Banc/chaise, obliques + adducteurs' },
+        { name: 'V-sit + levée de jambe alternée', note: 'Abdos profonds + psoas' },
+        { name: 'Kneeling Box Hover Hold', note: 'Isométrie centre & épaules' }
+      ]
+    };
+
+    function openSwapModal(cur) {
+      if (!cur || !liveSession) return;
+      const mKey = cur.muscle || 'core';
+      const subEl = document.getElementById('swapExSub');
+      const bodyEl = document.getElementById('swapExBody');
+      if (subEl) subEl.textContent = `Remplacer « ${cur.name} » (${MUSCLE_LABELS[mKey] || mKey})`;
+      const alts = (EXERCISE_ALTS[mKey] || EXERCISE_ALTS.core)
+        .filter((a) => a.name.toLowerCase() !== String(cur.name || '').toLowerCase());
+      const listHtml = alts.map((a, i) => `
+        <button type="button" class="gh-row" data-swap-idx="${i}">
+          <div class="gh-row-l">
+            <div class="gh-row-title">${esc(a.name)}</div>
+            <div class="gh-row-meta">${esc(a.note)}</div>
+          </div>
+          <span class="gh-chev">⇄</span>
+        </button>
+      `).join('');
+      bodyEl.innerHTML = `
+        <div class="muted" style="font-size:0.75rem;margin-bottom:8px;">Même groupe musculaire (1 tap pour remplacer) :</div>
+        ${listHtml}
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+          <label class="label" for="swapCustomInput">Ou saisis une autre alternative libre :</label>
+          <div class="btn-row" style="flex-wrap:nowrap;">
+            <input id="swapCustomInput" class="input" placeholder="Ex : Développé haltères 8 kg…" />
+            <button type="button" class="btn btn-sm btn-primary" id="btnSwapCustom">OK</button>
+          </div>
+        </div>
+      `;
+      const applySwap = (newName) => {
+        const clean = String(newName || '').trim();
+        if (!clean) return;
+        const oldName = cur.name;
+        const prev = getLastExerciseLog(clean);
+        const prevW = prev?.setsDetail?.[0]?.weight || 'PDC';
+        cur.replacedFrom = cur.replacedFrom || oldName;
+        cur.name = clean;
+        cur.machine = prev?.machine || '';
+        cur.lastNote = prev?.note || '';
+        cur.note = `Remplace : ${oldName}`;
+        cur.setsArr = cur.setsArr.map((s) => ({ ...s, weight: s.done ? s.weight : prevW }));
+        document.getElementById('swapExModal').classList.add('hidden');
+        renderLive();
+        toast(`⇄ Remplacé par ${clean}`);
+      };
+      bodyEl.querySelectorAll('[data-swap-idx]').forEach((b) => {
+        b.addEventListener('click', () => applySwap(alts[Number(b.dataset.swapIdx)].name));
+      });
+      document.getElementById('btnSwapCustom')?.addEventListener('click', () => applySwap(document.getElementById('swapCustomInput').value));
+      document.getElementById('swapExModal').classList.remove('hidden');
+    }
+
     function finishLive() {
       if (!liveSession) return;
       clearInterval(liveTimerInt); clearInterval(liveRestInt); liveRestRunning = false;
+      const skippedExercises = liveSession.exercises
+        .filter((e) => e.skipped || e.setsArr.filter((s) => s.done).length === 0)
+        .map((e) => e.name);
       const loggedEx = liveSession.exercises
         .filter((e) => !e.skipped)
         .map((e) => ({
           name: e.name, cat: e.cat || liveSession.category, muscle: e.muscle, second: e.second || [],
           machine: String(e.machine || '').trim(),
           note: String(e.note || '').trim(),
+          replacedFrom: e.replacedFrom || '',
           setsDetail: e.setsArr.filter((s) => s.done).map((s) => ({ weight: s.weight, reps: s.reps })),
           doneSets: e.setsArr.filter((s) => s.done).length,
           totalSets: e.setsArr.length
@@ -3572,6 +3708,8 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
           date: new Date().toISOString(),
           durationSec: liveSession.elapsedSec,
           feeling: liveSession.feeling,
+          plannedCount: liveSession.exercises.length,
+          skippedExercises,
           exercises: loggedEx
         });
         if (liveSession.plannedSlotId) {
@@ -5347,8 +5485,14 @@ Réponds UNIQUEMENT par un JSON strict :
       const logsTxt = recentLogs.length
         ? recentLogs.map((l) => {
             const stats = [l.distanceKm ? l.distanceKm + 'km' : '', l.avgPace ? 'allure ' + l.avgPace : '', l.avgBpm ? 'FC ' + l.avgBpm + (l.maxBpm ? '/' + l.maxBpm : '') : '', l.cardioLoad ? 'charge FC ' + l.cardioLoad : '', l.elevationGainM ? 'D+ ' + l.elevationGainM + 'm' : '', l.strideLengthM ? 'foulée ' + l.strideLengthM + 'm' : ''].filter(Boolean).join(', ');
-            const exs = (l.exercises || []).slice(0, 5).map((e) => `${e.name}${e.sets && e.reps ? ` (${e.sets}x${e.reps}${e.weight && e.weight !== 'PDC' ? ' @' + e.weight : ''})` : ''}`).join(', ');
-            return `${String(l.date || '').slice(0, 10)} ${l.name} [${l.category || ''}, ${fmtDurExact(l.durationSec)}${stats ? ', ' + stats : ''}, ressenti:${l.feeling || 'n/a'}${exs ? ', exos: ' + exs : ''}]`;
+            const exs = (l.exercises || []).slice(0, 6).map((e) => {
+              const sd = Array.isArray(e.setsDetail) && e.setsDetail.length ? ` [${e.setsDetail.map((x) => `${x.weight||'PDC'}x${x.reps||''}`).join('/')}]` : (e.sets && e.reps ? ` (${e.sets}x${e.reps}${e.weight && e.weight !== 'PDC' ? ' @' + e.weight : ''})` : '');
+              const mInfo = e.machine ? ` {⚙${e.machine}}` : '';
+              const nInfo = e.note ? ` {note:${e.note.slice(0, 60)}}` : '';
+              return `${e.name}${sd}${mInfo}${nInfo}`;
+            }).join(', ');
+            const skipInfo = (Array.isArray(l.skippedExercises) && l.skippedExercises.length) ? `, PASSÉS/NON FAITS: ${l.skippedExercises.join('/')}` : '';
+            return `${String(l.date || '').slice(0, 10)} ${l.name} [${l.category || ''}, ${fmtDurExact(l.durationSec)}${l.plannedCount ? `, ${l.exercises.length}/${l.plannedCount} exos` : ''}${stats ? ', ' + stats : ''}, ressenti:${l.feeling || 'n/a'}${exs ? ', exos: ' + exs : ''}${skipInfo}]`;
           }).join(' ; ')
         : 'aucune';
       const hSorted = [...(state.health || [])].sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || ''))).slice(0, 7);
@@ -5720,7 +5864,8 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
   - 1 ligne encadré action/question finale commençant par \`🎯 \`
   Interdiction des intros, des paragraphes compacts, ou de répéter des listes de chiffres déjà visibles dans l'app.
 - Si tu joints un bloc \`omni_workout\`, \`omni_planning\` ou \`omni_actions\`, mets **2 phrases max** avant le bloc (les détails sont déjà dans la carte modifiable).
-- PRÉCISION OBLIGATOIRE : cite TOUJOURS les vrais chiffres présents dans les données ci-dessus (ex : sommeil, FC repos, préparation, pas, distance, allure, BPM, charges, nutriments, axes à 0). Interdiction de donner des conseils vagues ou génériques sans les appuyer sur des faits chiffrés datés.
+- PRÉCISION OBLIGATOIRE : cite TOUJOURS les vrais chiffres présents dans les données ci-dessus (ex : sommeil, FC repos, préparation, pas, distance, allure, BPM, charges, réglages machine, notes par exo, nutriments, axes à 0). Interdiction de donner des conseils vagues ou génériques sans les appuyer sur des faits chiffrés datés.
+- SÉANCE ÉCOURTÉE / INCOMPLÈTE : si la dernière séance contient des exos \`PASSÉS/NON FAITS\` ou moins d'exos/durée que prévu (ex : \`3/7 exos\`), **demande-lui TOUJOURS brièvement pourquoi** (manque de temps ? machine occupée ? manque de force / fatigue ? gêne ?) avant de conclure ou de reprogrammer la suite.
 - MÉMOIRE DURABLE : dès que Marine mentionne un fait durable utile pour le futur (blessure, gêne, contrainte horaire, exercice aimé/détesté, objectif ou décision), ajoute à la toute fin un bloc :
 \`\`\`omni_memory
 {"facts":["fait court et précis daté si pertinent"]}
