@@ -275,6 +275,8 @@
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       background: var(--bg-surface);
     }
+    .live-overlay .btn-xs { min-height: 36px; padding: 6px 10px; font-size: 0.74rem; }
+    .live-overlay #btnLiveTimerToggle { min-height: 38px; min-width: 58px; }
     .live-body {
       flex: 1; overflow-y: auto; padding: 14px 12px 120px 12px;
       max-width: 720px; width: 100%; margin: 0 auto;
@@ -3766,7 +3768,9 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
         liveSession.elapsedSec += 1;
         document.getElementById('liveChrono').textContent = fmtTime(liveSession.elapsedSec);
       }, 1000);
-      setLiveRest(90, false);
+      const firstRest = Number(liveSession.exercises?.[0]?.restSec) || 90;
+      setLiveRest(firstRest, false);
+      liveSession._lastRenderedIdx = -1;
       renderLive();
     }
 
@@ -3808,6 +3812,10 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
     function renderLive() {
       if (!liveSession) return;
       const body = document.getElementById('liveBody');
+      if (liveSession._lastRenderedIdx !== liveSession.idx) {
+        liveSession._lastRenderedIdx = liveSession.idx;
+        if (body) body.scrollTop = 0;
+      }
       const total = liveSession.exercises.length;
       const cur = liveSession.exercises[liveSession.idx];
 
@@ -4002,13 +4010,28 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
         if (!clean) return;
         const oldName = cur.name;
         const prev = getLastExerciseLog(clean);
-        const prevW = prev?.setsDetail?.[0]?.weight || 'PDC';
+        const isNextIso = /\b(iso|isométrique|isometrique|planche|chaise|gainage|statique|copenhague|équilibre)\b/i.test(clean);
+        const prevW = prev?.setsDetail?.[0]?.weight || (isNextIso ? 'PDC' : '');
+        const prevR = prev?.setsDetail?.[0]?.reps || (isNextIso ? (cur.isoSec ? `${cur.isoSec}s` : '30s') : '10-12');
         cur.replacedFrom = cur.replacedFrom || oldName;
         cur.name = clean;
+        cur.isIso = isNextIso;
+        if (!isNextIso) { delete cur.isoSec; cur.reps = prevR; }
         cur.machine = prev?.machine || '';
         cur.lastNote = prev?.note || '';
         cur.note = `Remplace : ${oldName}`;
-        cur.setsArr = cur.setsArr.map((s) => ({ ...s, weight: s.done ? s.weight : prevW }));
+        const keptDone = cur.setsArr.filter((s) => s.done);
+        const targetCount = prev?.setsDetail?.length || (isNextIso ? cur.setsArr.length : Math.min(cur.setsArr.length, 3));
+        const newPending = Array.from({ length: Math.max(0, targetCount - keptDone.length) }, () => ({
+          weight: prevW,
+          reps: prevR,
+          done: false
+        }));
+        cur.setsArr = keptDone.length ? [...keptDone, ...newPending] : Array.from({ length: Math.max(1, targetCount) }, () => ({
+          weight: prevW,
+          reps: prevR,
+          done: false
+        }));
         document.getElementById('swapExModal').classList.add('hidden');
         renderLive();
         toast(`⇄ Remplacé par ${clean}`);
@@ -4069,7 +4092,15 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       liveSession = null;
       document.getElementById('liveOverlay').classList.add('hidden');
     });
-    document.getElementById('btnLiveFinish').addEventListener('click', finishLive);
+    document.getElementById('btnLiveFinish').addEventListener('click', () => {
+      if (!liveSession) return;
+      const doneEx = liveSession.exercises.filter((e) => (e.setsArr || []).some((s) => s.done)).length;
+      const totalEx = liveSession.exercises.length;
+      const msg = doneEx < totalEx
+        ? `Terminer et enregistrer la séance ? (${doneEx}/${totalEx} exos commencés)`
+        : 'Terminer et enregistrer la séance ?';
+      if (confirm(msg)) finishLive();
+    });
     document.getElementById('btnLiveTimerToggle').addEventListener('click', toggleLiveRest);
     document.getElementById('btnLiveMinus').addEventListener('click', () => { liveRestSec = Math.max(0, liveRestSec - 15); updateLiveDock(); });
     document.getElementById('btnLivePlus').addEventListener('click', () => { liveRestSec += 15; updateLiveDock(); });
