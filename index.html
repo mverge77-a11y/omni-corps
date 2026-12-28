@@ -1568,6 +1568,13 @@
         }
       }
       const isSpike = /high demand|overload|503|429/i.test(String(lastErr || '')) || errors.some((e) => /503|429/.test(e));
+      if (isSpike && !opts._retried) {
+        if (typeof opts.onTry === 'function') {
+          try { opts.onTry('3.5-flash-lite (retry)', models.length, models.length + 1); } catch (_) {}
+        }
+        await new Promise((r) => setTimeout(r, 1100));
+        return callGeminiWithFallback(payload, apiKey, { ...opts, fastFirst: true, _retried: true, timeoutMs: 12000 });
+      }
       return {
         ok: false,
         error: isSpike
@@ -6082,6 +6089,23 @@ Modèles du catalogue (state.templates) : ${JSON.stringify(tpls)}`;
         } catch (e) {}
       }
 
+      const fixCoachPlanDate = (rawDate) => {
+        const s = String(rawDate || '').trim();
+        const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const now = new Date();
+        if (!m) return now.toISOString().slice(0, 10);
+        let yr = Number(m[1]);
+        const mo = Number(m[2]), dy = Number(m[3]);
+        const todayTs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const candTs = new Date(yr, mo - 1, dy).getTime();
+        // Si l'IA a halluciné une année passée (ex : 2025-01-05 fin décembre 2026), on projette sur la prochaine occurrence
+        if (candTs < todayTs - 30 * 86400000) {
+          yr = now.getFullYear();
+          if (new Date(yr, mo - 1, dy).getTime() < todayTs - 7 * 86400000) yr += 1;
+        }
+        return `${yr}-${m[2]}-${m[3]}`;
+      };
+
       const pMatch = cleanText.match(/```omni_planning\s*([\s\S]*?)```/i);
       if (pMatch) {
         try {
@@ -6090,7 +6114,7 @@ Modèles du catalogue (state.templates) : ${JSON.stringify(tpls)}`;
             planning = {
               title: obj.title || 'Planning proposé',
               slots: obj.slots.map((s) => ({
-                date: s.date || new Date().toISOString().slice(0, 10),
+                date: fixCoachPlanDate(s.date),
                 label: s.label || 'Séance',
                 cat: CATEGORIES[s.cat] ? s.cat : 'muscu',
                 note: s.note || ''
@@ -6106,7 +6130,13 @@ Modèles du catalogue (state.templates) : ${JSON.stringify(tpls)}`;
         try {
           const obj = JSON.parse(aMatch[1].trim());
           if (obj && Array.isArray(obj.actions) && obj.actions.length) {
-            actions = { summary: obj.summary || 'Modifications proposées', items: obj.actions };
+            const fixedItems = obj.actions.map((a) => {
+              if (a && (a.type === 'add_planned' || a.type === 'update_planned') && a.date) {
+                return { ...a, date: fixCoachPlanDate(a.date) };
+              }
+              return a;
+            });
+            actions = { summary: obj.summary || 'Modifications proposées', items: fixedItems };
             cleanText = cleanText.replace(aMatch[0], '').trim();
           }
         } catch (e) {}
@@ -6211,7 +6241,8 @@ N'en mets PAS pour des banalités.`;
           });
           const bodyPayload = {
             systemInstruction: { parts: [{ text: sys }] },
-            contents: historyTurns.length ? historyTurns : [{ role: 'user', parts: [{ text: userText || 'Analyse ma forme.' }] }]
+            contents: historyTurns.length ? historyTurns : [{ role: 'user', parts: [{ text: userText || 'Analyse ma forme.' }] }],
+            generationConfig: { maxOutputTokens: 800, temperature: 0.45 }
           };
           const gRes = await callGeminiWithFallback(bodyPayload, getSavedApiKey(), {
             fastFirst: true,
