@@ -479,6 +479,8 @@
       color: var(--text);
       border: 1px solid rgba(167,139,250,0.4);
     }
+    .seg-tabs.seg-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+    .seg-tabs.seg-4 .seg-btn { padding: 8px 4px; font-size: 0.76rem; white-space: nowrap; }
     .nutri-row { margin-bottom: 8px; }
     .nutri-row-head { display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; margin-bottom:3px; }
     .nutri-bar-bg { width:100%; height:6px; border-radius:999px; background:#090c12; border:1px solid var(--border); overflow:hidden; }
@@ -842,14 +844,18 @@
       <div id="healthPaneGeneral">
         <!-- Sélecteur global : pilote toute la page (Hero + KPIs + Courbes + Historique) -->
         <div class="card" style="padding:10px 12px;">
-          <div class="seg-tabs" style="margin-bottom:8px;">
+          <div class="seg-tabs seg-4" style="margin-bottom:8px;">
+            <button type="button" class="seg-btn" data-hnav="day">Jour</button>
             <button type="button" class="seg-btn active" data-hnav="week">Semaine</button>
             <button type="button" class="seg-btn" data-hnav="month">Mois</button>
             <button type="button" class="seg-btn" data-hnav="year">Année</button>
           </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
             <button type="button" class="btn btn-xs btn-ghost" id="btnHealthPrev" style="min-width:34px;">‹</button>
-            <div id="healthPeriodLabel" style="font-size:0.86rem;font-weight:700;color:#f8fafc;text-align:center;">—</div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;flex:1;flex-wrap:wrap;">
+              <div id="healthPeriodLabel" style="font-size:0.84rem;font-weight:700;color:#f8fafc;text-align:center;">—</div>
+              <button type="button" class="btn btn-xs btn-sky hidden" id="btnHealthToday" style="padding:2px 7px;min-height:22px;font-size:0.65rem;">Aujourd’hui</button>
+            </div>
             <button type="button" class="btn btn-xs btn-ghost" id="btnHealthNext" style="min-width:34px;">›</button>
           </div>
         </div>
@@ -4250,58 +4256,109 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
     }
 
     function renderHealth() {
+      const todayIso = (typeof isoLocal === 'function') ? isoLocal(new Date()) : new Date().toISOString().slice(0, 10);
       const h = [...(state.health || [])].sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
       const win = (typeof getHealthPeriodWindow === 'function')
         ? getHealthPeriodWindow()
         : { mode: 'week', minIso: '2000-01-01', maxIso: '2099-12-31', label: 'Semaine', badge: 'Semaine', canNext: false };
       const pLblEl = document.getElementById('healthPeriodLabel');
       const nextBtn = document.getElementById('btnHealthNext');
+      const todayBtn = document.getElementById('btnHealthToday');
       const heroTitleEl = document.getElementById('healthHeroCardTitle');
       const histTitleEl = document.getElementById('healthHistoryTitle');
       if (pLblEl) pLblEl.textContent = win.label;
       if (nextBtn) { nextBtn.disabled = !win.canNext; nextBtn.style.opacity = win.canNext ? '1' : '0.35'; }
+      if (todayBtn) {
+        const isOnToday = (win.mode === 'day')
+          ? (win.minIso === todayIso)
+          : (todayIso >= win.minIso && todayIso <= win.maxIso);
+        todayBtn.classList.toggle('hidden', isOnToday);
+      }
       if (heroTitleEl) heroTitleEl.textContent = `Santé · ${win.badge}`;
       if (histTitleEl) histTitleEl.textContent = win.mode === 'year' ? `Bilan mensuel · ${win.label}` : `Jours suivis · ${win.badge}`;
 
       const periodItems = h.filter((x) => x && x.date >= win.minIso && x.date <= win.maxIso);
       const recent7 = win.mode === 'week' ? periodItems : periodItems.slice(0, 31);
-      const recent7Chron = [...periodItems].reverse();
-      if (!selectedHealthDate || !periodItems.some((x) => x.date === selectedHealthDate)) {
-        selectedHealthDate = periodItems[0]?.date || h[0]?.date || new Date().toISOString().slice(0, 10);
+
+      if (win.mode === 'day') {
+        selectedHealthDate = win.minIso;
+      } else if (!selectedHealthDate || selectedHealthDate < win.minIso || selectedHealthDate > win.maxIso) {
+        selectedHealthDate = (todayIso >= win.minIso && todayIso <= win.maxIso)
+          ? todayIso
+          : (periodItems[0]?.date || win.minIso);
       }
-      const sel = h.find((x) => x.date === selectedHealthDate) || periodItems[0] || null;
+      const sel = h.find((x) => x.date === selectedHealthDate) || null;
       if (typeof renderHydrationCard === 'function') renderHydrationCard(selectedHealthDate);
 
-      // 1) Ruban des jours de la période (visible en Semaine/Mois, masqué en Année pour zéro scroll)
+      // 1) Ruban des jours : toujours les 7 jours de la semaine (même vides, pour pouvoir cliquer Aujourd'hui !)
       const stripEl = document.getElementById('healthDayStrip');
       if (stripEl) {
-        stripEl.style.display = win.mode === 'year' ? 'none' : 'flex';
-        stripEl.innerHTML = win.mode === 'year' ? '' : (recent7Chron.map((x) => {
-          const dt = new Date(x.date + (String(x.date).length === 10 ? 'T12:00:00' : ''));
-          const wd = dt.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '').slice(0, 3);
-          const dn = dt.getDate();
-          const dotCls = x.sleep == null ? '' : (Number(x.sleep) >= 7 && (x.readiness == null || x.readiness >= 25) ? 'ok' : (x.readiness != null && x.readiness < 18 ? 'low' : 'mid'));
-          return `
-            <button type="button" class="gh-day-pill${x.date === selectedHealthDate ? ' active' : ''}" data-gh-date="${esc(x.date)}">
-              <span class="gh-day-w">${esc(wd)}</span>
-              <span class="gh-day-n">${dn}</span>
-              <span class="gh-day-dot ${dotCls}"></span>
-            </button>
-          `;
-        }).join(''));
-        stripEl.querySelectorAll('[data-gh-date]').forEach((b) => {
-          b.addEventListener('click', () => {
-            selectedHealthDate = b.dataset.ghDate;
-            renderHealth();
+        if (win.mode === 'year') {
+          stripEl.style.display = 'none';
+          stripEl.innerHTML = '';
+        } else {
+          stripEl.style.display = 'flex';
+          let stripDates = [];
+          if (win.mode === 'week' || win.mode === 'day') {
+            const baseIso = win.mode === 'day' ? win.minIso : win.minIso;
+            const bd = new Date(baseIso + 'T12:00:00');
+            const wd = (bd.getDay() + 6) % 7;
+            const mon = new Date(bd.getFullYear(), bd.getMonth(), bd.getDate() - wd, 12);
+            for (let i = 0; i < 7; i++) {
+              const cd = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i, 12);
+              const iso = `${cd.getFullYear()}-${String(cd.getMonth() + 1).padStart(2, '0')}-${String(cd.getDate()).padStart(2, '0')}`;
+              stripDates.push(iso);
+            }
+          } else {
+            // Mois : tous les jours du mois ayant des données + aujourd'hui si dans ce mois
+            const set = new Set(periodItems.map((x) => x.date));
+            if (todayIso >= win.minIso && todayIso <= win.maxIso) set.add(todayIso);
+            stripDates = [...set].sort();
+          }
+          stripEl.innerHTML = stripDates.map((iso) => {
+            const x = h.find((item) => item.date === iso) || null;
+            const dt = new Date(iso + 'T12:00:00');
+            const wd = dt.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '').slice(0, 3);
+            const dn = dt.getDate();
+            const isToday = iso === todayIso;
+            const isFuture = iso > todayIso;
+            const dotCls = (!x || x.sleep == null) ? '' : (Number(x.sleep) >= 7 && (x.readiness == null || x.readiness >= 25) ? 'ok' : (x.readiness != null && x.readiness < 18 ? 'low' : 'mid'));
+            const waterMark = (x && Number(x.water || 0) > 0 && dotCls === '') ? 'style="background:#22d3ee;"' : '';
+            const pillStyle = (isToday && iso !== selectedHealthDate)
+              ? 'style="border-color:rgba(56,189,248,0.55);"'
+              : (isFuture ? 'style="opacity:0.42;"' : '');
+            return `
+              <button type="button" class="gh-day-pill${iso === selectedHealthDate ? ' active' : ''}" data-gh-date="${esc(iso)}" ${pillStyle}>
+                <span class="gh-day-w">${esc(wd)}</span>
+                <span class="gh-day-n">${dn}</span>
+                <span class="gh-day-dot ${dotCls}" ${waterMark}></span>
+              </button>
+            `;
+          }).join('');
+          stripEl.querySelectorAll('[data-gh-date]').forEach((b) => {
+            b.addEventListener('click', () => {
+              selectedHealthDate = b.dataset.ghDate;
+              if (win.mode === 'day') healthAnchorDate = selectedHealthDate;
+              renderHealth();
+            });
           });
-        });
+        }
       }
 
       // 2) Carte Hero du jour sélectionné (grille 2×2 + barre phases sommeil)
       const heroEl = document.getElementById('healthHeroCard');
       if (heroEl) {
         if (!sel) {
-          heroEl.innerHTML = `<div class="muted" style="padding:10px 0;">Aucune donnée santé enregistrée.</div>`;
+          const dtEmpty = new Date((selectedHealthDate || todayIso) + 'T12:00:00');
+          const dLbl = dtEmpty.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+          heroEl.innerHTML = `
+            <div class="gh-hero" style="text-align:center;">
+              <div class="gh-hero-date" style="margin-bottom:4px;">${esc(dLbl.charAt(0).toUpperCase() + dLbl.slice(1))}${selectedHealthDate === todayIso ? ' <span class="pill pill-sky" style="font-size:0.62rem;">Aujourd’hui</span>' : ''}</div>
+              <div class="muted" style="font-size:0.78rem;margin-bottom:10px;">Aucune donnée montre enregistrée pour ce jour. Tu peux déjà noter ton eau ci-dessus ou ajouter tes infos.</div>
+              <button type="button" class="btn btn-xs btn-primary" id="btnHeroFillDay">+ Renseigner ce jour</button>
+            </div>
+          `;
+          document.getElementById('btnHeroFillDay')?.addEventListener('click', openHealthModal);
         } else {
           const dt = new Date(sel.date + (String(sel.date).length === 10 ? 'T12:00:00' : ''));
           const dateLbl = dt.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -4518,8 +4575,21 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
     }
 
     function getHealthPeriodWindow() {
-      const d = new Date((healthAnchorDate || new Date().toISOString().slice(0, 10)) + 'T12:00:00');
       const today = new Date(); today.setHours(12, 0, 0, 0);
+      const todayStr = isoLocal(today);
+      const d = new Date((healthAnchorDate || todayStr) + 'T12:00:00');
+      if (healthNavMode === 'day') {
+        const iso = isoLocal(d);
+        const lbl = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
+        return {
+          mode: 'day',
+          minIso: iso,
+          maxIso: iso,
+          label: lbl.charAt(0).toUpperCase() + lbl.slice(1),
+          badge: 'Jour',
+          canNext: iso < todayStr
+        };
+      }
       if (healthNavMode === 'year') {
         const yr = d.getFullYear();
         return {
@@ -4557,12 +4627,20 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
         maxIso: isoLocal(sun),
         label: `${sLbl} – ${eLbl}`,
         badge: 'Semaine',
-        canNext: isoLocal(sun) < isoLocal(today)
+        canNext: isoLocal(sun) < todayStr
       };
     }
 
     function buildHealthSeries(allDesc, win) {
       const w = win || getHealthPeriodWindow();
+      if (w.mode === 'day') {
+        const ed = new Date(w.minIso + 'T12:00:00');
+        const sd = new Date(ed.getFullYear(), ed.getMonth(), ed.getDate() - 6, 12);
+        const sIso = isoLocal(sd);
+        return (allDesc || [])
+          .filter((x) => x && x.date >= sIso && x.date <= w.minIso)
+          .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      }
       const filtered = (allDesc || [])
         .filter((x) => x && x.date >= w.minIso && x.date <= w.maxIso)
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -4729,31 +4807,43 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       });
     }
 
-    // Navigation globale Semaine / Mois / Année + flèches ‹ ›
+    // Navigation globale Jour / Semaine / Mois / Année + flèches ‹ › + Aujourd’hui
     document.querySelectorAll('[data-hnav]').forEach((b) => b.addEventListener('click', () => {
-      healthNavMode = b.dataset.hnav;
+      const nextMode = b.dataset.hnav;
+      healthNavMode = nextMode;
+      if (selectedHealthDate && (nextMode === 'day' || nextMode === 'week' || nextMode === 'month')) {
+        healthAnchorDate = selectedHealthDate;
+      }
       document.querySelectorAll('[data-hnav]').forEach((x) => x.classList.toggle('active', x === b));
       renderHealth();
     }));
+    document.getElementById('btnHealthToday')?.addEventListener('click', () => {
+      const todayIso = isoLocal(new Date());
+      healthAnchorDate = todayIso;
+      selectedHealthDate = todayIso;
+      renderHealth();
+    });
     document.getElementById('btnHealthPrev')?.addEventListener('click', () => {
-      const d = new Date((healthAnchorDate || new Date().toISOString().slice(0, 10)) + 'T12:00:00');
-      if (healthNavMode === 'year') d.setFullYear(d.getFullYear() - 1);
+      const d = new Date((healthAnchorDate || isoLocal(new Date())) + 'T12:00:00');
+      if (healthNavMode === 'day') d.setDate(d.getDate() - 1);
+      else if (healthNavMode === 'year') d.setFullYear(d.getFullYear() - 1);
       else if (healthNavMode === 'month') d.setMonth(d.getMonth() - 1);
       else d.setDate(d.getDate() - 7);
       healthAnchorDate = isoLocal(d);
-      selectedHealthDate = null;
+      selectedHealthDate = healthNavMode === 'day' ? healthAnchorDate : null;
       renderHealth();
     });
     document.getElementById('btnHealthNext')?.addEventListener('click', () => {
       const w = getHealthPeriodWindow();
       if (!w.canNext) return;
-      const d = new Date((healthAnchorDate || new Date().toISOString().slice(0, 10)) + 'T12:00:00');
-      if (healthNavMode === 'year') d.setFullYear(d.getFullYear() + 1);
+      const d = new Date((healthAnchorDate || isoLocal(new Date())) + 'T12:00:00');
+      if (healthNavMode === 'day') d.setDate(d.getDate() + 1);
+      else if (healthNavMode === 'year') d.setFullYear(d.getFullYear() + 1);
       else if (healthNavMode === 'month') d.setMonth(d.getMonth() + 1);
       else d.setDate(d.getDate() + 7);
       const todayIso = isoLocal(new Date());
       healthAnchorDate = isoLocal(d) > todayIso ? todayIso : isoLocal(d);
-      selectedHealthDate = null;
+      selectedHealthDate = healthNavMode === 'day' ? healthAnchorDate : null;
       renderHealth();
     });
 
@@ -4768,10 +4858,24 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       });
     });
 
-    function openHealthModal() {
-      document.getElementById('hlDate').value = new Date().toISOString().slice(0, 10);
+    function fillHealthModalForDate(dateIso) {
+      const ex = (state.health || []).find((x) => x && x.date === dateIso) || null;
+      document.getElementById('hlSleep').value = (ex && ex.sleep != null) ? ex.sleep : '';
+      document.getElementById('hlSteps').value = (ex && ex.steps != null) ? ex.steps : '';
+      document.getElementById('hlWater').value = (ex && ex.water != null) ? ex.water : '';
+      document.getElementById('hlRhr').value = (ex && ex.rhr != null) ? ex.rhr : '';
+      document.getElementById('hlNote').value = (ex && ex.note) ? ex.note : '';
+    }
+    function openHealthModal(targetDate) {
+      const dIso = (typeof targetDate === 'string' && targetDate) ? targetDate : (selectedHealthDate || isoLocal(new Date()));
+      const dateInput = document.getElementById('hlDate');
+      dateInput.value = dIso;
+      fillHealthModalForDate(dIso);
       document.getElementById('healthModal').classList.remove('hidden');
     }
+    document.getElementById('hlDate')?.addEventListener('change', (e) => {
+      if (e.target.value) fillHealthModalForDate(e.target.value);
+    });
     const HEALTH_COPY_PROMPT = `Donne-moi mes données brutes complètes de la journée (ou des 7 derniers jours, jour par jour) en texte structuré copiable, sans commentaire ni conseil. N'inclus PAS le poids, la taille, l'âge ni l'IMC. Si une donnée est absente, écris N/A.
 
 Format attendu pour chaque jour (YYYY-MM-DD) :
