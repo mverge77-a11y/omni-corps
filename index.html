@@ -4258,6 +4258,30 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
 
     function renderHealth() {
       const todayIso = (typeof isoLocal === 'function') ? isoLocal(new Date()) : new Date().toISOString().slice(0, 10);
+      if (Array.isArray(state.health) && state.health.length > 1) {
+        const byDate = new Map();
+        let hadDup = false;
+        for (const item of state.health) {
+          if (!item || !item.date) continue;
+          const prev = byDate.get(item.date);
+          if (!prev) {
+            byDate.set(item.date, { ...item });
+          } else {
+            hadDup = true;
+            const merged = { ...prev };
+            for (const [k, v] of Object.entries(item)) {
+              if (k === 'water') merged.water = Math.max(Number(prev.water || 0), Number(v || 0));
+              else if (k === 'note') { if (!prev.note && v) merged.note = v; }
+              else if (prev[k] == null && v != null) merged[k] = v;
+            }
+            byDate.set(item.date, merged);
+          }
+        }
+        if (hadDup) {
+          state.health = [...byDate.values()].sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
+          saveState();
+        }
+      }
       const h = [...(state.health || [])].sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
       const win = (typeof getHealthPeriodWindow === 'function')
         ? getHealthPeriodWindow()
