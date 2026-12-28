@@ -1590,9 +1590,43 @@
         yt: 'nordic hamstring curl progression form'
       },
       'rdl unipodal': {
-        breath: 'Respire calmement et régulièrement pendant le maintien, expire 4 s sans bloquer.',
-        cues: ['Bassin parallèle au sol (ne laisse pas la hanche s’ouvrir).', 'Dos plat, nuque longue : forme un T stable de la tête au talon arrière.'],
-        yt: 'single leg rdl isometric hold form'
+        breath: 'Inspire en descendant sur 3 s (buste + jambe arrière en bascule), expire en repoussant le sol avec le talon pour remonter.',
+        cues: [
+          'Même main que jambe d’appui (ipsilatéral) : charge dans l’axe, moins de torsion du bassin — idéal pour démarrer, gagner en amplitude et fixer le geste.',
+          'Main opposée à la jambe d’appui (controlatéral) : force anti-rotation maximale du bassin, active fort moyen fessier + obliques (super transfert course & danse).',
+          'Hanche parallèle au sol (ferme la hanche arrière vers le tapis), genou d’appui légèrement fléchi et verrouillé, dos plat comme une planche.',
+          'Garde la charge proche de la cuisse/tibia (haltère 5 kg : priorité au contrôle et au bassin fixe avant de monter le poids).'
+        ],
+        yt: 'rdl unipodal haltere technique execution francais'
+      },
+      'chest press': {
+        breath: 'Inspire en contrôlant le retour (2–3 s), expire en poussant sans bloquer brutalement les coudes.',
+        cues: [
+          'Hauteur de siège : poignées exactement au milieu de la poitrine (ligne des mamelons), pieds bien ancrés au sol.',
+          'Verrouillage épaules : omoplates serrées et abaissées contre le dossier AVANT de pousser — ne laisse jamais les épaules monter ni s’enrouler en avant.',
+          'Angle des bras : coudes à ~45° du buste (jamais à 90° en croix), poignets droits alignés dans l’axe des avant-bras.',
+          'Écartement mains : prise moyenne (légèrement plus large que les épaules) pour que les avant-bras restent parallèles à la poussée.'
+        ],
+        yt: 'chest press presse pectoraux machine technique execution francais'
+      },
+      'presse pectoraux': {
+        breath: 'Inspire en contrôlant le retour (2–3 s), expire en poussant sans bloquer brutalement les coudes.',
+        cues: [
+          'Hauteur de siège : poignées exactement au milieu de la poitrine (ligne des mamelons), pieds bien ancrés au sol.',
+          'Verrouillage épaules : omoplates serrées et abaissées contre le dossier AVANT de pousser — ne laisse jamais les épaules monter ni s’enrouler en avant.',
+          'Angle des bras : coudes à ~45° du buste (jamais à 90° en croix), poignets droits alignés dans l’axe des avant-bras.',
+          'Écartement mains : prise moyenne (légèrement plus large que les épaules) pour que les avant-bras restent parallèles à la poussée.'
+        ],
+        yt: 'presse pectoraux guidee reglage technique francais'
+      },
+      'leg curl': {
+        breath: 'Expire en ramenant les talons sous le siège, inspire lentement sur la remontée (freinage 2–3 s).',
+        cues: [
+          'Axe de rotation : règle le dossier/siège pour que l’articulation du genou soit pile en face de l’axe rond de la machine.',
+          'Boudin cheville : juste au-dessus du tendon d’Achille (jamais sur le mollet ni sous le pied), puis plaque bien le boudin cuisses pour éviter de décoller le bassin.',
+          'Garde le bas du dos collé au dossier et les pointes de pieds actives vers toi pour un vrai recrutement des ischios.'
+        ],
+        yt: 'leg curl assis reglage machine technique execution francais'
       },
       'psoas': {
         breath: 'Inspire par le nez, expire longuement pour tenir le genou haut sans cambrer.',
@@ -2638,9 +2672,14 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
         <div class="detail-section">
           <div class="detail-sec-title">Exercices réalisés</div>
           ${l.exercises.map((e) => `
-            <div style="display:flex; justify-content:space-between; font-size:0.8rem; padding:4px 0; border-bottom:1px solid var(--border);">
-              <span>${esc(e.name)}${e.machine ? ` <span class="muted">(${esc(e.machine)})</span>` : ''}</span>
-              <span style="font-family:var(--font-mono); color:var(--lavender);">${e.doneSets || 1}/${e.totalSets || 1}</span>
+            <div style="padding:7px 0; border-bottom:1px solid var(--border);">
+              <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:0.82rem;">
+                <span style="font-weight:600; color:#f1f5f9;">${esc(e.name)}</span>
+                <span style="font-family:var(--font-mono); color:var(--lavender); flex-shrink:0;">${e.doneSets || 1}/${e.totalSets || 1}</span>
+              </div>
+              ${e.machine ? `<div style="font-size:0.72rem; color:#c4b5fd; margin-top:2px; font-family:var(--font-mono);">⚙ ${esc(e.machine)}</div>` : ''}
+              ${Array.isArray(e.setsDetail) && e.setsDetail.length ? `<div style="font-size:0.71rem; color:#94a3b8; margin-top:2px; font-family:var(--font-mono);">${e.setsDetail.map((sd, i) => `S${i+1}: ${esc(sd.weight || 'PDC')}×${esc(sd.reps || '')}`).join(' · ')}</div>` : ''}
+              ${e.note ? `<div style="font-size:0.75rem; color:#cbd5e1; margin-top:4px; background:rgba(255,255,255,0.03); border-left:2px solid rgba(167,139,250,0.45); padding:4px 7px; border-radius:4px;">${esc(e.note)}</div>` : ''}
             </div>
           `).join('')}
         </div>
@@ -3315,6 +3354,17 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       });
     }
 
+    function getLastExerciseLog(name) {
+      const target = String(name || '').trim().toLowerCase();
+      if (!target) return null;
+      for (const lg of (state.logs || [])) {
+        for (const ex of (lg.exercises || [])) {
+          if (String(ex.name || '').trim().toLowerCase() === target) return ex;
+        }
+      }
+      return null;
+    }
+
     function startLiveFromObject(obj) {
       liveSession = {
         plannedSlotId: obj.plannedSlotId || null,
@@ -3324,11 +3374,18 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
         elapsedSec: 0,
         idx: 0,
         feeling: '',
-        exercises: (obj.exercises || []).map((ex) => ({
-          ...ex,
-          setsArr: Array.from({ length: ex.sets || 1 }, () => ({ weight: ex.weight || 'PDC', reps: ex.reps || '10', done: false })),
-          skipped: false
-        }))
+        exercises: (obj.exercises || []).map((ex) => {
+          const prev = getLastExerciseLog(ex.name);
+          const prevWeight = prev?.setsDetail?.[0]?.weight || ex.weight || 'PDC';
+          return {
+            ...ex,
+            machine: (ex.machine && !/noter charge/i.test(ex.machine)) ? ex.machine : (prev?.machine || ex.machine || ''),
+            note: '',
+            lastNote: prev?.note || '',
+            setsArr: Array.from({ length: ex.sets || 1 }, () => ({ weight: prevWeight, reps: ex.reps || '10', done: false })),
+            skipped: false
+          };
+        })
       };
       document.getElementById('liveOverlay').classList.remove('hidden');
       document.getElementById('liveTitle').textContent = liveSession.name;
@@ -3407,28 +3464,44 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
         </div>
       `).join('');
 
+      const tip = getTipFor(cur.name);
+      const ytFrUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(tip.yt + (/francais|français/i.test(tip.yt) ? '' : ' francais'))}`;
       body.innerHTML = `
         ${headerProgress}
         <div class="card">
-          <div class="card-head">
-            <div>
+          <div class="card-head" style="align-items:flex-start; gap:8px;">
+            <div style="min-width:0; flex:1;">
               <h2 style="margin:0; font-size:1.12rem;">${esc(cur.name)}</h2>
               <div class="muted">${esc(MUSCLE_LABELS[cur.muscle] || cur.muscle || '')} · Repos ${cur.rest || 90}s</div>
             </div>
-            <button type="button" class="btn btn-xs btn-ghost" id="btnLiveGuide">Guide</button>
+            <div style="display:flex; gap:5px; flex-shrink:0;">
+              <a href="${ytFrUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-ghost">▶ FR</a>
+              <button type="button" class="btn btn-xs btn-sky" id="btnLiveGuide">Guide</button>
+            </div>
           </div>
-          ${cur.machine ? `<div style="background:#090c12; border:1px solid rgba(167,139,250,0.3); border-radius:10px; padding:7px 10px; font-size:0.78rem; color:var(--lavender); font-family:var(--font-mono); margin-bottom:10px;">⚙ ${esc(cur.machine)}</div>` : ''}
+
+          <div style="margin-bottom:10px;">
+            <label class="label" for="liveExMachineInput" style="font-size:0.68rem; margin-bottom:3px;">⚙ Réglage machine / matériel (mémorisé pour la prochaine fois)</label>
+            <input id="liveExMachineInput" class="input" style="font-family:var(--font-mono); font-size:0.78rem; padding:7px 9px; border-color:rgba(167,139,250,0.32);" value="${esc(cur.machine || '')}" placeholder="Ex : Siège 4, dossier 2, cheville 3…" />
+          </div>
+
           ${setsHtml}
           <div class="btn-row" style="justify-content:space-between; margin-top:8px;">
             <button type="button" class="btn btn-xs btn-ghost" id="btnLiveAddSet">+ Série</button>
             ${cur.isIso ? `<button type="button" class="btn btn-xs btn-primary" id="btnLiveIso">Iso ${cur.isoSec||30}s</button>` : ''}
             <button type="button" class="btn btn-xs btn-ghost" id="btnLiveSkip">Passer / Occupée ›</button>
           </div>
+
+          <div style="margin-top:10px; padding-top:9px; border-top:1px solid var(--border);">
+            <label class="label" for="liveExNoteInput" style="font-size:0.68rem; margin-bottom:3px;">💬 Note sur cet exercice</label>
+            ${cur.lastNote ? `<div class="muted" style="font-size:0.68rem; margin-bottom:4px;">Dernière fois : ${esc(cur.lastNote)}</div>` : ''}
+            <textarea id="liveExNoteInput" class="textarea" rows="2" style="font-size:0.8rem;" placeholder="Angle, prise, sensation, point à améliorer sur cet exo…">${esc(cur.note || '')}</textarea>
+          </div>
         </div>
 
         <div class="card">
-          <label class="label" for="liveFeelingInput">Ressenti libre (énergie, dos, genou, fatigue…)</label>
-          <textarea id="liveFeelingInput" class="textarea" rows="2" placeholder="Note ce que tu ressens...">${esc(liveSession.feeling)}</textarea>
+          <label class="label" for="liveFeelingInput">Ressenti global de la séance (énergie, fatigue…)</label>
+          <textarea id="liveFeelingInput" class="textarea" rows="2" placeholder="Note globale de la séance...">${esc(liveSession.feeling)}</textarea>
         </div>
 
         <div class="grid-2">
@@ -3437,6 +3510,8 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
         </div>
       `;
 
+      document.getElementById('liveExMachineInput')?.addEventListener('input', (e) => { cur.machine = e.target.value; });
+      document.getElementById('liveExNoteInput')?.addEventListener('input', (e) => { cur.note = e.target.value; });
       body.querySelectorAll('[data-ls-w]').forEach((el) => el.addEventListener('change', () => { cur.setsArr[el.dataset.lsW].weight = el.value; }));
       body.querySelectorAll('[data-ls-r]').forEach((el) => el.addEventListener('change', () => { cur.setsArr[el.dataset.lsR].reps = el.value; }));
       body.querySelectorAll('[data-ls-done]').forEach((b) => b.addEventListener('click', () => {
@@ -3472,7 +3547,9 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
         .filter((e) => !e.skipped)
         .map((e) => ({
           name: e.name, cat: e.cat || liveSession.category, muscle: e.muscle, second: e.second || [],
-          machine: e.machine || '',
+          machine: String(e.machine || '').trim(),
+          note: String(e.note || '').trim(),
+          setsDetail: e.setsArr.filter((s) => s.done).map((s) => ({ weight: s.weight, reps: s.reps })),
           doneSets: e.setsArr.filter((s) => s.done).length,
           totalSets: e.setsArr.length
         }))
@@ -3516,16 +3593,17 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       const tip = getTipFor(ex.name);
       document.getElementById('guideTitle').textContent = ex.name;
       document.getElementById('guideSub').textContent = MUSCLE_LABELS[ex.muscle] || '';
-      const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(tip.yt)}`;
+      const ytQuery = tip.yt + (/francais|français/i.test(tip.yt) ? '' : ' francais');
+      const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(ytQuery)}`;
       document.getElementById('guideBody').innerHTML = `
         <div style="background:var(--sky-dim); border:1px solid rgba(56,189,248,0.3); border-radius:11px; padding:10px; font-size:0.82rem; margin-bottom:10px;">
           <strong>Respiration :</strong> ${esc(tip.breath)}
         </div>
         <div style="background:var(--lavender-dim); border:1px solid rgba(167,139,250,0.3); border-radius:11px; padding:10px; font-size:0.82rem; margin-bottom:12px;">
-          <strong>Aides mentales :</strong>
-          <ul style="margin:6px 0 0 0; padding-left:16px;">${tip.cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+          <strong>Aides techniques &amp; mentales :</strong>
+          <ul style="margin:6px 0 0 0; padding-left:16px;">${tip.cues.map((c) => `<li style="margin-bottom:4px;">${esc(c)}</li>`).join('')}</ul>
         </div>
-        <a href="${ytUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost" style="width:100%;">Voir une démo YouTube ↗</a>
+        <a href="${ytUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost" style="width:100%;">▶ Voir une démo YouTube (FR) ↗</a>
       `;
       document.getElementById('guideModal').classList.remove('hidden');
     }
