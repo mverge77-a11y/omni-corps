@@ -1786,6 +1786,28 @@
         ],
         logs: [
           {
+            id: 'log_2026_12_28_muscu',
+            templateId: null,
+            name: 'Muscu Haut du corps & Ischios',
+            category: 'muscu',
+            date: '2026-12-28T11:30:00.000Z',
+            startTime: '12:30',
+            device: 'Fitbit Sense',
+            durationSec: 1687,
+            calories: 43,
+            calorieGoalPct: 2,
+            avgBpm: 95,
+            maxBpm: 115,
+            activeZoneMinutes: 0,
+            hrZones: { maxPct: 0, maxMin: 0, intensePct: 0, intenseMin: 0, moderatePct: 0, moderateMin: 0, lowPct: 100, lowMin: 28 },
+            feeling: 'Séance montre Fitbit Sense : 28 min 07 s en zone légère (FC moy 95 / max 115 bpm, 43 kcal).',
+            exercises: [
+              { name: 'Leg Curl Assis (Ischios)', cat: 'muscu', muscle: 'hamstrings', machine: 'Siège 4, rotateurs 2, cheville 3', note: '', doneSets: 3, totalSets: 3 },
+              { name: 'RDL Unipodal (haltère ou KB)', cat: 'muscu', muscle: 'hamstrings', machine: 'Haltère 5 kg', note: 'Rester à 5 kg pour peaufiner l’exécution (même jambe vs opposé).', setsDetail: [{ weight: '5 kg', reps: '10' }, { weight: '5 kg', reps: '10' }, { weight: '5 kg', reps: '10' }], doneSets: 3, totalSets: 3 },
+              { name: 'Presse Pectoraux Guidée (Chest Press)', cat: 'muscu', muscle: 'chest', machine: 'Machine guidée · poignées milieu poitrine', note: 'Peaufiner angle des bras (~45°), verrouillage épaules (omoplates serrées/abaissées) et écartement mains.', doneSets: 3, totalSets: 3 }
+            ]
+          },
+          {
             id: 'log_2026_12_21_run',
             templateId: null,
             name: 'Course à pied',
@@ -2000,13 +2022,45 @@
         if (!Array.isArray(p.recipes)) p.recipes = [];
         p.goals = { ...defaultState().goals, ...(p.goals && typeof p.goals === 'object' ? p.goals : {}) };
         if (!p.goals.custom || p.goals.custom.startsWith('Objectif premier : devenir meilleure en danse') || p.goals.custom.startsWith('1) Danse (objectif premier') && !p.goals.custom.includes('4) Athlète complète')) p.goals.custom = defaultState().goals.custom;
-        const seeds = defaultState().logs;
-        seeds.forEach((s) => {
-          const idx = p.logs.findIndex((l) => l.id === s.id);
-          if (idx === -1) p.logs.push(s);
-          else if (s.id === 'log_2026_12_21_run' && !p.logs[idx].distanceKm) p.logs[idx] = s;
-        });
-        p.logs.sort((a, b) => new Date(b.date) - new Date(a.date));
+        const mergeSeedLogs = (arr) => {
+          let changed = false;
+          const seeds = defaultState().logs;
+          seeds.forEach((s) => {
+            if (s.id === 'log_2026_12_28_muscu') {
+              const existing = arr.find((l) => l && (l.id === s.id || (String(l.date || '').slice(0, 10) === '2026-12-28' && l.category === 'muscu')));
+              if (!existing) { arr.push(s); changed = true; }
+              else if (existing.avgBpm == null) {
+                existing.startTime = existing.startTime || s.startTime;
+                existing.device = existing.device || s.device;
+                existing.calories = existing.calories ?? s.calories;
+                existing.calorieGoalPct = existing.calorieGoalPct ?? s.calorieGoalPct;
+                existing.avgBpm = s.avgBpm;
+                existing.maxBpm = s.maxBpm;
+                existing.activeZoneMinutes = s.activeZoneMinutes;
+                existing.hrZones = existing.hrZones || s.hrZones;
+                existing.watchDurationSec = s.durationSec;
+                if (Array.isArray(existing.exercises)) {
+                  existing.exercises.forEach((ex) => {
+                    const se = (s.exercises || []).find((x) => x.name === ex.name);
+                    if (!se) return;
+                    if (!ex.machine || /noter charge/i.test(ex.machine)) ex.machine = se.machine;
+                    if (!ex.note && se.note) ex.note = se.note;
+                    if ((!ex.setsDetail || !ex.setsDetail.length) && se.setsDetail) ex.setsDetail = se.setsDetail;
+                  });
+                }
+                changed = true;
+              }
+              return;
+            }
+            const idx = arr.findIndex((l) => l && l.id === s.id);
+            if (idx === -1) { arr.push(s); changed = true; }
+            else if (s.id === 'log_2026_12_21_run' && !arr[idx].distanceKm) { arr[idx] = s; changed = true; }
+          });
+          arr.sort((a, b) => new Date(b.date) - new Date(a.date));
+          return changed;
+        };
+        window._mergeSeedLogs = mergeSeedLogs;
+        mergeSeedLogs(p.logs);
         defaultState().meals.forEach((ms) => {
           if (!p.meals.some((m) => m && m.id === ms.id)) p.meals.push(ms);
         });
@@ -6504,9 +6558,10 @@ ${transcript}`;
               if (typeof remote.coachArchiveSummary !== 'string') remote.coachArchiveSummary = '';
               remote.coachArchivedCount = Number(remote.coachArchivedCount || 0);
               if (!Array.isArray(remote.chat)) remote.chat = defaultState().chat;
+              const seededLogsChanged = (typeof window._mergeSeedLogs === 'function') ? window._mergeSeedLogs(remote.logs) : false;
               state.apiKey = localKey;
               _origSaveState();
-              if (remote.plannedSlots.length < prevSlotsLen || seededMealsAdded || seededRecipesAdded || seededGoal || seededHealthAdded) scheduleCloudSave();
+              if (remote.plannedSlots.length < prevSlotsLen || seededMealsAdded || seededRecipesAdded || seededGoal || seededHealthAdded || seededLogsChanged) scheduleCloudSave();
               setSyncBadge('☁️ Sync', true);
               const activeNav = document.querySelector('.nav-btn.active')?.dataset.nav || 'home';
               goTab(activeNav);
