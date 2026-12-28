@@ -565,19 +565,20 @@
     .hl-mini-val { font-size:0.84rem; font-weight:700; color:#f8fafc; white-space:nowrap; }
     .hl-mini-sub { font-size:0.65rem; color:var(--muted); margin-top:1px; }
     .gh-strip {
-      display:flex; gap:6px; overflow-x:auto; padding:2px 0 8px;
+      display:flex; gap:4px; overflow-x:auto; padding:2px 0 8px;
       scrollbar-width:none; -webkit-overflow-scrolling:touch;
       scroll-snap-type:x proximity;
     }
     .gh-strip::-webkit-scrollbar { display:none; }
     .gh-day-pill {
-      flex:1 0 46px; min-width:46px; scroll-snap-align:start;
+      flex:1 1 0; min-width:0; scroll-snap-align:start;
       background:#090c12; border:1px solid var(--border);
-      border-radius:12px; padding:7px 4px 6px;
-      display:flex; flex-direction:column; align-items:center; gap:3px;
+      border-radius:11px; padding:6px 2px 5px;
+      display:flex; flex-direction:column; align-items:center; gap:2px;
       color:var(--muted); cursor:pointer;
       transition:border-color .18s cubic-bezier(0.22,1,0.36,1), background .18s ease, transform .12s ease;
     }
+    .gh-strip.scrollable .gh-day-pill { flex:0 0 42px; }
     .gh-day-pill:active { transform:scale(0.95); }
     .gh-day-pill.active {
       background:rgba(167,139,250,0.14);
@@ -4298,6 +4299,7 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
           stripEl.innerHTML = '';
         } else {
           stripEl.style.display = 'flex';
+          stripEl.classList.toggle('scrollable', win.mode === 'month');
           let stripDates = [];
           if (win.mode === 'week' || win.mode === 'day') {
             const baseIso = win.mode === 'day' ? win.minIso : win.minIso;
@@ -4424,8 +4426,17 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
                   ${sel.sleepAwakeMin != null ? `<span class="gh-badge" style="color:#94a3b8;">Éveils ${sel.sleepAwakeMin}m</span>` : ''}
                 </div>
               ` : ''}
+              ${sel.note && !/^Profond\s|^Sommeil\s/i.test(sel.note.trim()) ? `
+                <div style="margin-top:8px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);font-size:0.76rem;color:#cbd5e1;">
+                  💬 ${esc(sel.note)}
+                </div>
+              ` : ''}
+              <div style="margin-top:9px;display:flex;justify-content:flex-end;">
+                <button type="button" class="btn btn-xs btn-ghost" id="btnHeroEditDay" style="font-size:0.68rem;">${(sel.sleep == null && sel.steps == null && sel.rhr == null) ? '+ Compléter ce jour' : '✏️ Modifier'}</button>
+              </div>
             </div>
           `;
+          document.getElementById('btnHeroEditDay')?.addEventListener('click', () => openHealthModal(sel.date));
         }
       }
 
@@ -4953,17 +4964,22 @@ REM (h m / %) :`;
       }
     });
 
-    document.getElementById('btnAddHealthLog').addEventListener('click', openHealthModal);
+    document.getElementById('btnAddHealthLog').addEventListener('click', () => openHealthModal());
     document.getElementById('btnSaveHealthLog').addEventListener('click', () => {
-      const entry = {
-        date: document.getElementById('hlDate').value || new Date().toISOString().slice(0, 10),
-        sleep: Number(document.getElementById('hlSleep').value) || null,
-        steps: Number(document.getElementById('hlSteps').value) || null,
-        water: Number(document.getElementById('hlWater').value) || null,
-        rhr: Number(document.getElementById('hlRhr').value) || null,
-        note: document.getElementById('hlNote').value.trim()
-      };
-      state.health.unshift(entry);
+      const dateIso = document.getElementById('hlDate').value || isoLocal(new Date());
+      const entry = ensureHealthEntry(dateIso);
+      const sleepV = document.getElementById('hlSleep').value;
+      const stepsV = document.getElementById('hlSteps').value;
+      const waterV = document.getElementById('hlWater').value;
+      const rhrV = document.getElementById('hlRhr').value;
+      const noteV = document.getElementById('hlNote').value.trim();
+      if (sleepV !== '') entry.sleep = Number(sleepV);
+      if (stepsV !== '') entry.steps = Number(stepsV);
+      if (waterV !== '') entry.water = Math.round((Number(waterV) || 0) * 100) / 100;
+      if (rhrV !== '') entry.rhr = Number(rhrV);
+      if (noteV !== '' || !entry.note) entry.note = noteV;
+      selectedHealthDate = dateIso;
+      if (healthNavMode === 'day') healthAnchorDate = dateIso;
       saveState();
       document.getElementById('healthModal').classList.add('hidden');
       renderHealth();
