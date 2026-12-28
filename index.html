@@ -840,9 +840,41 @@
       </div>
 
       <div id="healthPaneGeneral">
+        <!-- Sélecteur global : pilote toute la page (Hero + KPIs + Courbes + Historique) -->
+        <div class="card" style="padding:10px 12px;">
+          <div class="seg-tabs" style="margin-bottom:8px;">
+            <button type="button" class="seg-btn active" data-hnav="week">Semaine</button>
+            <button type="button" class="seg-btn" data-hnav="month">Mois</button>
+            <button type="button" class="seg-btn" data-hnav="year">Année</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <button type="button" class="btn btn-xs btn-ghost" id="btnHealthPrev" style="min-width:34px;">‹</button>
+            <div id="healthPeriodLabel" style="font-size:0.86rem;font-weight:700;color:#f8fafc;text-align:center;">—</div>
+            <button type="button" class="btn btn-xs btn-ghost" id="btnHealthNext" style="min-width:34px;">›</button>
+          </div>
+        </div>
+
+        <!-- Compteur rapide Hydratation (adaptatif selon sport / Coach IA) -->
+        <div class="card" id="healthHydrationCard" style="border-color:rgba(34,211,238,0.28);background:linear-gradient(135deg,rgba(34,211,238,0.08),rgba(15,18,25,0.95));">
+          <div class="card-head" style="margin-bottom:6px;gap:6px;">
+            <h2 class="card-title" style="display:flex;align-items:center;gap:6px;">💧 Hydratation</h2>
+            <span id="hydrationTargetBadge" class="pill pill-sky" style="font-size:0.66rem;">Obj. 2,0 L</span>
+          </div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:5px;">
+            <div id="hydrationValTxt" style="font-size:1.25rem;font-weight:700;color:#67e8f9;font-variant-numeric:tabular-nums;">0,00 L</div>
+            <div id="hydrationDaySub" class="muted" style="font-size:0.72rem;">Aujourd’hui</div>
+          </div>
+          <div class="bar-bg" style="height:7px;margin-bottom:9px;"><div id="hydrationBarFill" class="bar-fill" style="width:0%;background:#22d3ee;"></div></div>
+          <div style="display:grid;grid-template-columns:1fr 1.2fr 1.2fr;gap:6px;">
+            <button type="button" class="btn btn-xs btn-ghost" data-water-delta="-0.25">−250 ml</button>
+            <button type="button" class="btn btn-xs btn-sky" data-water-delta="0.25">+250 ml</button>
+            <button type="button" class="btn btn-xs btn-primary" data-water-delta="0.5">+500 ml</button>
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-head" style="gap:6px;">
-            <h2 class="card-title">Santé · 7 derniers jours</h2>
+            <h2 class="card-title" id="healthHeroCardTitle">Santé · Semaine</h2>
             <div style="display:flex;gap:6px;">
               <button type="button" class="btn btn-xs btn-sky" id="btnCopyHealthPrompt">📋 Prompt</button>
               <button type="button" class="btn btn-xs btn-primary" id="btnAddHealthLog">+ Jour</button>
@@ -855,20 +887,16 @@
 
         <div class="card" id="healthChartsCard">
           <div class="card-head">
-            <h2 class="card-title">Évolution</h2>
-            <div class="hl-range-row" id="healthRangeBtns">
-              <button type="button" class="hl-range-btn active" data-hl-range="7">7j</button>
-              <button type="button" class="hl-range-btn" data-hl-range="14">14j</button>
-              <button type="button" class="hl-range-btn" data-hl-range="30">30j</button>
-            </div>
+            <h2 class="card-title">Courbes d’évolution</h2>
+            <span id="healthChartPeriodBadge" class="pill pill-dim" style="font-size:0.66rem;">Semaine</span>
           </div>
           <div class="hl-main-chart" id="healthMainChart"></div>
           <div class="hl-mini-grid" id="healthMiniGrid"></div>
         </div>
 
-        <div class="card">
+        <div class="card" id="healthHistoryCard">
           <div class="card-head">
-            <h2 class="card-title">Historique jour par jour</h2>
+            <h2 class="card-title" id="healthHistoryTitle">Historique de la période</h2>
           </div>
           <div id="healthHistoryList"></div>
         </div>
@@ -4223,17 +4251,32 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
 
     function renderHealth() {
       const h = [...(state.health || [])].sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
-      const recent7 = h.slice(0, 7);
-      const recent7Chron = [...recent7].reverse();
-      if (!selectedHealthDate || !h.some((x) => x.date === selectedHealthDate)) {
-        selectedHealthDate = h[0]?.date || null;
-      }
-      const sel = h.find((x) => x.date === selectedHealthDate) || h[0] || null;
+      const win = (typeof getHealthPeriodWindow === 'function')
+        ? getHealthPeriodWindow()
+        : { mode: 'week', minIso: '2000-01-01', maxIso: '2099-12-31', label: 'Semaine', badge: 'Semaine', canNext: false };
+      const pLblEl = document.getElementById('healthPeriodLabel');
+      const nextBtn = document.getElementById('btnHealthNext');
+      const heroTitleEl = document.getElementById('healthHeroCardTitle');
+      const histTitleEl = document.getElementById('healthHistoryTitle');
+      if (pLblEl) pLblEl.textContent = win.label;
+      if (nextBtn) { nextBtn.disabled = !win.canNext; nextBtn.style.opacity = win.canNext ? '1' : '0.35'; }
+      if (heroTitleEl) heroTitleEl.textContent = `Santé · ${win.badge}`;
+      if (histTitleEl) histTitleEl.textContent = win.mode === 'year' ? `Bilan mensuel · ${win.label}` : `Jours suivis · ${win.badge}`;
 
-      // 1) Ruban 7 derniers jours (style Google Health)
+      const periodItems = h.filter((x) => x && x.date >= win.minIso && x.date <= win.maxIso);
+      const recent7 = win.mode === 'week' ? periodItems : periodItems.slice(0, 31);
+      const recent7Chron = [...periodItems].reverse();
+      if (!selectedHealthDate || !periodItems.some((x) => x.date === selectedHealthDate)) {
+        selectedHealthDate = periodItems[0]?.date || h[0]?.date || new Date().toISOString().slice(0, 10);
+      }
+      const sel = h.find((x) => x.date === selectedHealthDate) || periodItems[0] || null;
+      if (typeof renderHydrationCard === 'function') renderHydrationCard(selectedHealthDate);
+
+      // 1) Ruban des jours de la période (visible en Semaine/Mois, masqué en Année pour zéro scroll)
       const stripEl = document.getElementById('healthDayStrip');
       if (stripEl) {
-        stripEl.innerHTML = recent7Chron.map((x) => {
+        stripEl.style.display = win.mode === 'year' ? 'none' : 'flex';
+        stripEl.innerHTML = win.mode === 'year' ? '' : (recent7Chron.map((x) => {
           const dt = new Date(x.date + (String(x.date).length === 10 ? 'T12:00:00' : ''));
           const wd = dt.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '').slice(0, 3);
           const dn = dt.getDate();
@@ -4245,7 +4288,7 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
               <span class="gh-day-dot ${dotCls}"></span>
             </button>
           `;
-        }).join('');
+        }).join(''));
         stripEl.querySelectorAll('[data-gh-date]').forEach((b) => {
           b.addEventListener('click', () => {
             selectedHealthDate = b.dataset.ghDate;
@@ -4385,7 +4428,8 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       if (typeof renderNutrition === 'function') renderNutrition();
     }
 
-    let healthChartRange = 7;
+    let healthNavMode = 'week'; // 'week' | 'month' | 'year'
+    let healthAnchorDate = new Date().toISOString().slice(0, 10);
     let healthActiveMetric = 'sleep';
 
     const fmtHm = (hVal) => {
@@ -4396,6 +4440,7 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
     };
 
     const HEALTH_METRICS = [
+      { key: 'water', label: 'Eau', color: '#22d3ee', kind: 'bar', ref: 2.0, refLabel: '2,0 L', fmt: (v) => `${Number(v).toFixed(2).replace('.', ',')} L`, fmtShort: (v) => `${Number(v).toFixed(1)}` },
       { key: 'sleep', label: 'Sommeil', color: '#a78bfa', kind: 'line', ref: 7, refLabel: '7h OMS', fmt: (v) => fmtHm(v), fmtShort: (v) => `${Number(v).toFixed(1)}h` },
       { key: 'steps', label: 'Pas', color: '#38bdf8', kind: 'bar', ref: 8000, refLabel: '8k', fmt: (v) => Math.round(v).toLocaleString('fr-FR'), fmtShort: (v) => `${(v / 1000).toFixed(1)}k` },
       { key: 'rhr', label: 'FC repos', color: '#fb7185', kind: 'line', fmt: (v) => `${Math.round(v)} bpm`, fmtShort: (v) => `${Math.round(v)}` },
@@ -4413,17 +4458,129 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       { key: 'activeCalories', label: 'Kcal actives', color: '#fb923c', kind: 'bar', fmt: (v) => `${Math.round(v)} kcal`, fmtShort: (v) => `${Math.round(v)}` }
     ];
 
-    function buildHealthSeries(allDesc, rangeDays) {
-      if (!allDesc.length) return [];
-      const newest = allDesc[0].date;
-      const maxTs = new Date(newest + (String(newest).length === 10 ? 'T12:00:00' : '')).getTime();
-      const minTs = maxTs - (rangeDays - 1) * 86400000;
-      return [...allDesc]
-        .filter((x) => {
-          const t = new Date(x.date + (String(x.date).length === 10 ? 'T12:00:00' : '')).getTime();
-          return !Number.isNaN(t) && t >= minTs && t <= maxTs + 1000;
-        })
+    function isoLocal(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getHydrationTarget(dateIso) {
+      const targetDay = dateIso || new Date().toISOString().slice(0, 10);
+      if (state.hydrationTargetOverride && Number(state.hydrationTargetOverride.liters) > 0 && (!state.hydrationTargetOverride.date || state.hydrationTargetOverride.date === targetDay)) {
+        return { liters: Number(state.hydrationTargetOverride.liters), reason: state.hydrationTargetOverride.reason || 'Coach IA' };
+      }
+      const hasLog = (state.logs || []).some((l) => l && String(l.date || '').slice(0, 10) === targetDay);
+      const hasPlan = (state.plannedSlots || []).some((p) => p && !p.done && p.date === targetDay);
+      if (hasLog || hasPlan) return { liters: 2.5, reason: 'Jour sport (+0,5 L)' };
+      return { liters: 2.0, reason: 'Base repos' };
+    }
+
+    function ensureHealthEntry(dateIso) {
+      if (!Array.isArray(state.health)) state.health = [];
+      let entry = state.health.find((x) => x && x.date === dateIso);
+      if (!entry) {
+        entry = { date: dateIso, sleep: null, steps: null, water: 0, rhr: null, note: '' };
+        state.health.push(entry);
+        state.health.sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
+      }
+      return entry;
+    }
+
+    function addWaterToDate(dateIso, deltaL, mode = 'add') {
+      const day = dateIso || new Date().toISOString().slice(0, 10);
+      const entry = ensureHealthEntry(day);
+      const prev = Number(entry.water || 0);
+      const next = mode === 'set' ? Math.max(0, Number(deltaL) || 0) : Math.max(0, prev + (Number(deltaL) || 0));
+      entry.water = Math.round(next * 100) / 100;
+      saveState();
+      return entry.water;
+    }
+
+    function renderHydrationCard(dateIso) {
+      const day = dateIso || selectedHealthDate || new Date().toISOString().slice(0, 10);
+      const entry = (state.health || []).find((x) => x && x.date === day);
+      const curL = Number(entry?.water || 0);
+      const tgt = getHydrationTarget(day);
+      const pct = Math.min(100, Math.round((curL / (tgt.liters || 2)) * 100));
+      const vEl = document.getElementById('hydrationValTxt');
+      const bEl = document.getElementById('hydrationTargetBadge');
+      const sEl = document.getElementById('hydrationDaySub');
+      const fEl = document.getElementById('hydrationBarFill');
+      if (vEl) vEl.textContent = `${curL.toFixed(2).replace('.', ',')} L`;
+      if (bEl) bEl.textContent = `Obj. ${tgt.liters.toFixed(1).replace('.', ',')} L · ${tgt.reason}`;
+      if (sEl) {
+        const dt = new Date(day + 'T12:00:00');
+        const todayIso = new Date().toISOString().slice(0, 10);
+        sEl.textContent = (day === todayIso ? 'Aujourd’hui · ' : dt.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ') + `${pct}%`;
+      }
+      if (fEl) {
+        fEl.style.width = `${pct}%`;
+        fEl.style.background = pct >= 100 ? '#34d399' : '#22d3ee';
+      }
+    }
+
+    function getHealthPeriodWindow() {
+      const d = new Date((healthAnchorDate || new Date().toISOString().slice(0, 10)) + 'T12:00:00');
+      const today = new Date(); today.setHours(12, 0, 0, 0);
+      if (healthNavMode === 'year') {
+        const yr = d.getFullYear();
+        return {
+          mode: 'year',
+          minIso: `${yr}-01-01`,
+          maxIso: `${yr}-12-31`,
+          label: `${yr}`,
+          badge: `Année ${yr}`,
+          canNext: yr < today.getFullYear()
+        };
+      }
+      if (healthNavMode === 'month') {
+        const yr = d.getFullYear(), mo = d.getMonth();
+        const start = new Date(yr, mo, 1, 12);
+        const end = new Date(yr, mo + 1, 0, 12);
+        const lbl = start.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+        return {
+          mode: 'month',
+          minIso: isoLocal(start),
+          maxIso: isoLocal(end),
+          label: lbl.charAt(0).toUpperCase() + lbl.slice(1),
+          badge: lbl.charAt(0).toUpperCase() + lbl.slice(1),
+          canNext: (yr < today.getFullYear()) || (yr === today.getFullYear() && mo < today.getMonth())
+        };
+      }
+      // week (Lun → Dim)
+      const wd = (d.getDay() + 6) % 7;
+      const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - wd, 12);
+      const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6, 12);
+      const sLbl = mon.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace('.', '');
+      const eLbl = sun.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
+      return {
+        mode: 'week',
+        minIso: isoLocal(mon),
+        maxIso: isoLocal(sun),
+        label: `${sLbl} – ${eLbl}`,
+        badge: 'Semaine',
+        canNext: isoLocal(sun) < isoLocal(today)
+      };
+    }
+
+    function buildHealthSeries(allDesc, win) {
+      const w = win || getHealthPeriodWindow();
+      const filtered = (allDesc || [])
+        .filter((x) => x && x.date >= w.minIso && x.date <= w.maxIso)
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      if (w.mode !== 'year') return filtered;
+      // Agrégation 12 mois (Jan → Déc) pour comparaison de tendances sans scroll
+      const yr = w.minIso.slice(0, 4);
+      const months = [];
+      for (let mo = 1; mo <= 12; mo++) {
+        const prefix = `${yr}-${String(mo).padStart(2, '0')}`;
+        const rows = filtered.filter((x) => String(x.date).startsWith(prefix));
+        const agg = { date: `${prefix}-01`, _label: new Date(Number(yr), mo - 1, 15, 12).toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''), _count: rows.length };
+        HEALTH_METRICS.forEach((m) => {
+          const vals = rows.map((r) => (r[m.key] != null && r[m.key] !== '' ? Number(r[m.key]) : null)).filter((v) => v != null && Number.isFinite(v));
+          agg[m.key] = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+        });
+        months.push(agg);
+      }
+      return months;
     }
 
     function renderMiniSparkSvg(series, m) {
@@ -4459,10 +4616,15 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       const mainEl = document.getElementById('healthMainChart');
       const gridEl = document.getElementById('healthMiniGrid');
       if (!mainEl || !gridEl) return;
+      const w = getHealthPeriodWindow();
+      const badgeEl = document.getElementById('healthChartPeriodBadge');
+      if (badgeEl) badgeEl.textContent = w.badge;
+
       const list = Array.isArray(allDesc) ? allDesc : [...(state.health || [])].sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
-      const series = buildHealthSeries(list, healthChartRange);
-      if (!series.length) {
-        mainEl.innerHTML = `<div class="muted" style="padding:12px 0;text-align:center;">Aucune donnée santé sur cette période.</div>`;
+      const series = buildHealthSeries(list, w);
+      const hasAnyData = series.some((d) => HEALTH_METRICS.some((km) => d[km.key] != null && d[km.key] !== ''));
+      if (!series.length || !hasAnyData) {
+        mainEl.innerHTML = `<div class="muted" style="padding:14px 0;text-align:center;">Aucune donnée santé sur « ${esc(w.label)} ». Utilise ‹ › pour changer de période.</div>`;
         gridEl.innerHTML = '';
         return;
       }
@@ -4494,11 +4656,11 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
 
       let geom = '';
       if (m.kind === 'bar') {
-        const bw = Math.max(8, Math.min(26, (plotW / Math.max(1, series.length)) * 0.56));
+        const bw = Math.max(6, Math.min(26, (plotW / Math.max(1, series.length)) * 0.56));
         geom = vals.map((v, i) => {
           if (v == null) return '';
           const cx = xOf(i), y = yOf(v), bh = Math.max(2, pt + plotH - y);
-          const lbl = series.length <= 10 ? `<text x="${cx.toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="8.5" font-weight="600">${esc(m.fmtShort(v))}</text>` : '';
+          const lbl = series.length <= 12 ? `<text x="${cx.toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="8" font-weight="600">${esc(m.fmtShort(v))}</text>` : '';
           return `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${m.color}" fill-opacity="0.78"/>${lbl}`;
         }).join('');
       } else {
@@ -4510,21 +4672,25 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
         const line = solid.length >= 2 ? `<polyline fill="none" stroke="${m.color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${linePts}"/>` : '';
         const dots = solid.map((p) => `
           <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="#090c12" stroke="${m.color}" stroke-width="2"/>
-          ${series.length <= 10 ? `<text x="${p.x.toFixed(1)}" y="${(p.y - 7).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="8.5" font-weight="600">${esc(m.fmtShort(p.v))}</text>` : ''}
+          ${series.length <= 12 ? `<text x="${p.x.toFixed(1)}" y="${(p.y - 7).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="8" font-weight="600">${esc(m.fmtShort(p.v))}</text>` : ''}
         `).join('');
         geom = area + line + dots;
       }
 
       const xLabels = series.map((d, i) => {
+        if (w.mode === 'year') {
+          if (i % 2 !== 0 && i !== 11) return '';
+          return `<text x="${xOf(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#64748b" font-size="8.5">${esc(d._label || '')}</text>`;
+        }
         if (series.length > 10 && i % Math.ceil(series.length / 7) !== 0 && i !== series.length - 1) return '';
         const dt = new Date(d.date + (String(d.date).length === 10 ? 'T12:00:00' : ''));
-        const lbl = dt.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }).replace('.', '');
+        const lbl = dt.toLocaleDateString('fr-FR', { weekday: w.mode === 'week' ? 'short' : undefined, day: 'numeric' }).replace('.', '');
         return `<text x="${xOf(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#64748b" font-size="8.5">${esc(lbl)}</text>`;
       }).join('');
 
       mainEl.innerHTML = `
         <div class="hl-main-head">
-          <div class="hl-main-title" style="color:${m.color};">${esc(m.label)}</div>
+          <div class="hl-main-title" style="color:${m.color};">${esc(m.label)}${w.mode === 'year' ? ' (moy. / mois)' : ''}</div>
           <div class="hl-main-stats">
             ${avg != null ? `<span>Moy. <strong style="color:#f1f5f9;">${esc(m.fmt(avg))}</strong></span>` : ''}
             ${minRaw != null && maxRaw != null ? `<span>Min ${esc(m.fmtShort(minRaw))} · Max ${esc(m.fmtShort(maxRaw))}</span>` : ''}
@@ -4550,7 +4716,7 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
               <span class="hl-mini-val" style="color:${lastV != null ? km.color : '#64748b'};">${lastV != null ? esc(km.fmtShort(lastV)) : '—'}</span>
             </div>
             ${renderMiniSparkSvg(series, km)}
-            <div class="hl-mini-sub">${avgV != null ? `Moy. ${esc(km.fmt(avgV))} · ${kv.length}j` : 'Aucune donnée'}</div>
+            <div class="hl-mini-sub">${avgV != null ? `Moy. ${esc(km.fmt(avgV))} · ${kv.length}${w.mode === 'year' ? 'm' : 'j'}` : 'Aucune donnée'}</div>
           </button>
         `;
       }).join('');
@@ -4563,12 +4729,43 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       });
     }
 
-    document.getElementById('healthRangeBtns')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-hl-range]');
-      if (!btn) return;
-      healthChartRange = Number(btn.dataset.hlRange) || 7;
-      document.querySelectorAll('#healthRangeBtns .hl-range-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      renderHealthCharts();
+    // Navigation globale Semaine / Mois / Année + flèches ‹ ›
+    document.querySelectorAll('[data-hnav]').forEach((b) => b.addEventListener('click', () => {
+      healthNavMode = b.dataset.hnav;
+      document.querySelectorAll('[data-hnav]').forEach((x) => x.classList.toggle('active', x === b));
+      renderHealth();
+    }));
+    document.getElementById('btnHealthPrev')?.addEventListener('click', () => {
+      const d = new Date((healthAnchorDate || new Date().toISOString().slice(0, 10)) + 'T12:00:00');
+      if (healthNavMode === 'year') d.setFullYear(d.getFullYear() - 1);
+      else if (healthNavMode === 'month') d.setMonth(d.getMonth() - 1);
+      else d.setDate(d.getDate() - 7);
+      healthAnchorDate = isoLocal(d);
+      selectedHealthDate = null;
+      renderHealth();
+    });
+    document.getElementById('btnHealthNext')?.addEventListener('click', () => {
+      const w = getHealthPeriodWindow();
+      if (!w.canNext) return;
+      const d = new Date((healthAnchorDate || new Date().toISOString().slice(0, 10)) + 'T12:00:00');
+      if (healthNavMode === 'year') d.setFullYear(d.getFullYear() + 1);
+      else if (healthNavMode === 'month') d.setMonth(d.getMonth() + 1);
+      else d.setDate(d.getDate() + 7);
+      const todayIso = isoLocal(new Date());
+      healthAnchorDate = isoLocal(d) > todayIso ? todayIso : isoLocal(d);
+      selectedHealthDate = null;
+      renderHealth();
+    });
+
+    // Boutons hydratation rapide (-250 / +250 / +500 ml)
+    document.querySelectorAll('[data-water-delta]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const delta = Number(btn.dataset.waterDelta) || 0;
+        const day = selectedHealthDate || isoLocal(new Date());
+        const nextVal = addWaterToDate(day, delta, 'add');
+        renderHealth();
+        toast(`💧 ${nextVal.toFixed(2).replace('.', ',')} L enregistrés`);
+      });
     });
 
     function openHealthModal() {
@@ -5257,8 +5454,9 @@ Dernière séance sport : ${lastW}.
       const apiKey = getSavedApiKey();
       if (!apiKey || apiKey.length < 12) return { ok: false, error: 'Clé Gemini manquante' };
       const prompt = `Identifie très rapidement ce que tu vois dans cette assiette en français.
+Si un verre/bouteille d'eau, thé, tisane, bouillon ou soupe est visible, estime son volume d'eau en litres dans "waterL" (ex: 0.25), sinon 0.
 Réponds UNIQUEMENT par ce JSON court (aucun calcul nutritionnel) :
-{"name":"nom court du repas","items":["Aliment 1 (~portion estimée)","Aliment 2 (~portion)"]}`;
+{"name":"nom court du repas","items":["Aliment 1 (~portion estimée)","Aliment 2 (~portion)"],"waterL":0}`;
       const res = await callGeminiWithFallback({
         contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: imageBase64 } }] }]
       }, apiKey, { fastFirst: true, timeoutMs: 12000, json: true });
@@ -5289,8 +5487,14 @@ Réponds UNIQUEMENT par ce JSON court (aucun calcul nutritionnel) :
       state.meals.unshift(meal);
       saveState();
       document.getElementById('mealVerifyModal').classList.add('hidden');
+      const wL = Number(window._pendingMealWaterL || 0);
+      window._pendingMealWaterL = 0;
+      if (wL > 0 && typeof addWaterToDate === 'function') {
+        addWaterToDate(meal.date, wL, 'add');
+        if (typeof renderHydrationCard === 'function') renderHydrationCard(meal.date);
+      }
       renderNutrition();
-      toast('Repas enregistré — calcul des 33 nutriments…');
+      toast(wL > 0 ? `Repas + 💧 ${wL.toFixed(2).replace('.', ',')} L ajoutés !` : 'Repas enregistré — calcul des 33 nutriments…');
 
       const descForAi = `${finalName}${itemsText ? ' : ' + itemsText.replace(/\n+/g, ', ') : ''}`;
       const parsed = await estimateMealWithGemini({ description: descForAi });
@@ -5353,8 +5557,10 @@ Unités : prot/carb/fat/fib/omega3/omega6 en g ; vitC/vitE/b1/b2/b3/b5/b6/ca/mg/
         clearInterval(tick);
         st.classList.add('hidden');
         if (det.ok) {
+          window._pendingMealWaterL = Math.max(0, Math.min(2, Number(det.data?.waterL || 0)));
           openMealVerifyModal(det.data, b64);
         } else {
+          window._pendingMealWaterL = 0;
           openMealVerifyModal({ name: '', items: [] }, b64, `⚠️ Détection auto impossible (${det.error || 'délai dépassé'}). Dicte ou écris simplement ce que tu as mangé ci-dessous.`);
         }
       } catch (err) {
@@ -6072,6 +6278,24 @@ Modèles du catalogue (state.templates) : ${JSON.stringify(tpls)}`;
       let actions = null;
       let memoryFacts = [];
 
+      let waterLog = null;
+      const waMatch = cleanText.match(/```omni_water\s*([\s\S]*?)```/i);
+      if (waMatch) {
+        try {
+          const obj = JSON.parse(waMatch[1].trim());
+          if (obj && (obj.liters != null || obj.target != null)) {
+            waterLog = {
+              liters: obj.liters != null ? Number(obj.liters) : null,
+              mode: obj.mode === 'set' ? 'set' : 'add',
+              date: /^\d{4}-\d{2}-\d{2}$/.test(String(obj.date || '')) ? String(obj.date) : new Date().toISOString().slice(0, 10),
+              target: obj.target != null ? Number(obj.target) : null,
+              reason: String(obj.reason || 'Coach IA').slice(0, 40)
+            };
+            cleanText = cleanText.replace(waMatch[0], '').trim();
+          }
+        } catch (e) {}
+      }
+
       const mMatch = cleanText.match(/```omni_memory\s*([\s\S]*?)```/i);
       if (mMatch) {
         try {
@@ -6161,7 +6385,7 @@ Modèles du catalogue (state.templates) : ${JSON.stringify(tpls)}`;
         } catch (e) {}
       }
 
-      return { cleanText, generated, planning, actions, memoryFacts };
+      return { cleanText, generated, planning, actions, memoryFacts, waterLog };
     }
 
     function localBuildPlanning() {
@@ -6242,6 +6466,11 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
 - COURS COLLECTIFS FIFTY NINE : Échirolles/Comboire Lun–Jeu (midi 12h15 ou soir 17h15–19h45) + Chavant le Vendredi TT (09h00 Gym Douce, 12h15 Mets'Up, 18h00 Cross Training, 18h30 Pilates). N'hésite PAS à en proposer activement dans les plannings et conseils quand ça colle aux objectifs (ex : **Yoga / Balance / Pilates / Gym Douce** pour souplesse, équilibre & récup ; **Body Barre / Core Training / CAF / Mets'Up** pour renfo & danse ; **HIIT / Circuit Boxing / Biking / Renfo Boxing / Cross Training** pour cardio & explosivité).
 - CRÉNEAUX SÉPARÉS : quand il y a 2 activités le même jour (ex : Pilates + Danse, ou midi + soir), crée TOUJOURS **2 créneaux distincts** avec la même date plutôt que de les fusionner en un seul libellé.
 - SÉANCE ÉCOURTÉE / INCOMPLÈTE : si la dernière séance contient des exos \`PASSÉS/NON FAITS\` ou moins d'exos/durée que prévu (ex : \`3/7 exos\`), **demande-lui TOUJOURS brièvement pourquoi** (manque de temps ? machine occupée ? manque de force / fatigue ? gêne ?) avant de conclure ou de reprogrammer la suite.
+- HYDRATATION AUTO : dès que Marine mentionne qu'elle a bu de l'eau, une gourde, une tisane ou un bouillon (ex : « j'ai bu 500 ml », « 2 verres d'eau »), OU si tu estimes pertinent d'ajuster son objectif d'eau du jour (ex : grosse séance, chaleur, transit fragile), ajoute un bloc :
+\`\`\`omni_water
+{"liters":0.5,"mode":"add","date":"YYYY-MM-DD"}
+\`\`\`
+(ou ajoute \`"target":2.8,"reason":"Forte chaleur"\` pour ajuster l'objectif du jour ; \`"mode":"set"\` si elle donne son total de la journée).
 - MÉMOIRE DURABLE : dès que Marine mentionne un fait durable utile pour le futur (blessure, gêne, contrainte horaire, exercice aimé/détesté, objectif ou décision), ajoute à la toute fin un bloc :
 \`\`\`omni_memory
 {"facts":["fait court et précis daté si pertinent"]}
@@ -6298,10 +6527,23 @@ N'en mets PAS pour des banalités.`;
             });
             if (state.coachMemory.length > 30) state.coachMemory = state.coachMemory.slice(-30);
           }
+          let waterNote = '';
+          if (parsed.waterLog) {
+            const wl = parsed.waterLog;
+            if (wl.liters != null && Number.isFinite(wl.liters) && wl.liters >= 0 && typeof addWaterToDate === 'function') {
+              const totalL = addWaterToDate(wl.date, wl.liters, wl.mode);
+              waterNote += `\n\n> 💧 Hydratation mise à jour : **${totalL.toFixed(2).replace('.', ',')} L** (${wl.date})`;
+            }
+            if (wl.target != null && Number.isFinite(wl.target) && wl.target >= 1 && wl.target <= 6) {
+              state.hydrationTargetOverride = { date: wl.date, liters: wl.target, reason: wl.reason || 'Coach IA' };
+              waterNote += `\n\n> 💧 Objectif eau ajusté : **${wl.target.toFixed(1).replace('.', ',')} L** (${wl.reason || 'Coach IA'})`;
+            }
+            if (typeof renderHealth === 'function') renderHealth();
+          }
           const memNote = parsed.memoryFacts && parsed.memoryFacts.length ? `\n\n_Mémoire mise à jour (${parsed.memoryFacts.length})_` : '';
           state.chat[pendingIdx] = {
             role: 'ai',
-            text: (parsed.cleanText || (parsed.generated ? "Voici ma proposition de séance modifiable :" : "Voici ma proposition de planning modifiable :")) + memNote,
+            text: (parsed.cleanText || (parsed.generated ? "Voici ma proposition de séance modifiable :" : "Voici ma proposition de planning modifiable :")) + waterNote + memNote,
             generated: parsed.generated,
             planning: parsed.planning,
             actions: parsed.actions
