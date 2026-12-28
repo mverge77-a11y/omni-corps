@@ -740,40 +740,59 @@
          ONGLET 2 : SÉANCES (Catalogue par catégorie + Compteurs)
          ================================================================== -->
     <main id="view-sessions" class="view hidden">
-      <div class="card" style="padding:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; border-color:rgba(167,139,250,0.3); background:linear-gradient(135deg, rgba(167,139,250,0.12), rgba(52,211,153,0.06));">
-        <div>
-          <div style="font-size:0.88rem; font-weight:700;">Mon planning prévu</div>
-          <div class="muted" style="font-size:0.73rem;">Séances planifiées avec le Coach IA &amp; tes pauses</div>
-        </div>
-        <button type="button" class="btn btn-xs btn-primary" id="btnOpenPlanning">Ouvrir ›</button>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Catalogue des séances</h2>
-          <button type="button" class="btn btn-xs btn-primary" id="btnOpenNewTemplate">+ Modèle</button>
-        </div>
-        <div class="chip-strip" id="catalogCatStrip" style="margin-bottom:10px;"></div>
-        <div id="catalogList"></div>
+      <div class="seg-tabs" role="tablist">
+        <button type="button" class="seg-btn active" id="segSessMain">Séances &amp; Lieux</button>
+        <button type="button" class="seg-btn" id="segSessExLib">Bibliothèque exos</button>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Mémo réglages machines</h2>
+      <div id="sessionsPaneMain">
+        <div class="card" style="padding:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; border-color:rgba(167,139,250,0.3); background:linear-gradient(135deg, rgba(167,139,250,0.12), rgba(52,211,153,0.06));">
+          <div>
+            <div style="font-size:0.88rem; font-weight:700;">Mon planning prévu</div>
+            <div class="muted" style="font-size:0.73rem;">Séances planifiées avec le Coach IA &amp; tes pauses</div>
+          </div>
+          <button type="button" class="btn btn-xs btn-primary" id="btnOpenPlanning">Ouvrir ›</button>
         </div>
-        <div id="machineMemoList"></div>
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Catalogue des séances</h2>
+            <button type="button" class="btn btn-xs btn-primary" id="btnOpenNewTemplate">+ Modèle</button>
+          </div>
+          <div class="chip-strip" id="catalogCatStrip" style="margin-bottom:10px;"></div>
+          <div id="catalogList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Mémo réglages machines</h2>
+          </div>
+          <div id="machineMemoList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Mes lieux &amp; salles (Fifty Nine)</h2>
+            <button type="button" class="btn btn-xs btn-ghost" id="btnEditLocations">Modifier</button>
+          </div>
+          <div id="locationsSummaryBox" style="font-size:0.78rem; color:var(--text-secondary);"></div>
+          <div id="locationsEditBox" class="hidden" style="margin-top:8px; display:flex; flex-direction:column; gap:7px;">
+            <div><label class="label" for="locHomeMain">Logement principal</label><input id="locHomeMain" class="input" /></div>
+            <div><label class="label" for="locHomeSec">Logement secondaire</label><input id="locHomeSec" class="input" /></div>
+            <div><label class="label" for="locWorkNote">Travail / Télétravail</label><input id="locWorkNote" class="input" placeholder="Ex : Pont-de-Claix, télétravail mardi/jeudi" /></div>
+            <button type="button" class="btn btn-xs btn-emerald" id="btnSaveLocations">Enregistrer</button>
+          </div>
+        </div>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Mes lieux &amp; salles (Fifty Nine)</h2>
-          <button type="button" class="btn btn-xs btn-ghost" id="btnEditLocations">Modifier</button>
-        </div>
-        <div id="locationsSummaryBox" style="font-size:0.78rem; color:var(--text-secondary);"></div>
-        <div id="locationsEditBox" class="hidden" style="margin-top:8px; display:flex; flex-direction:column; gap:7px;">
-          <div><label class="label" for="locHomeMain">Logement principal</label><input id="locHomeMain" class="input" /></div>
-          <div><label class="label" for="locHomeSec">Logement secondaire</label><input id="locHomeSec" class="input" /></div>
-          <div><label class="label" for="locWorkNote">Travail / Télétravail</label><input id="locWorkNote" class="input" placeholder="Ex : Pont-de-Claix, télétravail mardi/jeudi" /></div>
-          <button type="button" class="btn btn-xs btn-emerald" id="btnSaveLocations">Enregistrer</button>
+      <div id="sessionsPaneExLib" class="hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Bibliothèque d’exercices</h2>
+            <span class="pill pill-dim" id="exLibCountPill" style="font-size:0.68rem;">0 exo</span>
+          </div>
+          <input id="exLibSearch" class="input" placeholder="Rechercher un exercice (ex : leg curl, RDL, chest…)" style="margin-bottom:9px;" />
+          <div class="chip-strip" id="exLibMuscleStrip" style="margin-bottom:10px;"></div>
+          <div id="exLibList"></div>
         </div>
       </div>
     </main>
@@ -1419,6 +1438,21 @@
       </div>
       <div class="modal-body" id="swapExBody"></div>
     </div>
+  </div>
+
+  <!-- ====================================================================
+       PLEINE PAGE : FICHE & ÉVOLUTION D'UN EXERCICE (Charges, Réglages, Guide FR)
+       ==================================================================== -->
+  <div id="exDetailOverlay" class="fullpage-detail hidden" role="dialog" aria-modal="true">
+    <div class="fullpage-head">
+      <button type="button" class="btn btn-xs btn-ghost" data-close="exDetailOverlay">← Retour</button>
+      <div style="min-width:0; flex:1; text-align:center;">
+        <h3 class="card-title" id="exDetailTitle" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Exercice</h3>
+        <div class="muted" id="exDetailSub" style="font-size:0.7rem;"></div>
+      </div>
+      <div style="width:62px;"></div>
+    </div>
+    <div class="fullpage-body" id="exDetailBody"></div>
   </div>
 
   <!-- ====================================================================
@@ -3355,6 +3389,216 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
        ONGLET 2 : SÉANCES (Catalogue par catégorie + Compteurs + Réglages)
        ====================================================================== */
     let catalogCat = 'all';
+    let exLibMuscle = 'all';
+    let exLibQuery = '';
+
+    function parseWeightKg(raw) {
+      const s = String(raw || '').toLowerCase().replace(',', '.').trim();
+      if (!s || /pdc|corps|body/i.test(s)) return null;
+      const m = s.match(/(\d+(?:\.\d+)?)/);
+      return m ? Number(m[1]) : null;
+    }
+
+    function buildExLibrary() {
+      const map = new Map();
+      const touch = (name, muscle, machine) => {
+        const clean = String(name || '').trim();
+        if (!clean) return null;
+        const key = clean.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, { key, name: clean, muscle: muscle || 'core', machine: machine || '', sessions: [], maxKg: null, lastKg: null });
+        }
+        const entry = map.get(key);
+        if (!entry.muscle && muscle) entry.muscle = muscle;
+        if (!entry.machine && machine && !/noter charge/i.test(machine)) entry.machine = machine;
+        return entry;
+      };
+
+      // 1) Exercices réalisés (historique chronologique)
+      const chronLogs = [...(state.logs || [])].sort((a, b) => new Date(a.date) - new Date(b.date));
+      chronLogs.forEach((lg) => {
+        (lg.exercises || []).forEach((ex) => {
+          const entry = touch(ex.name, ex.muscle, ex.machine);
+          if (!entry) return;
+          if (ex.machine && !/noter charge/i.test(ex.machine)) entry.machine = ex.machine;
+          const weights = (Array.isArray(ex.setsDetail) ? ex.setsDetail : [])
+            .map((s) => parseWeightKg(s.weight))
+            .filter((v) => v != null && Number.isFinite(v));
+          const maxSessionKg = weights.length ? Math.max(...weights) : parseWeightKg(ex.weight);
+          if (maxSessionKg != null) {
+            entry.lastKg = maxSessionKg;
+            if (entry.maxKg == null || maxSessionKg > entry.maxKg) entry.maxKg = maxSessionKg;
+          }
+          entry.sessions.push({
+            date: String(lg.date || '').slice(0, 10),
+            workoutName: lg.name || 'Séance',
+            maxKg: maxSessionKg,
+            machine: ex.machine || '',
+            note: ex.note || '',
+            setsDetail: Array.isArray(ex.setsDetail) ? ex.setsDetail : [],
+            doneSets: ex.doneSets || 0,
+            totalSets: ex.totalSets || 0
+          });
+        });
+      });
+
+      // 2) Exercices des modèles & alternatives
+      (state.templates || []).forEach((t) => (t.exercises || []).forEach((ex) => touch(ex.name, ex.muscle, ex.machine)));
+      if (typeof EXERCISE_ALTS === 'object' && EXERCISE_ALTS) {
+        Object.entries(EXERCISE_ALTS).forEach(([mKey, list]) => list.forEach((a) => touch(a.name, mKey, '')));
+      }
+
+      return [...map.values()].sort((a, b) => {
+        if (b.sessions.length !== a.sessions.length) return b.sessions.length - a.sessions.length;
+        return a.name.localeCompare(b.name, 'fr');
+      });
+    }
+
+    function renderExLibrary() {
+      const strip = document.getElementById('exLibMuscleStrip');
+      const listEl = document.getElementById('exLibList');
+      const pillEl = document.getElementById('exLibCountPill');
+      if (!strip || !listEl) return;
+
+      const tabs = [['all', 'Tous'], ...Object.entries(MUSCLE_LABELS)];
+      strip.innerHTML = tabs.map(([k, lbl]) =>
+        `<button type="button" class="filter-chip ${exLibMuscle === k ? 'active' : ''}" data-exm="${k}">${lbl}</button>`
+      ).join('');
+      strip.querySelectorAll('[data-exm]').forEach((b) => b.addEventListener('click', () => {
+        exLibMuscle = b.dataset.exm;
+        renderExLibrary();
+      }));
+
+      const q = exLibQuery.trim().toLowerCase();
+      const all = buildExLibrary();
+      const filtered = all.filter((e) => {
+        if (exLibMuscle !== 'all' && e.muscle !== exLibMuscle) return false;
+        if (q && !e.name.toLowerCase().includes(q) && !(MUSCLE_LABELS[e.muscle] || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (pillEl) pillEl.textContent = `${filtered.length} exo${filtered.length > 1 ? 's' : ''}`;
+
+      listEl.innerHTML = filtered.length ? filtered.map((e) => {
+        const meta = [
+          MUSCLE_LABELS[e.muscle] || e.muscle || '',
+          e.sessions.length ? `${e.sessions.length} séance${e.sessions.length > 1 ? 's' : ''}` : 'Non fait',
+          e.machine ? `⚙ ${e.machine.slice(0, 26)}` : ''
+        ].filter(Boolean).join(' · ');
+        return `
+          <button type="button" class="gh-row" data-open-ex="${esc(e.name)}">
+            <div class="gh-row-l">
+              <div class="gh-row-title">${esc(e.name)}</div>
+              <div class="gh-row-meta">${esc(meta)}</div>
+            </div>
+            <div class="gh-row-r">
+              <div class="gh-row-nums">
+                <span class="gh-row-main" style="color:${e.maxKg != null ? 'var(--emerald)' : '#64748b'};">${e.maxKg != null ? `${String(e.maxKg).replace('.', ',')} kg` : '—'}</span>
+                <span class="gh-row-sub">${e.sessions.length ? 'PR charge' : 'Voir guide'}</span>
+              </div>
+              <span class="gh-chev">›</span>
+            </div>
+          </button>
+        `;
+      }).join('') : `<div class="muted" style="text-align:center;padding:12px 0;">Aucun exercice trouvé.</div>`;
+
+      listEl.querySelectorAll('[data-open-ex]').forEach((b) => b.addEventListener('click', () => openExDetail(b.dataset.openEx)));
+    }
+
+    function openExDetail(exName) {
+      const all = buildExLibrary();
+      const entry = all.find((x) => x.key === String(exName || '').trim().toLowerCase());
+      if (!entry) return;
+      document.getElementById('exDetailTitle').textContent = entry.name;
+      document.getElementById('exDetailSub').textContent = `${MUSCLE_LABELS[entry.muscle] || entry.muscle || ''} · ${entry.sessions.length} séance${entry.sessions.length > 1 ? 's' : ''}`;
+
+      const pts = entry.sessions.filter((s) => s.maxKg != null);
+      let chartHtml = '';
+      if (pts.length) {
+        const W = 310, H = 136, pl = 18, pr = 18, pt = 22, pb = 24;
+        const plotW = W - pl - pr, plotH = H - pt - pb;
+        const vals = pts.map((p) => p.maxKg);
+        let yMin = Math.min(...vals), yMax = Math.max(...vals);
+        const pad = (yMax - yMin) * 0.25 || 2;
+        yMin = Math.max(0, yMin - pad);
+        yMax = yMax + pad;
+        const xOf = (i) => pts.length > 1 ? pl + (i * plotW) / (pts.length - 1) : W / 2;
+        const yOf = (v) => pt + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+        const linePts = pts.map((p, i) => `${xOf(i).toFixed(1)},${yOf(p.maxKg).toFixed(1)}`).join(' ');
+        const areaPts = pts.length >= 2 ? `${xOf(0).toFixed(1)},${(pt + plotH).toFixed(1)} ${linePts} ${xOf(pts.length - 1).toFixed(1)},${(pt + plotH).toFixed(1)}` : '';
+        const dots = pts.map((p, i) => `
+          <circle cx="${xOf(i).toFixed(1)}" cy="${yOf(p.maxKg).toFixed(1)}" r="3.6" fill="#090c12" stroke="#34d399" stroke-width="2"/>
+          <text x="${xOf(i).toFixed(1)}" y="${(yOf(p.maxKg) - 7).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="8.5" font-weight="700">${String(p.maxKg).replace('.', ',')}kg</text>
+          <text x="${xOf(i).toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="#64748b" font-size="8">${esc(p.date.slice(5).split('-').reverse().join('/'))}</text>
+        `).join('');
+        chartHtml = `
+          <div class="detail-section">
+            <div class="detail-sec-title">Évolution de la charge (max par séance)</div>
+            <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;overflow:visible;">
+              <line x1="${pl}" y1="${pt + plotH}" x2="${W - pr}" y2="${pt + plotH}" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+              ${areaPts ? `<polygon points="${areaPts}" fill="#34d399" fill-opacity="0.14"/>` : ''}
+              ${pts.length >= 2 ? `<polyline fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${linePts}"/>` : ''}
+              ${dots}
+            </svg>
+          </div>
+        `;
+      } else {
+        chartHtml = `<div class="detail-section"><div class="detail-sec-title">Évolution de la charge</div><div class="muted" style="font-size:0.78rem;">Aucune charge numérique enregistrée pour cet exo pour l’instant. Note tes charges en mode Live pour voir ta courbe grimper !</div></div>`;
+      }
+
+      const tip = getTipFor(entry.name);
+      const ytQuery = tip.yt + (/francais|français/i.test(tip.yt) ? '' : ' francais');
+      const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(ytQuery)}`;
+      const histHtml = [...entry.sessions].reverse().map((s) => `
+        <div style="padding:7px 0; border-bottom:1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem;">
+            <strong style="color:#f1f5f9;">${new Date(s.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday:'short', day:'numeric', month:'short' })}</strong>
+            <span style="font-family:var(--font-mono); color:var(--emerald);">${s.maxKg != null ? `${String(s.maxKg).replace('.', ',')} kg` : `${s.doneSets || 1}/${s.totalSets || 1} sér.`}</span>
+          </div>
+          ${s.setsDetail.length ? `<div style="font-size:0.72rem; color:#94a3b8; font-family:var(--font-mono); margin-top:2px;">${s.setsDetail.map((sd, i) => `S${i+1}: ${esc(sd.weight||'PDC')}×${esc(sd.reps||'')}`).join(' · ')}</div>` : ''}
+          ${s.machine ? `<div style="font-size:0.72rem; color:#c4b5fd; font-family:var(--font-mono); margin-top:2px;">⚙ ${esc(s.machine)}</div>` : ''}
+          ${s.note ? `<div style="font-size:0.75rem; color:#cbd5e1; margin-top:3px;">${esc(s.note)}</div>` : ''}
+        </div>
+      `).join('') || `<div class="muted" style="font-size:0.78rem;">Pas encore réalisé.</div>`;
+
+      document.getElementById('exDetailBody').innerHTML = `
+        <div class="grid-3" style="margin-bottom:10px;">
+          <div class="kpi-box"><div class="kpi-val" style="color:var(--emerald);">${entry.maxKg != null ? `${String(entry.maxKg).replace('.', ',')} kg` : '—'}</div><div class="kpi-lbl">Record (PR)</div></div>
+          <div class="kpi-box"><div class="kpi-val" style="color:var(--sky);">${entry.lastKg != null ? `${String(entry.lastKg).replace('.', ',')} kg` : '—'}</div><div class="kpi-lbl">Dernière</div></div>
+          <div class="kpi-box"><div class="kpi-val" style="color:var(--lavender);">${entry.sessions.length}</div><div class="kpi-lbl">Séances</div></div>
+        </div>
+        ${entry.machine ? `<div class="detail-section" style="padding:8px 11px;"><span style="font-size:0.78rem; color:#c4b5fd; font-family:var(--font-mono);">⚙ Dernier réglage : ${esc(entry.machine)}</span></div>` : ''}
+        ${chartHtml}
+        <div class="detail-section">
+          <div class="detail-sec-title">Guide technique</div>
+          <ul style="margin:4px 0 8px 0; padding-left:16px; font-size:0.8rem; color:#cbd5e1;">${tip.cues.map((c) => `<li style="margin-bottom:3px;">${esc(c)}</li>`).join('')}</ul>
+          <a href="${ytUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-ghost" style="width:100%;">▶ Démo YouTube (FR) ↗</a>
+        </div>
+        <div class="detail-section">
+          <div class="detail-sec-title">Historique (${entry.sessions.length})</div>
+          ${histHtml}
+        </div>
+      `;
+      document.getElementById('exDetailOverlay').classList.remove('hidden');
+    }
+
+    document.getElementById('segSessMain')?.addEventListener('click', () => {
+      document.getElementById('segSessMain').classList.add('active');
+      document.getElementById('segSessExLib').classList.remove('active');
+      document.getElementById('sessionsPaneMain').classList.remove('hidden');
+      document.getElementById('sessionsPaneExLib').classList.add('hidden');
+    });
+    document.getElementById('segSessExLib')?.addEventListener('click', () => {
+      document.getElementById('segSessExLib').classList.add('active');
+      document.getElementById('segSessMain').classList.remove('active');
+      document.getElementById('sessionsPaneExLib').classList.remove('hidden');
+      document.getElementById('sessionsPaneMain').classList.add('hidden');
+      renderExLibrary();
+    });
+    document.getElementById('exLibSearch')?.addEventListener('input', (e) => {
+      exLibQuery = e.target.value;
+      renderExLibrary();
+    });
+
     function renderSessions() {
       const strip = document.getElementById('catalogCatStrip');
       const tabs = [['all', 'Tout'], ...Object.entries(CATEGORIES).map(([k, v]) => [k, v.label])];
