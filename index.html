@@ -1474,11 +1474,11 @@
     function hasValidKey() {
       return getSavedApiKey().length >= 12;
     }
-    const GEMINI_MODELS = ['gemini-helium', 'gemini-3.5-flash-lite'];
-    const GEMINI_FAST_MODELS = ['gemini-3.5-flash-lite', 'gemini-helium'];
+    const GEMINI_MODELS = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+    const GEMINI_FAST_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-helium'];
     async function callGeminiWithFallback(payload, apiKey, opts = {}) {
       const models = opts.fastFirst ? GEMINI_FAST_MODELS : GEMINI_MODELS;
-      const timeoutMs = Number(opts.timeoutMs) || (opts.fastFirst ? 14000 : 25000);
+      const timeoutMs = Number(opts.timeoutMs) || (opts.fastFirst ? 12000 : 18000);
       const bodyObj = opts.json
         ? { ...payload, generationConfig: { ...(payload.generationConfig || {}), responseMimeType: 'application/json' } }
         : payload;
@@ -1495,9 +1495,14 @@
           });
           clearTimeout(timer);
           const data = await res.json();
-          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const text = parts.filter((p) => !p?.thought).map((p) => p?.text || '').join('\n').trim() || parts[0]?.text || '';
           if (res.ok && text) return { ok: true, model, text, data };
           lastErr = data?.error?.message || `Erreur API (${res.status}) sur ${model}`;
+          if (res.status === 503 || res.status === 429 || /high demand|overload/i.test(lastErr)) {
+            await new Promise((r) => setTimeout(r, 350));
+            continue;
+          }
         } catch (err) {
           clearTimeout(timer);
           lastErr = err?.name === 'AbortError'
@@ -1505,7 +1510,13 @@
             : (err?.message || `Erreur réseau sur ${model}`);
         }
       }
-      return { ok: false, error: lastErr || 'Erreur Gemini' };
+      const isSpike = /high demand|overload|503|429/i.test(String(lastErr || ''));
+      return {
+        ok: false,
+        error: isSpike
+          ? `Les serveurs Gemini sont temporairement saturés (pic de demande). Réessaie dans 10–30 secondes.`
+          : (lastErr || 'Erreur Gemini')
+      };
     }
 
     const CATEGORIES = {
