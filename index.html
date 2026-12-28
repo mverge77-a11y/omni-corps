@@ -1535,7 +1535,7 @@
       const errors = [];
       for (let i = 0; i < models.length; i++) {
         const model = models[i];
-        const timeoutMs = Number(opts.timeoutMs) || (/lite|flash/i.test(model) ? 10000 : 14000);
+        const timeoutMs = Number(opts.timeoutMs) || (/lite|flash/i.test(model) ? 14000 : 18000);
         if (typeof opts.onTry === 'function') {
           try { opts.onTry(model, i, models.length); } catch (_) {}
         }
@@ -5475,7 +5475,8 @@ Réponds UNIQUEMENT par un JSON strict :
       return esc(String(s || ''))
         .replace(/`([^`\n]+)`/g, '<code class="md-code">$1</code>')
         .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s.,;:!?)']|$)/g, '$1<em>$2</em>');
+        .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s.,;:!?)']|$)/g, '$1<em>$2</em>')
+        .replace(/(^|[\s(])_([^_\n]+)_(?=[\s.,;:!?)']|$)/g, '$1<em>$2</em>');
     }
 
     function fmtCoachMd(raw) {
@@ -5907,7 +5908,32 @@ Réponds UNIQUEMENT par un JSON strict :
       }));
       const vacs = (state.vacations || []).map((v) => ({ id: v.id, label: v.label, start: v.start, end: v.end }));
       const tpls = (state.templates || []).map((t) => ({ id: t.id, name: t.name, category: t.category, nbEx: (t.exercises || []).length }));
+
+      const agendaList = (typeof omniAgenda !== 'undefined' && Array.isArray(omniAgenda)) ? omniAgenda : [];
+      const dayRows = [];
+      for (let i = 0; i < 14; i++) {
+        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const wd = d.getDay(); // 0=dim, 1=lun..5=ven, 6=sam
+        const wdLabel = d.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '');
+        const lieu = (wd >= 1 && wd <= 4) ? 'BD Pont-de-Claix -> Comboire (midi)'
+          : (wd === 5) ? 'TT Rue Kruger -> Chavant (midi)'
+          : 'WE dispo -> Chavant (matin)';
+        const vacHit = vacs.filter((v) => v.start && v.end && iso >= v.start && iso <= v.end).map((v) => v.label);
+        const evHit = agendaList.filter((e) => e && e.date && iso >= e.date && iso <= (e.endDate || e.date))
+          .map((e) => `${e.allDay ? 'JOURNÉE' : (e.time || 'RDV')} ${e.title}${e.location ? '@' + e.location : ''}`);
+        const planHit = planned.filter((p) => p.date === iso).map((p) => `${p.label}[${p.cat}]`);
+        const tags = [
+          vacHit.length ? `⛔PAUSE:${vacHit.join('/')}` : '',
+          evHit.length ? `📅${evHit.join('; ')}` : '',
+          planHit.length ? `📌prévu:${planHit.join(', ')}` : ''
+        ].filter(Boolean).join(' | ');
+        dayRows.push(`- ${wdLabel} (${iso}) · ${lieu}${tags ? ' | ' + tags : ' | libre'}`);
+      }
+
       return `Date du jour : ${dow} ${today.toISOString().slice(0, 10)}.
+EMPLOI DU TEMPS 14 JOURS (agenda OMNI Marine-life + pauses + séances déjà prévues + lieu/salle/créneau) :
+${dayRows.join('\n')}
 Séances PRÉVUES existantes (state.plannedSlots) : ${JSON.stringify(planned)}
 Pauses/Vacances existantes (state.vacations) : ${JSON.stringify(vacs)}
 Modèles du catalogue (state.templates) : ${JSON.stringify(tpls)}`;
@@ -6163,6 +6189,7 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
   Interdiction des intros, des paragraphes compacts, ou de répéter des listes de chiffres déjà visibles dans l'app.
 - Si tu joints un bloc \`omni_workout\`, \`omni_planning\` ou \`omni_actions\`, mets **2 phrases max** avant le bloc (les détails sont déjà dans la carte modifiable).
 - PRÉCISION OBLIGATOIRE : cite TOUJOURS les vrais chiffres présents dans les données ci-dessus (ex : sommeil, FC repos, préparation, pas, distance, allure, BPM, charges, réglages machine, notes par exo, nutriments, axes à 0). Interdiction de donner des conseils vagues ou génériques sans les appuyer sur des faits chiffrés datés.
+- EMPLOI DU TEMPS OBLIGATOIRE : pour TOUTE proposition de planning (\`omni_planning\` ou \`add_planned\`), consulte la carte \`EMPLOI DU TEMPS 14 JOURS\` ci-dessus. Interdiction absolue de placer une séance sur un jour \`⛔PAUSE\`, en conflit avec un événement \`📅JOURNÉE\`, ou sur un créneau occupé (\`📅\`). Respecte systématiquement la salle/le créneau du jour (Lun–Jeu BD Pont-de-Claix → Comboire midi ; Ven TT Rue Kruger → Chavant midi ; WE → Chavant matin ; course faisable partout) et mentionne brièvement les RDV évités.
 - SÉANCE ÉCOURTÉE / INCOMPLÈTE : si la dernière séance contient des exos \`PASSÉS/NON FAITS\` ou moins d'exos/durée que prévu (ex : \`3/7 exos\`), **demande-lui TOUJOURS brièvement pourquoi** (manque de temps ? machine occupée ? manque de force / fatigue ? gêne ?) avant de conclure ou de reprogrammer la suite.
 - MÉMOIRE DURABLE : dès que Marine mentionne un fait durable utile pour le futur (blessure, gêne, contrainte horaire, exercice aimé/détesté, objectif ou décision), ajoute à la toute fin un bloc :
 \`\`\`omni_memory
