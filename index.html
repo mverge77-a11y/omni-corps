@@ -882,10 +882,11 @@
         </div>
 
         <div class="card">
-          <div class="card-head" style="gap:6px;">
+          <div class="card-head" style="gap:6px;flex-wrap:wrap;">
             <h2 class="card-title" id="healthHeroCardTitle">Santé · Semaine</h2>
-            <div style="display:flex;gap:6px;">
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
               <button type="button" class="btn btn-xs btn-sky" id="btnCopyHealthPrompt">📋 Prompt</button>
+              <button type="button" class="btn btn-xs btn-emerald" id="btnPasteHealthLog">📥 Coller</button>
               <button type="button" class="btn btn-xs btn-primary" id="btnAddHealthLog">+ Jour</button>
             </div>
           </div>
@@ -1216,6 +1217,25 @@
           <textarea id="hlNote" class="textarea" rows="2" placeholder="Bien reposée, légère fatigue..."></textarea>
         </div>
         <button type="button" class="btn btn-emerald" id="btnSaveHealthLog">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE : COLLER / IMPORTER LES LOGS DE LA MONTRE -->
+  <div id="pasteHealthModal" class="modal-bg hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div style="font-weight:700; font-size:0.95rem;">📥 Importer les logs de la montre</div>
+          <div class="muted" style="font-size:0.74rem;">Colle le texte brut (1 ou 7 jours) · poids, taille, âge et IMC ignorés</div>
+        </div>
+        <button type="button" class="btn btn-xs btn-ghost" data-close="pasteHealthModal">Fermer</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <button type="button" class="btn btn-sm btn-sky" id="btnReadClipboardHealth">Coller depuis le presse-papiers</button>
+        <textarea id="pasteHealthInput" class="textarea" rows="7" placeholder="Colle ici la réponse de Google Health / Fitbit (tu peux aussi la coller directement dans le Coach IA !)..."></textarea>
+        <div id="pasteHealthPreview" style="font-size:0.75rem; color:var(--text-secondary); background:#090c12; border:1px solid var(--border); border-radius:10px; padding:8px 10px; display:none;"></div>
+        <button type="button" class="btn btn-emerald" id="btnConfirmPasteHealth" disabled style="opacity:0.45;">Enregistrer les données</button>
       </div>
     </div>
   </div>
@@ -5035,6 +5055,216 @@ REM (h m / %) :`;
       }
     });
 
+    // Parser instantané des logs bruts montre (Google Health / Fitbit, 1 ou 7 jours)
+    // Ignore strictement poids, taille, âge et IMC.
+    function parseHealthNum(s) {
+      if (s == null) return null;
+      const cleaned = String(s).replace(/[\s\u00a0\u202f]+/g, '').replace(',', '.');
+      const m = cleaned.match(/-?\d+(?:\.\d+)?/);
+      return m ? Number(m[0]) : null;
+    }
+    function parseHealthDurHours(s) {
+      if (!s) return null;
+      const hm = String(s).match(/(\d+)\s*h\s*(\d+)?\s*m?/i);
+      if (hm) return Math.round((Number(hm[1]) + (Number(hm[2] || 0) / 60)) * 100) / 100;
+      const minOnly = String(s).match(/\((\d+)\s*min\)/i);
+      if (minOnly) return Math.round((Number(minOnly[1]) / 60) * 100) / 100;
+      return null;
+    }
+    function parseHealthTextLogs(rawText) {
+      const text = String(rawText || '').replace(/\r/g, '');
+      if (!text.trim()) return [];
+      const dateRe = /(?:^|[\s\n])(\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})(?=$|[\s\n:—\-•])/g;
+      const matches = [];
+      let m;
+      while ((m = dateRe.exec(text)) !== null) {
+        const rawD = m[1];
+        const iso = rawD.includes('/')
+          ? rawD.split('/').reverse().join('-')
+          : rawD;
+        if (/^20\d{2}-[01]\d-[0-3]\d$/.test(iso)) {
+          matches.push({ iso, idx: m.index });
+        }
+      }
+      const chunks = [];
+      if (matches.length) {
+        // Regrouper par date (en cas de répétition de la date sur une ligne "Date : 2026-12-28")
+        for (let i = 0; i < matches.length; i++) {
+          const start = matches[i].idx;
+          const end = i + 1 < matches.length ? matches[i + 1].idx : text.length;
+          const seg = text.slice(start, end);
+          const prev = chunks[chunks.length - 1];
+          if (prev && prev.iso === matches[i].iso) prev.seg += '\n' + seg;
+          else chunks.push({ iso: matches[i].iso, seg });
+        }
+      } else {
+        chunks.push({ iso: selectedHealthDate || isoLocal(new Date()), seg: text });
+      }
+      const out = [];
+      for (const ch of chunks) {
+        const s = ch.seg;
+        const d = { date: ch.iso };
+        const grab = (re) => {
+          const mm = s.match(re);
+          return mm ? mm[1].trim() : null;
+        };
+        const setNum = (key, re) => {
+          const v = parseHealthNum(grab(re));
+          if (v != null && Number.isFinite(v)) d[key] = v;
+        };
+        setNum('steps', /(?:Pas(?:\s+totaux)?)\s*[:\-]\s*([\d\s\u00a0\u202f]+)/i);
+        setNum('distanceKm', /(?:Distance(?:\s+totale)?)\s*[:\-]\s*([\d.,]+)\s*km/i);
+        setNum('calories', /(?:Calories(?:\s+totales(?:\s+br[uû]l[eé]es)?)?(?:\s*\([^)]*\))?)\s*[:\-]\s*([\d\s\u00a0\u202f]+)/i);
+        setNum('activeCalories', /D[eé]pense\s+[eé]nerg[eé]tique\s+active\s*[:\-]\s*([\d\s\u00a0\u202f.,]+)/i);
+        setNum('rhr', /(?:FC\s+(?:au\s+)?repos|Fr[eé]quence\s+cardiaque\s+au\s+repos|RHR)(?:\s*\([^)]*\))?\s*[:\-]\s*(\d+(?:[.,]\d+)?)/i);
+        setNum('avgHr', /(?:FC|Fr[eé]quence\s+cardiaque)\s+moyenne(?:\s*\([^)]*\))?\s*[:\-]\s*(\d+(?:[.,]\d+)?)/i);
+        setNum('hrv', /(?:Variabilit[eé]\s+de\s+la\s+fr[eé]quence\s+cardiaque|VFC|HRV)(?:\s*\/\s*(?:HRV|VFC))?(?:\s*\([^)]*\))?\s*[:\-]\s*(\d+(?:[.,]\d+)?)/i);
+        setNum('readiness', /(?:Score\s+d['’]aptitude|Daily\s+Readiness|Score\s+de\s+pr[eé]paration)(?:\s*\([^)]*\))?\s*[:\-]\s*(\d+(?:[.,]\d+)?)/i);
+        setNum('workloadRatio', /(?:Ratio\s+de\s+charge(?:\s+d['’]entra[îi]nement)?|Workload\s+Ratio)(?:\s*\([^)]*\))?\s*[:\-]\s*(\d+(?:[.,]\d+)?)/i);
+        const stressLine = grab(/Score\s+de\s+(?:gestion\s+du\s+)?stress(?:\s*\([^)]*\))?\s*[:\-]\s*([^\n]+)/i);
+        if (stressLine) {
+          const sv = parseHealthNum(stressLine);
+          if (sv != null) d.stressScore = sv;
+          const resM = stressLine.match(/R[eé]silience\s*[:\-]\s*([a-zA-Zéèêàîôû]+)/i);
+          if (resM) d.resilience = resM[1].toLowerCase();
+        }
+        setNum('respRate', /Fr[eé]quence\s+respiratoire(?:\s*\([^)]*\))?\s*[:\-]\s*(\d+(?:[.,]\d+)?)/i);
+        const tempLine = grab(/Temp[eé]rature\s+de\s+sommeil(?:\s*\([^)]*\))?\s*[:\-]\s*([^\n]+)/i);
+        if (tempLine) {
+          const deltaM = tempLine.match(/([+\-]?\d+(?:[.,]\d+)?)\s*°?C/);
+          if (deltaM) d.skinTempDelta = Number(deltaM[1].replace(',', '.'));
+          const nM = tempLine.match(/Nuit\s*[:\-]\s*(\d+(?:[.,]\d+)?)/i);
+          if (nM) d.skinTempNight = Number(nM[1].replace(',', '.'));
+          const bM = tempLine.match(/Baseline\s*[:\-]\s*(\d+(?:[.,]\d+)?)/i);
+          if (bM) d.skinTempBase = Number(bM[1].replace(',', '.'));
+        }
+        setNum('vo2Max', /VO2\s*Max(?:\s*\([^)]*\))?\s*[:\-]\s*(\d+(?:[.,]\d+)?)/i);
+        setNum('floors', /[ÉE]quivalent\s+[eé]tages\s*[:\-]\s*(\d+)/i);
+        setNum('azm', /Active\s+Zone\s+Minutes(?:\s*\(AZM\))?\s*[:\-]\s*(\d+)/i);
+        setNum('azmModMin', /Mod[eé]r[eé]e(?:\s*\/\s*Fat\s*Burn)?(?:\s*\([^)]*\))?\s*[:\-]\s*(\d+)\s*min/i);
+        setNum('azmVigMin', /Vigoureuse(?:\s*\/\s*Cardio)?(?:\s*\([^)]*\))?\s*[:\-]\s*(\d+)\s*min/i);
+        const sedRaw = grab(/Temps\s+s[eé]dentaire(?:\s*\([^)]*\))?\s*[:\-]\s*(\d+\s*h\s*\d+\s*m?)/i);
+        if (sedRaw) {
+          const sm = sedRaw.match(/(\d+)\s*h\s*(\d+)/i);
+          if (sm) d.sedentaryMin = Number(sm[1]) * 60 + Number(sm[2]);
+        }
+        // Sommeil & architecture
+        const slpRaw = grab(/(?:Dur[eé]e\s+totale\s+(?:de\s+)?sommeil(?:\s+effectif)?|Sommeil)\s*[:\-]\s*([^\n]+)/i);
+        if (slpRaw) {
+          const hrs = parseHealthDurHours(slpRaw);
+          if (hrs != null && hrs > 0 && hrs <= 24) d.sleep = hrs;
+          const scM = slpRaw.match(/Score\s*[:\-]\s*(\d+)/i);
+          if (scM) d.sleepScore = Number(scM[1]);
+        }
+        setNum('sleepScore', /Score\s+de\s+sommeil(?:\s*\([^)]*\))?\s*[:\-]\s*(\d+(?:[.,]\d+)?)/i);
+        setNum('sleepEfficiency', /Efficacit[eé](?:\s+du\s+sommeil)?(?:\s*\([^)]*\))?\s*[:\-]\s*(\d+(?:[.,]\d+)?)/i);
+        setNum('sleepLatencyMin', /Temps\s+pour\s+s['’]endormir(?:\s*\([^)]*\))?\s*[:\-]\s*(\d+)|Latence(?:\s+d['’]endormissement)?(?:\s*\([^)]*\))?\s*[:\-]\s*(\d+)/i);
+        setNum('sleepAwakeMin', /Interruptions\s*\/\s*[ÉE]veils(?:\s*\([^)]*\))?\s*[:\-]\s*(\d+)/i);
+        setNum('sleepRestlessMin', /Sommeil\s+agit[eé](?:\s*\([^)]*\))?\s*[:\-]\s*(\d+)/i);
+        const bedM = s.match(/Heure\s+(?:de\s+)?coucher\s*[:\-]\s*(\d{2}:\d{2})/i);
+        if (bedM) d.bedtime = bedM[1];
+        const wakeM = s.match(/Heure\s+(?:de\s+)?lever\s*[:\-]\s*(\d{2}:\d{2})/i);
+        if (wakeM) d.wakeTime = wakeM[1];
+        const deepRaw = grab(/(?:Sommeil\s+)?Profond\s*[:\-]\s*(\d+\s*h\s*\d+\s*m?)/i);
+        const remRaw = grab(/(?:Sommeil\s+)?REM\s*[:\-]\s*(\d+\s*h\s*\d+\s*m?)/i);
+        const lightRaw = grab(/(?:Sommeil\s+)?L[eé]ger\s*[:\-]\s*(\d+\s*h\s*\d+\s*m?)/i);
+        const stageParts = [];
+        if (deepRaw) stageParts.push(`Profond ${deepRaw.replace(/\s+/g, '')}`);
+        if (remRaw) stageParts.push(`REM ${remRaw.replace(/\s+/g, '')}`);
+        if (lightRaw) stageParts.push(`Léger ${lightRaw.replace(/\s+/g, '')}`);
+        if (stageParts.length) d.note = stageParts.join(' · ');
+
+        const fieldCount = Object.keys(d).filter((k) => k !== 'date').length;
+        if (fieldCount >= 2) out.push(d);
+      }
+      return out;
+    }
+
+    function applyParsedHealthLogs(days) {
+      if (!Array.isArray(days) || !days.length) return 0;
+      for (const parsed of days) {
+        const entry = ensureHealthEntry(parsed.date);
+        for (const [k, v] of Object.entries(parsed)) {
+          if (k === 'date' || v == null) continue;
+          if (k === 'note') {
+            if (!entry.note || /^Profond\s/i.test(entry.note)) entry.note = v;
+          } else {
+            entry[k] = v;
+          }
+        }
+      }
+      const latest = [...days].sort((a, b) => b.date.localeCompare(a.date))[0];
+      if (latest) {
+        selectedHealthDate = latest.date;
+        if (healthNavMode === 'day') healthAnchorDate = latest.date;
+      }
+      saveState();
+      renderHealth();
+      return days.length;
+    }
+
+    function formatParsedHealthPreview(days) {
+      if (!days.length) return 'Aucune donnée montre reconnue (vérifie la présence de pas, sommeil, FC repos, VFC ou date).';
+      return days.map((d) => {
+        const bits = [
+          d.sleep != null ? `Som. ${typeof fmtHm === 'function' ? fmtHm(d.sleep) : d.sleep + 'h'}` : '',
+          d.steps != null ? `${Number(d.steps).toLocaleString('fr-FR')} pas` : '',
+          d.rhr != null ? `FCr ${d.rhr}` : '',
+          d.hrv != null ? `VFC ${d.hrv} ms` : '',
+          d.readiness != null ? `Prép. ${d.readiness}` : '',
+          d.vo2Max != null ? `VO₂ ${d.vo2Max}` : ''
+        ].filter(Boolean).join(' · ');
+        return `<div><strong>${esc(d.date)}</strong> : ${esc(bits)}</div>`;
+      }).join('');
+    }
+
+    let _pendingPasteDays = [];
+    function refreshPasteHealthPreview() {
+      const inp = document.getElementById('pasteHealthInput');
+      const prev = document.getElementById('pasteHealthPreview');
+      const btn = document.getElementById('btnConfirmPasteHealth');
+      if (!inp || !prev || !btn) return;
+      _pendingPasteDays = parseHealthTextLogs(inp.value);
+      if (!inp.value.trim()) {
+        prev.style.display = 'none';
+        btn.disabled = true; btn.style.opacity = '0.45';
+        btn.textContent = 'Enregistrer les données';
+        return;
+      }
+      prev.style.display = 'block';
+      prev.innerHTML = formatParsedHealthPreview(_pendingPasteDays);
+      const ok = _pendingPasteDays.length > 0;
+      btn.disabled = !ok; btn.style.opacity = ok ? '1' : '0.45';
+      btn.textContent = ok
+        ? `Enregistrer ${_pendingPasteDays.length} jour${_pendingPasteDays.length > 1 ? 's' : ''}`
+        : 'Enregistrer les données';
+    }
+
+    document.getElementById('btnPasteHealthLog')?.addEventListener('click', () => {
+      const inp = document.getElementById('pasteHealthInput');
+      if (inp) inp.value = '';
+      refreshPasteHealthPreview();
+      document.getElementById('pasteHealthModal')?.classList.remove('hidden');
+    });
+    document.getElementById('pasteHealthInput')?.addEventListener('input', refreshPasteHealthPreview);
+    document.getElementById('btnReadClipboardHealth')?.addEventListener('click', async () => {
+      try {
+        const txt = await navigator.clipboard.readText();
+        const inp = document.getElementById('pasteHealthInput');
+        if (inp) { inp.value = txt || ''; refreshPasteHealthPreview(); }
+        if (!txt) toast('Presse-papiers vide');
+      } catch (_) {
+        toast('Colle manuellement dans la zone ci-dessous (appui long → Coller)');
+      }
+    });
+    document.getElementById('btnConfirmPasteHealth')?.addEventListener('click', () => {
+      const n = applyParsedHealthLogs(_pendingPasteDays);
+      if (n > 0) {
+        document.getElementById('pasteHealthModal')?.classList.add('hidden');
+        toast(`✅ ${n} jour${n > 1 ? 's' : ''} santé importé${n > 1 ? 's' : ''} !`);
+      }
+    });
+
     document.getElementById('btnAddHealthLog').addEventListener('click', () => openHealthModal());
     document.getElementById('btnSaveHealthLog').addEventListener('click', () => {
       const dateIso = document.getElementById('hlDate').value || isoLocal(new Date());
@@ -6594,6 +6824,18 @@ Modèles du catalogue (state.templates) : ${JSON.stringify(tpls)}`;
       // wantMode: false | 'workout' | 'planning'
       if (_coachSending) return;
       if (userText && !isRetry) state.chat.push({ role: 'user', text: userText });
+      // Auto-import instantané si Marine colle des logs montre directement dans le Coach IA
+      if (userText && !isRetry && typeof parseHealthTextLogs === 'function' && userText.length > 60) {
+        const autoDays = parseHealthTextLogs(userText).filter((d) => Object.keys(d).length >= 4);
+        if (autoDays.length) {
+          const n = applyParsedHealthLogs(autoDays);
+          toast(`✅ ${n} jour${n > 1 ? 's' : ''} santé mis à jour depuis ton message`);
+          state.chat.push({
+            role: 'ai',
+            text: `✅ **${n} jour${n > 1 ? 's' : ''} santé enregistré${n > 1 ? 's' : ''}** dans *Sommeil & Santé* (${autoDays.map((d) => d.date).join(', ')}).`
+          });
+        }
+      }
       renderCoach();
 
       const wantWorkout = wantMode === true || wantMode === 'workout';
