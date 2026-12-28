@@ -5906,6 +5906,14 @@ Réponds UNIQUEMENT par un JSON strict :
     }
 
 
+    const FIFTYNINE_ECHIROLLES_CLASSES = {
+      1: { midi: '12h15–13h00 Circuit Boxing', soir: '17h15 Body Barre, 18h10 HIIT, 19h00 Balance' },
+      2: { midi: '12h15–13h00 Biking', soir: '17h45 Abdos Flash, 18h00 Biking, 18h45 Body Barre' },
+      3: { midi: '12h15–13h15 Yoga', soir: '17h30 CAF, 18h10 HIIT, 19h00 Core Training' },
+      4: { midi: '12h15–13h00 Body Barre', soir: '17h30 Circuit Fitness, 18h15 Biking, 19h00 Renfo Boxing' },
+      5: { midi: '', soir: '17h15 Circuit Boxing, 18h15 Yoga (Échirolles si déplacement, sinon TT Chavant)' }
+    };
+
     function buildAgentStateSnapshot() {
       const today = new Date();
       const dow = today.toLocaleDateString('fr-FR', { weekday: 'long' });
@@ -5923,23 +5931,27 @@ Réponds UNIQUEMENT par un JSON strict :
         const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         const wd = d.getDay(); // 0=dim, 1=lun..5=ven, 6=sam
         const wdLabel = d.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '');
-        const lieu = (wd >= 1 && wd <= 4) ? 'BD Pont-de-Claix -> Comboire (midi)'
+        const lieu = (wd >= 1 && wd <= 4) ? 'BD Pont-de-Claix -> Comboire (midi ou soir)'
           : (wd === 5) ? 'TT Rue Kruger -> Chavant (midi)'
           : 'WE dispo -> Chavant (matin)';
         const vacHit = vacs.filter((v) => v.start && v.end && iso >= v.start && iso <= v.end).map((v) => v.label);
         const evHit = agendaList.filter((e) => e && e.date && iso >= e.date && iso <= (e.endDate || e.date))
           .map((e) => `${e.allDay ? 'JOURNÉE' : (e.time || 'RDV')} ${e.title}${e.location ? '@' + e.location : ''}`);
         const planHit = planned.filter((p) => p.date === iso).map((p) => `${p.label}[${p.cat}]`);
+        const cls = (!vacHit.length && wd >= 1 && wd <= 4 && FIFTYNINE_ECHIROLLES_CLASSES[wd])
+          ? `🎓cours(${[FIFTYNINE_ECHIROLLES_CLASSES[wd].midi ? 'midi: ' + FIFTYNINE_ECHIROLLES_CLASSES[wd].midi : '', FIFTYNINE_ECHIROLLES_CLASSES[wd].soir ? 'soir: ' + FIFTYNINE_ECHIROLLES_CLASSES[wd].soir : ''].filter(Boolean).join(' ; ')})`
+          : '';
         const tags = [
           vacHit.length ? `⛔PAUSE:${vacHit.join('/')}` : '',
           evHit.length ? `📅${evHit.join('; ')}` : '',
-          planHit.length ? `📌prévu:${planHit.join(', ')}` : ''
+          planHit.length ? `📌prévu:${planHit.join(', ')}` : '',
+          cls
         ].filter(Boolean).join(' | ');
         dayRows.push(`- ${wdLabel} (${iso}) · ${lieu}${tags ? ' | ' + tags : ' | libre'}`);
       }
 
       return `Date du jour : ${dow} ${today.toISOString().slice(0, 10)}.
-EMPLOI DU TEMPS 14 JOURS (agenda OMNI Marine-life + pauses + séances déjà prévues + lieu/salle/créneau) :
+EMPLOI DU TEMPS 14 JOURS (agenda OMNI Marine-life + pauses + séances déjà prévues + lieu/salle/créneau + cours collectifs Fifty Nine Échirolles) :
 ${dayRows.join('\n')}
 Séances PRÉVUES existantes (state.plannedSlots) : ${JSON.stringify(planned)}
 Pauses/Vacances existantes (state.vacations) : ${JSON.stringify(vacs)}
@@ -6219,7 +6231,8 @@ AUTRES FORMATS (si simple création sans toucher à l'existant) :
   Interdiction des intros, des paragraphes compacts, ou de répéter des listes de chiffres déjà visibles dans l'app.
 - Si tu joints un bloc \`omni_workout\`, \`omni_planning\` ou \`omni_actions\`, mets **2 phrases max** avant le bloc (les détails sont déjà dans la carte modifiable).
 - PRÉCISION OBLIGATOIRE : cite TOUJOURS les vrais chiffres présents dans les données ci-dessus (ex : sommeil, FC repos, préparation, pas, distance, allure, BPM, charges, réglages machine, notes par exo, nutriments, axes à 0). Interdiction de donner des conseils vagues ou génériques sans les appuyer sur des faits chiffrés datés.
-- EMPLOI DU TEMPS OBLIGATOIRE : pour TOUTE proposition de planning (\`omni_planning\` ou \`add_planned\`), consulte la carte \`EMPLOI DU TEMPS 14 JOURS\` ci-dessus. Interdiction absolue de placer une séance sur un jour \`⛔PAUSE\`, en conflit avec un événement \`📅JOURNÉE\`, ou sur un créneau occupé (\`📅\`). Respecte systématiquement la salle/le créneau du jour (Lun–Jeu BD Pont-de-Claix → Comboire midi ; Ven TT Rue Kruger → Chavant midi ; WE → Chavant matin ; course faisable partout) et mentionne brièvement les RDV évités.
+- EMPLOI DU TEMPS OBLIGATOIRE : pour TOUTE proposition de planning (\`omni_planning\` ou \`add_planned\`), consulte la carte \`EMPLOI DU TEMPS 14 JOURS\` ci-dessus. Interdiction absolue de placer une séance sur un jour \`⛔PAUSE\`, en conflit avec un événement \`📅JOURNÉE\`, ou sur un créneau occupé (\`📅\`). Respecte systématiquement la salle/le créneau du jour (Lun–Jeu BD Pont-de-Claix → Comboire midi OU soir après le boulot ; Ven TT Rue Kruger → Chavant midi ; WE → Chavant matin ; course faisable partout) et mentionne brièvement les RDV évités.
+- COURS COLLECTIFS FIFTY NINE ÉCHIROLLES : Marine veut y aller (Lun–Jeu, midi 12h15 ou soir 17h15–19h45). N'hésite PAS à en proposer activement dans les plannings et conseils quand ça colle aux objectifs (ex : **Yoga / Balance** pour souplesse, équilibre & récup ; **Body Barre / Core Training / CAF** pour renfo & danse ; **HIIT / Circuit Boxing / Biking / Renfo Boxing** pour cardio & explosivité).
 - SÉANCE ÉCOURTÉE / INCOMPLÈTE : si la dernière séance contient des exos \`PASSÉS/NON FAITS\` ou moins d'exos/durée que prévu (ex : \`3/7 exos\`), **demande-lui TOUJOURS brièvement pourquoi** (manque de temps ? machine occupée ? manque de force / fatigue ? gêne ?) avant de conclure ou de reprogrammer la suite.
 - MÉMOIRE DURABLE : dès que Marine mentionne un fait durable utile pour le futur (blessure, gêne, contrainte horaire, exercice aimé/détesté, objectif ou décision), ajoute à la toute fin un bloc :
 \`\`\`omni_memory
