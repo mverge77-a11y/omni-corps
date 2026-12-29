@@ -6717,6 +6717,36 @@ Réponds UNIQUEMENT par un JSON strict :
       return todayLine + recentLine;
     }
 
+    function buildRollingDebtBlock() {
+      const todayMs = new Date().setHours(12, 0, 0, 0);
+      const logs = Array.isArray(state.logs) ? state.logs : [];
+      const bricks = [
+        { key: 'danse', label: 'Danse (#1)', match: (l, exs) => l.category === 'danse' || /danse|afro|groove|isolation/i.test(l.name || '') || exs.some((e) => e.cat === 'danse') },
+        { key: 'muscu', label: 'Muscu / Force', match: (l, exs) => l.category === 'muscu' || exs.some((e) => e.cat === 'muscu') },
+        { key: 'cardio', label: 'Course / Cardio', match: (l, exs) => l.category === 'cardio' || /course|run|footing|escalier|biking/i.test(l.name || '') || exs.some((e) => e.cat === 'cardio') },
+        { key: 'explosivite', label: 'Explosivité / Nerveux', match: (l, exs) => l.category === 'explosivite' || /explo|footwork|jump|clean|thruster/i.test(l.name || '') || exs.some((e) => e.cat === 'explosivite') },
+        { key: 'proprio', label: 'Proprio / Équilibre', match: (l, exs) => l.category === 'proprio' || /proprio|équilibre|equilibre|rdl unipodal|copenhague/i.test(l.name || '') || exs.some((e) => e.cat === 'proprio') },
+        { key: 'recup', label: 'Récup douce / Mobilité / Souplesse (sd16)', match: (l, exs) => l.category === 'mobilite' || l.category === 'souplesse' || /yoga|pilates|rouleau|stretching|mobilit|souplesse/i.test(l.name || '') || exs.some((e) => e.cat === 'mobilite' || e.cat === 'souplesse') }
+      ];
+      const rows = bricks.map((b) => {
+        let bestDays = null;
+        for (const l of logs) {
+          if (!l || !l.date) continue;
+          const exs = Array.isArray(l.exercises) ? l.exercises : [];
+          if (!b.match(l, exs)) continue;
+          const dIso = String(l.date).slice(0, 10);
+          const ms = new Date(dIso + 'T12:00:00').getTime();
+          if (!Number.isFinite(ms)) continue;
+          const days = Math.max(0, Math.round((todayMs - ms) / 86400000));
+          if (bestDays == null || days < bestDays) bestDays = days;
+        }
+        return { label: b.label, days: bestDays };
+      });
+      const sorted = [...rows].sort((a, b) => (b.days ?? 9999) - (a.days ?? 9999));
+      return `BOUCLE GLISSANTE 365 JOURS — RÉCENCE DES BRIQUES (de la plus en retard à la plus récente ; priorité #1 = Danse) :\n` +
+        sorted.map((r) => `- ${r.label} : ${r.days == null ? 'JAMAIS faite' : (r.days === 0 ? "aujourd'hui" : `il y a ${r.days} j`)}`).join('\n');
+    }
+
     function buildAgentStateSnapshot() {
       const today = new Date();
       const todayIso = (typeof isoLocal === 'function') ? isoLocal(today) : today.toISOString().slice(0, 10);
@@ -6760,6 +6790,7 @@ Réponds UNIQUEMENT par un JSON strict :
       }
 
       return `Date du jour : ${dow} ${todayIso}.
+${buildRollingDebtBlock()}
 ${buildMealsContextBlock()}
 EMPLOI DU TEMPS 14 JOURS (agenda OMNI Marine-life + pauses + séances déjà prévues + lieu/salle/créneau + cours collectifs Fifty Nine Échirolles) :
 ${dayRows.join('\n')}
