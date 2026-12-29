@@ -1790,6 +1790,46 @@
         cues: ['Commence en tenant un support (poteau, TRX ou mur) : gagne de l’amplitude avant d’ajouter du poids.', 'Bassin aligné avec les genoux et les épaules, zéro à-coup.'],
         yt: 'assisted sissy squat progression form'
       },
+      'kb clean': {
+        breath: 'Inspire en chargeant les hanches (hinge), expire sec en verrouillant la kettlebell au rack contre la poitrine.',
+        cues: [
+          'Impulsion 100 % hanches : le bras guide près du corps, jamais en tirage biceps.',
+          'Réception douce en rack : poignet neutre droit, coude collé aux côtes, zéro claquement sur l’avant-bras.'
+        ],
+        yt: 'kettlebell clean technique execution francais'
+      },
+      'goblet': {
+        breath: 'Inspire en descendant dos fier, expire en repoussant le sol avec tout le pied.',
+        cues: [
+          'Buste vertical, coudes vers les genoux en bas, talons ancrés (ou légère cale si mobilité cheville limitée).',
+          'Seuil genou droit ≤ 2/10 : adapte la profondeur si besoin avant d’augmenter la charge.'
+        ],
+        yt: 'kettlebell goblet squat technique execution francais'
+      },
+      'thruster': {
+        breath: 'Inspire en descendant en squat, expire puissant en poussant la kettlebell au-dessus de la tête.',
+        cues: [
+          'Chaîne fluide jambes → hanches → épaule : profite de la poussée des jambes pour lancer le bras.',
+          'En unilatéral, gaine fort les obliques pour ne pas pencher le buste. Seuil genou droit ≤ 2/10.'
+        ],
+        yt: 'kettlebell thruster technique execution francais'
+      },
+      'halo': {
+        breath: 'Respire calmement et fluidement par le nez pendant les cercles (zéro apnée).',
+        cues: [
+          'Bassin et côtes totalement immobiles (seuls les bras/épaules tournent près du crâne).',
+          'Super échauffement épaules & port de bras pour la danse — commence léger en contrôle.'
+        ],
+        yt: 'kettlebell halo mobilite epaules francais'
+      },
+      'windmill': {
+        breath: 'Inspire en glissant la main vers le sol, expire en remontant grâce aux obliques et aux hanches.',
+        cues: [
+          'Garde les yeux rivés sur la kettlebell en haut, bras vertical verrouillé pendant toute la flexion latérale.',
+          'Seuil genou droit ≤ 2/10 : mets un coussin épais sous le genou au sol (ou fais la variante debout).'
+        ],
+        yt: 'kettlebell kneeling windmill technique francais'
+      },
       'genoux en avant': {
         breath: 'Inspire en avançant le genou avec contrôle, expire en repoussant le sol.',
         cues: ['Talon avant légèrement surélevé si la cheville manque encore de mobilité.', 'Progresse d’abord sur l’amplitude et le tempo lent avant toute charge.'],
@@ -6562,7 +6602,7 @@ Réponds UNIQUEMENT par un JSON strict :
         ? ' JOURNAUX QUOTIDIENS FIREBASE (7 derniers jours): ' + jDays.map((d) => `[${d}] ${String(coachJournal[d]).replace(/\s+/g, ' ').slice(0, 280)}`).join(' | ') + '.'
         : '';
       const memTxt = memFactsTxt + archTxt + journalTxt;
-      return `Séances enregistrées: ${state.logs.length}. 8 dernières séances: ${logsTxt}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé Google Health (7j): ${healthTxt}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours. Exercices appréciés / inspirés à utiliser quand pertinent: Fente isométrique sur la pointe de pied (quads, fessiers, mollets, proprioception cheville/genou, tendons sans impact, PDC, maison ou salle) ; Planche Copenhague (adducteurs, obliques/gainage profond, stabilité bassin/genou, isométrie sans impact, banc ou chaise, maison ou salle) ; Planche inversée + levée de jambe (chaîne postérieure, fessiers, ischios, épaules, 5/côté, maison) ; V-sit + levée de jambe alternée (abdos profonds, psoas, contrôle postural, 10/côté, maison) ; Dead bug alterné bras/jambe (gainage anti-extension, coordination, protection lombaire, 10/côté, maison) ; Nordic Curl (ischios en excentrique, prévention blessure, chevilles bloquées, progression douce) ; Reverse Nordic Curl (quadriceps & droit fémoral en excentrique/étirement actif, contrôle genou sans cambrure lombaire, option lestée KB) ; RDL unipodal isométrique (ischios, fessiers, équilibre anti-rotation du bassin, KB/haltère) ; Psoas / Hip Flexor Hold debout (fléchisseur de hanche, équilibre unipodal, KB au pied ou PDC) ; Kneeling Box Hover Hold (isométrie quads, gainage & stabilité épaules, genoux à 2 cm du sol) ; Sissy Squat assisté (quadriceps en flexion profonde, étirement actif) ; Squat genoux en avant / ATG Split Squat (mobilité cheville + force genou en flexion profonde) ; Jump Squat (explosivité danse/course, atterrissage souple) ; Isolations danse & transferts de poids (contrôle, arrêts nets, dynamique sharp/soft). Principe progression: adapter plutôt qu’arrêter (réduire amplitude, ralentir tempo ou passer en isométrie si gêne), gagner de l’amplitude avant d’ajouter de la charge.${agendaTxt}${routTxt}${nutriTxt}${mandalTxt}${memTxt}`;
+      return `Séances enregistrées: ${state.logs.length}. 8 dernières séances: ${logsTxt}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé Google Health (7j): ${healthTxt}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours. Exercices appréciés / inspirés à utiliser quand pertinent: Fente isométrique sur la pointe de pied (quads, fessiers, mollets, proprioception cheville/genou, tendons sans impact, PDC, maison ou salle) ; Planche Copenhague (adducteurs, obliques/gainage profond, stabilité bassin/genou, isométrie sans impact, banc ou chaise, maison ou salle) ; Planche inversée + levée de jambe (chaîne postérieure, fessiers, ischios, épaules, 5/côté, maison) ; V-sit + levée de jambe alternée (abdos profonds, psoas, contrôle postural, 10/côté, maison) ; Dead bug alterné bras/jambe (gainage anti-extension, coordination, protection lombaire, 10/côté, maison) ; Nordic Curl (ischios en excentrique, prévention blessure, chevilles bloquées, progression douce) ; Reverse Nordic Curl (quadriceps & droit fémoral en excentrique/étirement actif, contrôle genou sans cambrure lombaire, option lestée KB) ; RDL unipodal isométrique (ischios, fessiers, équilibre anti-rotation du bassin, KB/haltère) ; Psoas / Hip Flexor Hold debout (fléchisseur de hanche, équilibre unipodal, KB au pied ou PDC) ; Kneeling Box Hover Hold (isométrie quads, gainage & stabilité épaules, genoux à 2 cm du sol) ; Sissy Squat assisté (quadriceps en flexion profonde, étirement actif) ; Squat genoux en avant / ATG Split Squat (mobilité cheville + force genou en flexion profonde) ; Jump Squat (explosivité danse/course, atterrissage souple) ; Isolations danse & transferts de poids (contrôle, arrêts nets, dynamique sharp/soft) ; KB Cleans (explosivité hanches, chaîne postérieure, ancrage & coordination danse) ; KB Goblet Squats (quads, fessiers, mobilité chevilles/hanches, buste vertical, genou droit ≤ 2/10) ; KB Thrusters (explosivité jambes→épaules, gainage anti-inclinaison, cardio danse, genou droit ≤ 2/10) ; KB Halos (mobilité & stabilité épaules/scapula, échauffement port de bras danse) ; KB Kneeling Windmills (mobilité thoracique & hanches, obliques, stabilité épaule en charge, coussin sous le genou droit ≤ 2/10). Principe progression: adapter plutôt qu’arrêter (réduire amplitude, ralentir tempo ou passer en isométrie si gêne), gagner de l’amplitude avant d’ajouter de la charge.${agendaTxt}${routTxt}${nutriTxt}${mandalTxt}${memTxt}`;
     }
 
     function localCoachAnalysis() {
