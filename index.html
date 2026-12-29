@@ -277,6 +277,7 @@
     }
     .live-overlay .btn-xs { min-height: 36px; padding: 6px 10px; font-size: 0.74rem; }
     .live-overlay #btnLiveTimerToggle { min-height: 38px; min-width: 58px; }
+    #mealsList, #mealsList > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
     .live-body {
       flex: 1; overflow-y: auto; padding: 14px 12px 120px 12px;
       max-width: 720px; width: 100%; margin: 0 auto;
@@ -946,7 +947,7 @@
           </div>
           <div class="btn-row" style="margin-bottom:10px;">
             <label class="btn btn-sm btn-emerald" style="cursor:pointer; flex:1;">
-              📸 Photo d’assiette IA
+              📸 Photo repas / plateau IA
               <input type="file" id="inputMealPhoto" accept="image/*" capture="environment" hidden />
             </label>
             <button type="button" class="btn btn-sm btn-primary" id="btnAddMeal" style="flex:1;">+ Repas</button>
@@ -1223,7 +1224,7 @@
 
   <!-- MODALE : COLLER / IMPORTER LES LOGS DE LA MONTRE -->
   <div id="pasteHealthModal" class="modal-bg hidden">
-    <div class="modal-card">
+    <div class="modal-sheet">
       <div class="modal-head">
         <div>
           <div style="font-weight:700; font-size:0.95rem;">📥 Importer les logs de la montre</div>
@@ -1270,10 +1271,10 @@
         </div>
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <label class="label" for="mvItems" style="margin:0;">Aliments &amp; portions (dicte ou corrige)</label>
+            <label class="label" for="mvItems" style="margin:0;">Tout le plateau (1 élément par ligne)</label>
             <button type="button" class="btn btn-xs btn-ghost" id="btnMvClearItems" style="padding:2px 8px; font-size:0.68rem;">🗑 Vider</button>
           </div>
-          <textarea id="mvItems" class="textarea" rows="4" placeholder="1 aliment par ligne (ex : 2 petits morceaux de foie gras, salade verte assaisonnée, 1 tranche pain complet)"></textarea>
+          <textarea id="mvItems" class="textarea" rows="5" placeholder="Plat principal + accompagnements, pain, fromage, fruits (ex : 2 clémentines), yaourt/dessert, sauce, boisson…"></textarea>
         </div>
         <div id="mvStatus" class="muted hidden" style="font-size:0.74rem; background:#090c12; border:1px solid rgba(251,191,36,0.3); border-radius:10px; padding:7px 10px;"></div>
         <button type="button" class="btn btn-emerald" id="btnMvConfirm" style="width:100%;">✓ Valider &amp; enregistrer</button>
@@ -1750,6 +1751,30 @@
         ],
         yt: 'leg curl assis reglage machine technique execution francais'
       },
+      'rouleau': {
+        breath: 'Expire longuement en relâchant le muscle sur le rouleau (zéro apnée).',
+        cues: [
+          'Roule lentement (2–3 cm/s) sur les masses musculaires : mollets, ischios, fessiers, quadriceps.',
+          'Seuil genou droit ≤ 2/10 : ne passe JAMAIS directement sur la rotule ni l’articulation.'
+        ],
+        yt: 'automassage rouleau de massage foam roller jambes francais'
+      },
+      'yoga': {
+        breath: 'Respiration nasale lente (inspire 4 s, expire 6 s) pour baisser la tension nerveuse.',
+        cues: [
+          'Seuil genou droit ≤ 2/10 : glisse un coussin/tapis plié sous le genou et réduis la flexion si besoin.',
+          'Priorité au confort articulaire et au relâchement des hanches / colonne.'
+        ],
+        yt: 'yoga recuperation douce hanches mobilite francais'
+      },
+      'pilates': {
+        breath: 'Inspire par les côtes, expire en engageant doucement le transverse (ventre rentré sans forcer).',
+        cues: [
+          'Mouvements lents et précis, alignement tête–bassin–pieds.',
+          'Seuil genou droit ≤ 2/10 : adapte l’appui à genoux avec un coussin ou passe sur le dos.'
+        ],
+        yt: 'pilates renforcement profond doux francais'
+      },
       'psoas': {
         breath: 'Inspire par le nez, expire longuement pour tenir le genou haut sans cambrer.',
         cues: ['Grandis-toi vers le plafond sur la jambe d’appui.', 'Genou levé à hauteur de hanche minimum : gaine les abdos pour garder le bassin neutre.'],
@@ -1879,6 +1904,29 @@
             exercises: [
               { name: 'Montées de genoux dynamiques', cat: 'explosivite', muscle: 'quads', second: ['core'], machine: '', sets: 3, reps: '20s', weight: 'PDC', rest: 60, isIso: true, isoSec: 20 },
               { name: 'Petits rebonds / Corde à sauter', cat: 'explosivite', muscle: 'calves', second: ['quads'], machine: '', sets: 3, reps: '30s', weight: 'PDC', rest: 60, isIso: true, isoSec: 30 }
+            ]
+          },
+          {
+            id: 'tpl_yoga_pilates_recup',
+            name: 'Yoga / Pilates (Récupération douce)',
+            category: 'mobilite',
+            note: 'Lié à sd16 (Sommeil, Repos & Récupération). Cours collectif Fifty Nine (Mer 12h15 Yoga Comboire, Ven 18h30 Pilates Chavant) ou maison. Seuil genou droit ≤ 2/10 (coussin sous le genou si besoin).',
+            exercises: [
+              { name: 'Yoga — Respiration & mobilité hanches/dos', cat: 'mobilite', muscle: 'core', second: ['glutes'], machine: 'Tapis / cours collectif', sets: 2, reps: '90s', weight: 'PDC', rest: 30, isIso: true, isoSec: 90 },
+              { name: 'Pilates — Gainage profond & Dead bug', cat: 'mobilite', muscle: 'core', machine: 'Tapis', sets: 3, reps: '10/côté', weight: 'PDC', rest: 30, isIso: false },
+              { name: 'Yoga — Chaîne postérieure & étirements doux', cat: 'souplesse', muscle: 'hamstrings', second: ['calves', 'back'], machine: 'Tapis (genou droit ≤ 2/10)', sets: 2, reps: '45s/côté', weight: 'PDC', rest: 20, isIso: true, isoSec: 45 }
+            ]
+          },
+          {
+            id: 'tpl_mobilite_rouleau',
+            name: 'Mobilité, Stretching & Rouleau (15 min)',
+            category: 'mobilite',
+            note: 'Lié à sd16 (Sommeil, Repos & Récupération). Réalisable à la maison OU à la salle (fin de séance ou dédiée). Seuil genou droit ≤ 2/10 : jamais de rouleau sur la rotule.',
+            exercises: [
+              { name: 'Rouleau (foam roller) mollets & ischios', cat: 'mobilite', muscle: 'hamstrings', second: ['calves'], machine: 'Rouleau (maison ou salle)', sets: 2, reps: '45s/côté', weight: 'PDC', rest: 20, isIso: true, isoSec: 45 },
+              { name: 'Rouleau quadriceps & fessiers (hors rotule)', cat: 'mobilite', muscle: 'quads', second: ['glutes'], machine: 'Rouleau (doux, hors genou)', sets: 2, reps: '45s/côté', weight: 'PDC', rest: 20, isIso: true, isoSec: 45 },
+              { name: 'Mobilité Cheville (Genou-Mur)', cat: 'mobilite', muscle: 'calves', machine: 'Mur (genou droit ≤ 2/10)', sets: 2, reps: '10/côté', weight: 'PDC', rest: 20, isIso: false },
+              { name: 'Stretching psoas, hanches & haut du dos', cat: 'souplesse', muscle: 'glutes', second: ['back'], machine: 'Tapis (coussin si besoin)', sets: 2, reps: '30s/côté', weight: 'PDC', rest: 20, isIso: true, isoSec: 30 }
             ]
           }
         ],
@@ -2159,6 +2207,17 @@
         };
         window._mergeSeedLogs = mergeSeedLogs;
         mergeSeedLogs(p.logs);
+        const mergeSeedTemplates = (arr) => {
+          if (!Array.isArray(arr)) return false;
+          let changed = false;
+          defaultState().templates.forEach((ts) => {
+            if (!arr.some((t) => t && t.id === ts.id)) { arr.push(ts); changed = true; }
+          });
+          return changed;
+        };
+        window._mergeSeedTemplates = mergeSeedTemplates;
+        if (!Array.isArray(p.templates)) p.templates = [];
+        mergeSeedTemplates(p.templates);
         defaultState().meals.forEach((ms) => {
           if (!p.meals.some((m) => m && m.id === ms.id)) p.meals.push(ms);
         });
@@ -3783,8 +3842,10 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       };
       document.getElementById('liveOverlay').classList.remove('hidden');
       document.getElementById('liveTitle').textContent = liveSession.name;
+      document.getElementById('liveChrono').textContent = '00:00';
       clearInterval(liveTimerInt);
       liveTimerInt = setInterval(() => {
+        if (!liveSession) { clearInterval(liveTimerInt); return; }
         liveSession.elapsedSec += 1;
         document.getElementById('liveChrono').textContent = fmtTime(liveSession.elapsedSec);
       }, 1000);
@@ -4055,7 +4116,9 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
         if (!isNextIso) { delete cur.isoSec; cur.reps = prevR; }
         cur.machine = prev?.machine || '';
         cur.lastNote = prev?.note || '';
-        cur.note = `Remplace : ${oldName}`;
+        cur.note = cur.note && !cur.note.includes(`Remplace : ${oldName}`)
+          ? `${cur.note} · Remplace : ${oldName}`
+          : (cur.note || `Remplace : ${oldName}`);
         const keptDone = cur.setsArr.filter((s) => s.done);
         const targetCount = prev?.setsDetail?.length || (isNextIso ? cur.setsArr.length : Math.min(cur.setsArr.length, 3));
         const newPending = Array.from({ length: Math.max(0, targetCount - keptDone.length) }, () => ({
@@ -5100,8 +5163,10 @@ REM (h m / %) :`;
       } else {
         chunks.push({ iso: selectedHealthDate || isoLocal(new Date()), seg: text });
       }
+      const todayIsoMax = (typeof isoLocal === 'function') ? isoLocal(new Date()) : new Date().toISOString().slice(0, 10);
       const out = [];
       for (const ch of chunks) {
+        if (ch.iso > todayIsoMax) continue;
         const s = ch.seg;
         const d = { date: ch.iso };
         const grab = (re) => {
@@ -5584,12 +5649,14 @@ Dernière séance sport : ${lastW}.
       document.getElementById('mealsList').innerHTML = st.dayMeals.length
         ? st.dayMeals.map((m) => {
             const tags = MICRO_TARGETS.filter((t) => !t.maxRef && getMealMicro(m, t.key) >= t.target * 0.22).slice(0, 4).map((t) => `<span class="pill pill-eme" style="font-size:0.65rem;">+${t.label}</span>`).join('');
+            const itemsLine = m.items ? String(m.items).split(/\n+/).map((x) => x.trim()).filter(Boolean).join(' · ') : '';
             return `<div class="item-row" style="align-items:flex-start;">
               <div class="item-main">
                 <div class="item-title">${esc(m.name || 'Repas')} <span class="pill pill-sky" style="font-size:0.63rem; margin-left:4px;">${MEAL_TYPE_LABELS[m.type] || m.type || 'Repas'}</span></div>
                 <div class="item-meta">P ${Math.round(m.prot||0)}g · G ${Math.round(m.carb||0)}g · L ${Math.round(m.fat||0)}g · Fib ${Math.round(m.fib||0)}g</div>
+                ${itemsLine ? `<div style="font-size:0.72rem; color:#cbd5e1; margin-top:3px; overflow-wrap:anywhere;">🍽️ ${esc(itemsLine)}</div>` : ''}
                 ${tags ? `<div class="recipe-tags">${tags}</div>` : ''}
-                ${m.note ? `<div class="muted" style="font-size:0.72rem; margin-top:3px;">${esc(m.note)}</div>` : ''}
+                ${m.note ? `<div class="muted" style="font-size:0.72rem; margin-top:3px; overflow-wrap:anywhere;">${esc(m.note)}</div>` : ''}
               </div>
               <button type="button" class="btn btn-xs btn-ghost" data-del-meal="${esc(m.id)}" title="Supprimer">✕</button>
             </div>`;
@@ -5779,6 +5846,15 @@ Dernière séance sport : ${lastW}.
 
     document.getElementById('btnAddMeal')?.addEventListener('click', () => openMealModal());
     document.getElementById('btnSaveMeal')?.addEventListener('click', () => {
+      const rawName = document.getElementById('mlName').value.trim();
+      const protV = Math.max(0, Number(document.getElementById('mlProt').value) || 0);
+      const carbV = Math.max(0, Number(document.getElementById('mlCarb').value) || 0);
+      const fatV = Math.max(0, Number(document.getElementById('mlFat').value) || 0);
+      const fibV = Math.max(0, Number(document.getElementById('mlFib').value) || 0);
+      if (!rawName && protV === 0 && carbV === 0 && fatV === 0 && fibV === 0) {
+        toast('Indique au moins un nom de repas ou une valeur nutritionnelle');
+        return;
+      }
       const mergedMicros = { ..._pendingMealMicros };
       ['fe','mg','ca','zn','vitC','vitD','b12','omega3'].forEach((k) => {
         const id = 'ml' + k.charAt(0).toUpperCase() + k.slice(1);
@@ -5788,11 +5864,11 @@ Dernière séance sport : ${lastW}.
         id: 'ml_' + Date.now(),
         date: document.getElementById('mlDate').value || _nutriActiveDate,
         type: document.getElementById('mlType').value || 'dej',
-        name: document.getElementById('mlName').value.trim() || 'Repas',
-        prot: Number(document.getElementById('mlProt').value) || 0,
-        carb: Number(document.getElementById('mlCarb').value) || 0,
-        fat: Number(document.getElementById('mlFat').value) || 0,
-        fib: Number(document.getElementById('mlFib').value) || 0,
+        name: rawName || 'Repas',
+        prot: protV,
+        carb: carbV,
+        fat: fatV,
+        fib: fibV,
         fe: mergedMicros.fe,
         mg: mergedMicros.mg,
         ca: mergedMicros.ca,
@@ -5874,13 +5950,17 @@ Dernière séance sport : ${lastW}.
     async function detectMealItemsFromPhoto(imageBase64) {
       const apiKey = getSavedApiKey();
       if (!apiKey || apiKey.length < 12) return { ok: false, error: 'Clé Gemini manquante' };
-      const prompt = `Identifie très rapidement ce que tu vois dans cette assiette en français.
-Si un verre/bouteille d'eau, thé, tisane, bouillon ou soupe est visible, estime son volume d'eau en litres dans "waterL" (ex: 0.25), sinon 0.
-Réponds UNIQUEMENT par ce JSON court (aucun calcul nutritionnel) :
-{"name":"nom court du repas","items":["Aliment 1 (~portion estimée)","Aliment 2 (~portion)"],"waterL":0}`;
+      const prompt = `Inspecte TOUTE l'image (le plateau entier et la table autour, PAS seulement l'assiette principale) en français.
+Liste CHAQUE élément visible dans "items" (1 élément par entrée, avec portion estimée) :
+- plat principal ET chaque accompagnement (féculent, légumes, salade, entrée, crudités)
+- à-côtés et petits formats : pain, beurre, fromage, fruits (ex : clémentines, pomme, banane), yaourt, compote, dessert, graines/noix, sauces/vinaigrettes
+- boissons visibles (eau, thé, café, jus, vin).
+Si un verre/bouteille d'eau, thé, tisane, bouillon ou soupe est visible, estime aussi son volume d'eau en litres dans "waterL" (ex: 0.25), sinon 0.
+Réponds UNIQUEMENT par ce JSON (aucun calcul nutritionnel) :
+{"name":"nom court résumant tout le repas","items":["Aliment 1 (~portion)","Aliment 2 (~portion)","Fromage (~30g)","2 clémentines"],"waterL":0}`;
       const res = await callGeminiWithFallback({
         contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: imageBase64 } }] }]
-      }, apiKey, { fastFirst: true, timeoutMs: 12000, json: true });
+      }, apiKey, { fastFirst: true, timeoutMs: 14000, json: true });
       if (!res.ok) return { ok: false, error: res.error };
       const parsed = parseJsonLoose(res.text);
       return parsed ? { ok: true, data: parsed } : { ok: false, error: 'Réponse illisible' };
@@ -5890,8 +5970,8 @@ Réponds UNIQUEMENT par ce JSON court (aucun calcul nutritionnel) :
       const customName = document.getElementById('mvName').value.trim();
       const itemsText = document.getElementById('mvItems').value.trim();
       const mealType = document.getElementById('mvType').value || guessMealTypeByHour();
+      if (!customName && !itemsText) return toast('Écris au moins un nom ou un aliment');
       const finalName = customName || itemsText.split('\n')[0]?.slice(0, 60) || 'Repas';
-      if (!finalName && !itemsText) return toast('Écris au moins un aliment');
 
       const mealId = 'ml_' + Date.now();
       const meal = {
@@ -6901,6 +6981,13 @@ Repères OMS / Anses à utiliser :
 - Nutrition (OMS/Anses) : sodium < 2000 mg/j, fibres >= 25–30 g/j, >= 400 g/j de fruits/légumes, aucune dose d'alcool sans risque (impact sommeil & récup).
 Indicateurs de progression : Allure/BPM (cardio) et Charge soulevée (muscu). Ne parle JAMAIS de poids corporel.
 Repas : quand Marine demande ton avis sur un repas ("mon repas de ce midi", "ce que j'ai mangé", etc.), LIS D'ABORD les sections "REPAS D'AUJOURD'HUI" et "REPAS RÉCENTS" ci-dessous et analyse directement ses vrais aliments/macros. Ne dis JAMAIS qu'elle n'a pas précisé son repas s'il y apparaît !
+Récupération douce (liée au sous-domaine OMNI Life sd16 — 🌿 Sommeil, Repos & Récupération) :
+- Options à proposer en complément de cardio / muscu / danse Afro (surtout semaines chargées, sommeil < 7h ou préparation < 30) :
+  1) "Yoga / Pilates (Récupération douce)" (cours collectifs Mer 12h15 Yoga Comboire, Ven 18h30 Pilates Chavant, Lun 19h00 Balance Comboire, ou maison).
+  2) "Mobilité, Stretching & Rouleau (15 min)" (10–20 min, réalisable chez elle à la maison OU à la salle en fin de séance / séance dédiée).
+- Fréquence réaliste : 1 à 2 créneaux/semaine en rythme normal (2 à 3 en semaine chargée ou énergie basse).
+- Schéma plannedSlots STRICT : { id, label, cat: "mobilite", date, note, done: false } (utilise cat: "mobilite" pour que OMNI Life affiche 🧘 en lecture seule sans changement).
+- Contrainte stricte : seuil genou droit ≤ 2/10 (coussin sous le genou, réduire flexion profonde, jamais de rouleau directement sur la rotule).
 ${buildAgentStateSnapshot()}
 Données globales : ${buildContextSummary()}
 
@@ -7264,6 +7351,12 @@ ${transcript}`;
       const v = inp.value.trim(); if (!v) return;
       inp.value = ''; askCoach(v, false);
     });
+    document.getElementById('coachPromptInput')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById('btnCoachSend')?.click();
+      }
+    });
 
     /* ======================================================================
        MODALES (LOG RAPIDE, NOUVEAU MODÈLE, FERMETURE)
@@ -7601,9 +7694,10 @@ ${transcript}`;
               remote.coachArchivedCount = Number(remote.coachArchivedCount || 0);
               if (!Array.isArray(remote.chat)) remote.chat = defaultState().chat;
               const seededLogsChanged = (typeof window._mergeSeedLogs === 'function') ? window._mergeSeedLogs(remote.logs) : false;
+              const seededTplsChanged = (typeof window._mergeSeedTemplates === 'function') ? window._mergeSeedTemplates(remote.templates) : false;
               state.apiKey = localKey;
               _origSaveState();
-              if (remote.plannedSlots.length < prevSlotsLen || seededMealsAdded || seededRecipesAdded || seededGoal || seededHealthAdded || seededLogsChanged) scheduleCloudSave();
+              if (remote.plannedSlots.length < prevSlotsLen || seededMealsAdded || seededRecipesAdded || seededGoal || seededHealthAdded || seededLogsChanged || seededTplsChanged) scheduleCloudSave();
               setSyncBadge('☁️ Sync', true);
               const activeNav = document.querySelector('.nav-btn.active')?.dataset.nav || 'home';
               goTab(activeNav);
