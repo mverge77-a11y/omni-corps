@@ -5370,7 +5370,7 @@ REM (h m / %) :`;
     });
 
     function computeNutritionStats(targetDate) {
-      const dStr = targetDate || new Date().toISOString().slice(0, 10);
+      const dStr = targetDate || (typeof isoLocal === 'function' ? isoLocal(new Date()) : new Date().toISOString().slice(0, 10));
       const meals = Array.isArray(state.meals) ? state.meals : [];
       const dayMeals = meals.filter((m) => m && m.date === dStr);
       const dayTotals = { prot: 0, carb: 0, fat: 0, fib: 0 };
@@ -5896,9 +5896,10 @@ Réponds UNIQUEMENT par ce JSON court (aucun calcul nutritionnel) :
       const mealId = 'ml_' + Date.now();
       const meal = {
         id: mealId,
-        date: _nutriActiveDate || new Date().toISOString().slice(0, 10),
+        date: _nutriActiveDate || (typeof isoLocal === 'function' ? isoLocal(new Date()) : new Date().toISOString().slice(0, 10)),
         type: mealType,
         name: finalName,
+        items: itemsText || '',
         prot: 0, carb: 0, fat: 0, fib: 0,
         fe: 0, mg: 0, ca: 0, zn: 0, vitC: 0, vitD: 0, b12: 0, omega3: 0,
         micros: {},
@@ -6456,12 +6457,14 @@ Réponds UNIQUEMENT par un JSON strict :
         : '';
       let nutriTxt = '';
       try {
+        if (typeof buildMealsContextBlock === 'function') {
+          nutriTxt = ' ' + buildMealsContextBlock();
+        }
         if (typeof computeNutritionStats === 'function') {
           const ns = computeNutritionStats();
           if (ns.loggedDays7 > 0) {
-            const lows = [...ns.lowMacros.slice(0,1), ...ns.lowMicros.filter(x => x.pct < 80)].map(x => `${x.label} ${Math.round(x.pct)}%`).join(', ');
-            const recentMeals = (state.meals || []).slice(0, 6).map((ml) => `${ml.date} [${ml.type || ''}] ${ml.name}`).join(' | ');
-            nutriTxt = ` Nutrition (${ns.loggedDays7}j suivis): moy. P ${Math.round(ns.avg7.prot)}g / G ${Math.round(ns.avg7.carb)}g / L ${Math.round(ns.avg7.fat)}g / Fib ${Math.round(ns.avg7.fib)}g${lows ? ' · à renforcer: ' + lows : ' · bon équilibre'}${recentMeals ? ' · Derniers repas: ' + recentMeals : ''}.`;
+            const lows = [...ns.lowMacros.slice(0, 2), ...ns.lowMicros.filter((x) => x.pct < 80)].map((x) => `${x.label} ${Math.round(x.pct)}%`).join(', ');
+            nutriTxt += ` Moyennes Nutrition (${ns.loggedDays7}j suivis): P ${Math.round(ns.avg7.prot)}g / G ${Math.round(ns.avg7.carb)}g / L ${Math.round(ns.avg7.fat)}g / Fib ${Math.round(ns.avg7.fib)}g${lows ? ' · à renforcer: ' + lows : ' · bon équilibre'}.`;
           }
         }
       } catch (_) {}
@@ -6543,8 +6546,47 @@ Réponds UNIQUEMENT par un JSON strict :
       5: { matin: '09h00–10h00 Gym Douce', midi: '12h15–13h15 Mets\'Up', soir: '18h00 Cross Training, 18h30 Pilates' }
     };
 
+    function buildMealsContextBlock() {
+      const todayIso = (typeof isoLocal === 'function') ? isoLocal(new Date()) : new Date().toISOString().slice(0, 10);
+      const typeMap = { petit_dej: 'Petit-déj', pdej: 'Petit-déj', dej: 'Déjeuner (midi)', midi: 'Déjeuner (midi)', col: 'Collation', gouter: 'Collation', din: 'Dîner (soir)', diner: 'Dîner (soir)' };
+      const all = [...(Array.isArray(state.meals) ? state.meals : [])]
+        .filter((m) => m && m.date)
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id || '').localeCompare(String(a.id || '')));
+      const fmtMeal = (ml) => {
+        const tLbl = typeMap[ml.type] || ml.type || 'Repas';
+        const macros = [
+          ml.prot ? `P:${Math.round(ml.prot)}g` : '',
+          ml.carb ? `G:${Math.round(ml.carb)}g` : '',
+          ml.fat ? `L:${Math.round(ml.fat)}g` : '',
+          ml.fib ? `Fib:${Math.round(ml.fib)}g` : ''
+        ].filter(Boolean).join(' ');
+        const m = ml.micros || {};
+        const micros = [
+          (m.sodium || ml.sodium) ? `Na:${Math.round(m.sodium || ml.sodium)}mg` : '',
+          (m.iron || ml.fe) ? `Fe:${Number(m.iron || ml.fe).toFixed(1)}mg` : '',
+          (m.vitD || ml.vitD) ? `VitD:${Number(m.vitD || ml.vitD).toFixed(1)}µg` : '',
+          (m.vitC || ml.vitC) ? `VitC:${Math.round(m.vitC || ml.vitC)}mg` : '',
+          (m.magnesium || ml.mg) ? `Mg:${Math.round(m.magnesium || ml.mg)}mg` : '',
+          (m.omega3 || ml.omega3) ? `Ω3:${Number(m.omega3 || ml.omega3).toFixed(1)}g` : ''
+        ].filter(Boolean).join(' ');
+        const itemsTxt = ml.items ? ` | aliments: ${String(ml.items).replace(/\s+/g, ' ').slice(0, 140)}` : '';
+        const noteTxt = (ml.note && !/^⏳/.test(ml.note)) ? ` | note: ${String(ml.note).replace(/\s+/g, ' ').slice(0, 80)}` : '';
+        return `${ml.date} [${tLbl}] ${ml.name}${macros ? ` (${macros}${micros ? ', ' + micros : ''})` : ''}${itemsTxt}${noteTxt}`;
+      };
+      const todayMeals = all.filter((m) => m.date === todayIso);
+      const otherMeals = all.filter((m) => m.date !== todayIso).slice(0, 8);
+      const todayLine = todayMeals.length
+        ? `REPAS D'AUJOURD'HUI (${todayIso}) :\n${todayMeals.map((m) => '- ' + fmtMeal(m)).join('\n')}`
+        : `REPAS D'AUJOURD'HUI (${todayIso}) : aucun enregistré pour l'instant.`;
+      const recentLine = otherMeals.length
+        ? `\nREPAS RÉCENTS (derniers jours) :\n${otherMeals.map((m) => '- ' + fmtMeal(m)).join('\n')}`
+        : '';
+      return todayLine + recentLine;
+    }
+
     function buildAgentStateSnapshot() {
       const today = new Date();
+      const todayIso = (typeof isoLocal === 'function') ? isoLocal(today) : today.toISOString().slice(0, 10);
       const dow = today.toLocaleDateString('fr-FR', { weekday: 'long' });
       const planned = (state.plannedSlots || []).filter((s) => !s.done).map((s) => ({
         id: s.id, date: s.date, label: s.label, cat: s.cat, note: s.note || '',
@@ -6584,7 +6626,8 @@ Réponds UNIQUEMENT par un JSON strict :
         dayRows.push(`- ${wdLabel} (${iso}) · ${lieu}${tags ? ' | ' + tags : ' | libre'}`);
       }
 
-      return `Date du jour : ${dow} ${today.toISOString().slice(0, 10)}.
+      return `Date du jour : ${dow} ${todayIso}.
+${buildMealsContextBlock()}
 EMPLOI DU TEMPS 14 JOURS (agenda OMNI Marine-life + pauses + séances déjà prévues + lieu/salle/créneau + cours collectifs Fifty Nine Échirolles) :
 ${dayRows.join('\n')}
 Séances PRÉVUES existantes (state.plannedSlots) : ${JSON.stringify(planned)}
@@ -6857,6 +6900,7 @@ Repères OMS / Anses à utiliser :
 - Activité physique (OMS adulte) : 150–300 min/sem d'endurance modérée (ou 75–150 min intense) + >= 2 séances de renforcement musculaire/sem.
 - Nutrition (OMS/Anses) : sodium < 2000 mg/j, fibres >= 25–30 g/j, >= 400 g/j de fruits/légumes, aucune dose d'alcool sans risque (impact sommeil & récup).
 Indicateurs de progression : Allure/BPM (cardio) et Charge soulevée (muscu). Ne parle JAMAIS de poids corporel.
+Repas : quand Marine demande ton avis sur un repas ("mon repas de ce midi", "ce que j'ai mangé", etc.), LIS D'ABORD les sections "REPAS D'AUJOURD'HUI" et "REPAS RÉCENTS" ci-dessous et analyse directement ses vrais aliments/macros. Ne dis JAMAIS qu'elle n'a pas précisé son repas s'il y apparaît !
 ${buildAgentStateSnapshot()}
 Données globales : ${buildContextSummary()}
 
