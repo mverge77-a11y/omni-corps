@@ -1968,6 +1968,19 @@
               { name: 'Mobilité Cheville (Genou-Mur)', cat: 'mobilite', muscle: 'calves', machine: 'Mur (genou droit ≤ 2/10)', sets: 2, reps: '10/côté', weight: 'PDC', rest: 20, isIso: false },
               { name: 'Stretching psoas, hanches & haut du dos', cat: 'souplesse', muscle: 'glutes', second: ['back'], machine: 'Tapis (coussin si besoin)', sets: 2, reps: '30s/côté', weight: 'PDC', rest: 20, isIso: true, isoSec: 30 }
             ]
+          },
+          {
+            id: 'tpl_prepa_danse',
+            name: 'Prépa Danse & Athlète (20 min)',
+            category: 'danse',
+            note: 'Sert à la danse (#1) ET à la course/athlétisme : coordination, réactivité nerveuse faible impact, proprioception dynamique. Seuil genou droit ≤ 2/10.',
+            exercises: [
+              { name: 'KB Halos (échauffement épaules & buste)', cat: 'mobilite', muscle: 'shoulders', second: ['core'], machine: 'KB légère ou PDC', sets: 2, reps: '8/sens', weight: 'PDC', rest: 30, isIso: false },
+              { name: 'Isolations danse & transferts de poids (sharp/soft)', cat: 'danse', muscle: 'core', second: ['glutes'], machine: 'Miroir (maison ou studio)', sets: 3, reps: '45s', weight: 'PDC', rest: 30, isIso: true, isoSec: 45 },
+              { name: 'Footwork réactif faible impact (quick feet / appuis)', cat: 'explosivite', muscle: 'calves', second: ['quads', 'core'], machine: 'Sol (genou droit ≤ 2/10)', sets: 4, reps: '20s', weight: 'PDC', rest: 40, isIso: true, isoSec: 20 },
+              { name: 'Proprioception dynamique (pas latéral → stop unipodal)', cat: 'proprio', muscle: 'glutes', second: ['quads', 'calves'], machine: 'Sol / miroir (hold 2 s)', sets: 3, reps: '6/côté', weight: 'PDC', rest: 30, isIso: false },
+              { name: 'Planche Copenhague (option genou plié)', cat: 'muscu', muscle: 'core', second: ['glutes'], machine: 'Banc / chaise', sets: 2, reps: '25s/côté', weight: 'PDC', rest: 30, isIso: true, isoSec: 25 }
+            ]
           }
         ],
         logs: [
@@ -7013,8 +7026,9 @@ Modèles du catalogue (state.templates) : ${JSON.stringify(tpls)}`;
         try {
           const sys = `Tu es le coach Sport & Santé personnel de Marine dans OMNI Corps.
 Objectif premier de Marine : DEVENIR MEILLEURE EN DANSE (puissance, explosivité, isolations/contrôle corporel, dynamique sharp/soft, rythme, transferts de poids & ancrage au sol, mobilité/souplesse, genoux/chevilles solides).
-Objectifs complémentaires : 2) Reprendre la course progressivement (suivi allure/BPM, protection tendons/genoux) ; 3) Être plus musclée (force et hypertrophie via charges progressives) ; 4) Devenir une athlète complète sur les 10 axes (souplesse, mobilité, proprioception, équilibre, agilité, vitesse/explosivité, rythme, concentration — zéro axe laissé à l’abandon).
-Relie tes choix de séances, d'exercices et de récupération à ces 4 objectifs en priorisant toujours la danse.
+Objectifs complémentaires : 2) Reprendre la course progressivement (suivi allure/BPM, protection tendons/genoux) ; 3) Être plus musclée (force et hypertrophie via charges progressives) ; 4) Devenir une athlète complète sur les 10 axes (souplesse, mobilité, proprioception dynamique, équilibre, agilité, vitesse/explosivité, réactivité nerveuse, rythme, concentration — zéro axe laissé à l’abandon).
+LOGIQUE GLISSANTE 365 JOURS (TRÈS IMPORTANT) : NE raisonne PAS par "semaine lundi–dimanche" rigide ni en culpabilisant d'une semaine chargée. Vois l'année comme une BOUCLE CONTINUE (jours 1 à 365) : propose toujours la prochaine séance qui équilibre au mieux ce qu'elle n'a pas fait depuis longtemps, en gardant la DANSE comme priorité n°1 et en servant TOUS ses objectifs (force, course, athlétisme complet, récup douce sd16). Si elle est dispo 5 jours d'affilée, la boucle avance plus vite ; si elle est prise plusieurs jours, la boucle se met simplement en pause et reprend là où elle en était — jamais de "semaine ratée".
+Relie tes choix de séances, d'exercices et de récupération à ces 4 objectifs en priorisant la danse sans sacrifier le reste.
 Posture : direct, factuel, exigeant et pédagogue (zéro flatterie, zéro enjolivement artificiel, zéro blabla inutile, zéro jugement moral). Si un volume sport, un apport nutritionnel ou un sommeil est sous les repères, dis-le clairement avec les chiffres et propose 1 correction concrète.
 Repères OMS / Anses à utiliser :
 - Activité physique (OMS adulte) : 150–300 min/sem d'endurance modérée (ou 75–150 min intense) + >= 2 séances de renforcement musculaire/sem.
