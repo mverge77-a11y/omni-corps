@@ -1790,6 +1790,46 @@
         cues: ['Commence en tenant un support (poteau, TRX ou mur) : gagne de l’amplitude avant d’ajouter du poids.', 'Bassin aligné avec les genoux et les épaules, zéro à-coup.'],
         yt: 'assisted sissy squat progression form'
       },
+      'kb clean': {
+        breath: 'Inspire en chargeant les hanches (hinge), expire sec en verrouillant la kettlebell au rack contre la poitrine.',
+        cues: [
+          'Impulsion 100 % hanches : le bras guide près du corps, jamais en tirage biceps.',
+          'Réception douce en rack : poignet neutre droit, coude collé aux côtes, zéro claquement sur l’avant-bras.'
+        ],
+        yt: 'kettlebell clean technique execution francais'
+      },
+      'goblet': {
+        breath: 'Inspire en descendant dos fier, expire en repoussant le sol avec tout le pied.',
+        cues: [
+          'Buste vertical, coudes vers les genoux en bas, talons ancrés (ou légère cale si mobilité cheville limitée).',
+          'Seuil genou droit ≤ 2/10 : adapte la profondeur si besoin avant d’augmenter la charge.'
+        ],
+        yt: 'kettlebell goblet squat technique execution francais'
+      },
+      'thruster': {
+        breath: 'Inspire en descendant en squat, expire puissant en poussant la kettlebell au-dessus de la tête.',
+        cues: [
+          'Chaîne fluide jambes → hanches → épaule : profite de la poussée des jambes pour lancer le bras.',
+          'En unilatéral, gaine fort les obliques pour ne pas pencher le buste. Seuil genou droit ≤ 2/10.'
+        ],
+        yt: 'kettlebell thruster technique execution francais'
+      },
+      'halo': {
+        breath: 'Respire calmement et fluidement par le nez pendant les cercles (zéro apnée).',
+        cues: [
+          'Bassin et côtes totalement immobiles (seuls les bras/épaules tournent près du crâne).',
+          'Super échauffement épaules & port de bras pour la danse — commence léger en contrôle.'
+        ],
+        yt: 'kettlebell halo mobilite epaules francais'
+      },
+      'windmill': {
+        breath: 'Inspire en glissant la main vers le sol, expire en remontant grâce aux obliques et aux hanches.',
+        cues: [
+          'Garde les yeux rivés sur la kettlebell en haut, bras vertical verrouillé pendant toute la flexion latérale.',
+          'Seuil genou droit ≤ 2/10 : mets un coussin épais sous le genou au sol (ou fais la variante debout).'
+        ],
+        yt: 'kettlebell kneeling windmill technique francais'
+      },
       'genoux en avant': {
         breath: 'Inspire en avançant le genou avec contrôle, expire en repoussant le sol.',
         cues: ['Talon avant légèrement surélevé si la cheville manque encore de mobilité.', 'Progresse d’abord sur l’amplitude et le tempo lent avant toute charge.'],
@@ -1927,6 +1967,19 @@
               { name: 'Rouleau quadriceps & fessiers (hors rotule)', cat: 'mobilite', muscle: 'quads', second: ['glutes'], machine: 'Rouleau (doux, hors genou)', sets: 2, reps: '45s/côté', weight: 'PDC', rest: 20, isIso: true, isoSec: 45 },
               { name: 'Mobilité Cheville (Genou-Mur)', cat: 'mobilite', muscle: 'calves', machine: 'Mur (genou droit ≤ 2/10)', sets: 2, reps: '10/côté', weight: 'PDC', rest: 20, isIso: false },
               { name: 'Stretching psoas, hanches & haut du dos', cat: 'souplesse', muscle: 'glutes', second: ['back'], machine: 'Tapis (coussin si besoin)', sets: 2, reps: '30s/côté', weight: 'PDC', rest: 20, isIso: true, isoSec: 30 }
+            ]
+          },
+          {
+            id: 'tpl_prepa_danse',
+            name: 'Prépa Danse & Athlète (20 min)',
+            category: 'danse',
+            note: 'Sert à la danse (#1) ET à la course/athlétisme : coordination, réactivité nerveuse faible impact, proprioception dynamique. Seuil genou droit ≤ 2/10.',
+            exercises: [
+              { name: 'KB Halos (échauffement épaules & buste)', cat: 'mobilite', muscle: 'shoulders', second: ['core'], machine: 'KB légère ou PDC', sets: 2, reps: '8/sens', weight: 'PDC', rest: 30, isIso: false },
+              { name: 'Isolations danse & transferts de poids (sharp/soft)', cat: 'danse', muscle: 'core', second: ['glutes'], machine: 'Miroir (maison ou studio)', sets: 3, reps: '45s', weight: 'PDC', rest: 30, isIso: true, isoSec: 45 },
+              { name: 'Footwork réactif faible impact (quick feet / appuis)', cat: 'explosivite', muscle: 'calves', second: ['quads', 'core'], machine: 'Sol (genou droit ≤ 2/10)', sets: 4, reps: '20s', weight: 'PDC', rest: 40, isIso: true, isoSec: 20 },
+              { name: 'Proprioception dynamique (pas latéral → stop unipodal)', cat: 'proprio', muscle: 'glutes', second: ['quads', 'calves'], machine: 'Sol / miroir (hold 2 s)', sets: 3, reps: '6/côté', weight: 'PDC', rest: 30, isIso: false },
+              { name: 'Planche Copenhague (option genou plié)', cat: 'muscu', muscle: 'core', second: ['glutes'], machine: 'Banc / chaise', sets: 2, reps: '25s/côté', weight: 'PDC', rest: 30, isIso: true, isoSec: 25 }
             ]
           }
         ],
@@ -6562,7 +6615,7 @@ Réponds UNIQUEMENT par un JSON strict :
         ? ' JOURNAUX QUOTIDIENS FIREBASE (7 derniers jours): ' + jDays.map((d) => `[${d}] ${String(coachJournal[d]).replace(/\s+/g, ' ').slice(0, 280)}`).join(' | ') + '.'
         : '';
       const memTxt = memFactsTxt + archTxt + journalTxt;
-      return `Séances enregistrées: ${state.logs.length}. 8 dernières séances: ${logsTxt}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé Google Health (7j): ${healthTxt}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours. Exercices appréciés / inspirés à utiliser quand pertinent: Fente isométrique sur la pointe de pied (quads, fessiers, mollets, proprioception cheville/genou, tendons sans impact, PDC, maison ou salle) ; Planche Copenhague (adducteurs, obliques/gainage profond, stabilité bassin/genou, isométrie sans impact, banc ou chaise, maison ou salle) ; Planche inversée + levée de jambe (chaîne postérieure, fessiers, ischios, épaules, 5/côté, maison) ; V-sit + levée de jambe alternée (abdos profonds, psoas, contrôle postural, 10/côté, maison) ; Dead bug alterné bras/jambe (gainage anti-extension, coordination, protection lombaire, 10/côté, maison) ; Nordic Curl (ischios en excentrique, prévention blessure, chevilles bloquées, progression douce) ; Reverse Nordic Curl (quadriceps & droit fémoral en excentrique/étirement actif, contrôle genou sans cambrure lombaire, option lestée KB) ; RDL unipodal isométrique (ischios, fessiers, équilibre anti-rotation du bassin, KB/haltère) ; Psoas / Hip Flexor Hold debout (fléchisseur de hanche, équilibre unipodal, KB au pied ou PDC) ; Kneeling Box Hover Hold (isométrie quads, gainage & stabilité épaules, genoux à 2 cm du sol) ; Sissy Squat assisté (quadriceps en flexion profonde, étirement actif) ; Squat genoux en avant / ATG Split Squat (mobilité cheville + force genou en flexion profonde) ; Jump Squat (explosivité danse/course, atterrissage souple) ; Isolations danse & transferts de poids (contrôle, arrêts nets, dynamique sharp/soft). Principe progression: adapter plutôt qu’arrêter (réduire amplitude, ralentir tempo ou passer en isométrie si gêne), gagner de l’amplitude avant d’ajouter de la charge.${agendaTxt}${routTxt}${nutriTxt}${mandalTxt}${memTxt}`;
+      return `Séances enregistrées: ${state.logs.length}. 8 dernières séances: ${logsTxt}. Qualités (glissant 28j): ${qStr}. Muscles (glissant 28j): ${mStr}. Santé Google Health (7j): ${healthTxt}. ${(state.vacations||[]).length ? 'Vacances/Pauses prévues: ' + state.vacations.map(v=>`${v.label} (${v.start} au ${v.end})`).join(', ') + '.' : ''} Lieux: domicile principal ${state.profile?.homeMain || ''}, secondaire ${state.profile?.homeSecondary || ''}, travail/TT ${state.profile?.workNote || ''}. Salles abonnées Fifty Nine (7j/7 6h-23h): ${(state.profile?.gyms || []).map(g=>`${g.name} (${g.address})`).join(' | ')}. Logique logistique: Lun-Jeu sur site à BD Le Pont-de-Claix -> privilégie Fifty Nine Échirolles (Comboire) ; Ven en télétravail à Rue Kruger -> Fifty Nine Chavant ; Week-end (si pas de déplacement) -> dispo sport, Fifty Nine Chavant (ou Presqu'île si Rue Nicolas Chorier). Course faisable n'importe quand / n'importe où ; autres cardios (rameur, escalier, vélo) principalement en salle. Créneaux préférés: midi en semaine, matin le week-end, soir uniquement en dernier recours. Exercices appréciés / inspirés à utiliser quand pertinent: Fente isométrique sur la pointe de pied (quads, fessiers, mollets, proprioception cheville/genou, tendons sans impact, PDC, maison ou salle) ; Planche Copenhague (adducteurs, obliques/gainage profond, stabilité bassin/genou, isométrie sans impact, banc ou chaise, maison ou salle) ; Planche inversée + levée de jambe (chaîne postérieure, fessiers, ischios, épaules, 5/côté, maison) ; V-sit + levée de jambe alternée (abdos profonds, psoas, contrôle postural, 10/côté, maison) ; Dead bug alterné bras/jambe (gainage anti-extension, coordination, protection lombaire, 10/côté, maison) ; Nordic Curl (ischios en excentrique, prévention blessure, chevilles bloquées, progression douce) ; Reverse Nordic Curl (quadriceps & droit fémoral en excentrique/étirement actif, contrôle genou sans cambrure lombaire, option lestée KB) ; RDL unipodal isométrique (ischios, fessiers, équilibre anti-rotation du bassin, KB/haltère) ; Psoas / Hip Flexor Hold debout (fléchisseur de hanche, équilibre unipodal, KB au pied ou PDC) ; Kneeling Box Hover Hold (isométrie quads, gainage & stabilité épaules, genoux à 2 cm du sol) ; Sissy Squat assisté (quadriceps en flexion profonde, étirement actif) ; Squat genoux en avant / ATG Split Squat (mobilité cheville + force genou en flexion profonde) ; Jump Squat (explosivité danse/course, atterrissage souple) ; Isolations danse & transferts de poids (contrôle, arrêts nets, dynamique sharp/soft) ; KB Cleans (explosivité hanches, chaîne postérieure, ancrage & coordination danse) ; KB Goblet Squats (quads, fessiers, mobilité chevilles/hanches, buste vertical, genou droit ≤ 2/10) ; KB Thrusters (explosivité jambes→épaules, gainage anti-inclinaison, cardio danse, genou droit ≤ 2/10) ; KB Halos (mobilité & stabilité épaules/scapula, échauffement port de bras danse) ; KB Kneeling Windmills (mobilité thoracique & hanches, obliques, stabilité épaule en charge, coussin sous le genou droit ≤ 2/10). Principe progression: adapter plutôt qu’arrêter (réduire amplitude, ralentir tempo ou passer en isométrie si gêne), gagner de l’amplitude avant d’ajouter de la charge.${agendaTxt}${routTxt}${nutriTxt}${mandalTxt}${memTxt}`;
     }
 
     function localCoachAnalysis() {
@@ -6664,6 +6717,36 @@ Réponds UNIQUEMENT par un JSON strict :
       return todayLine + recentLine;
     }
 
+    function buildRollingDebtBlock() {
+      const todayMs = new Date().setHours(12, 0, 0, 0);
+      const logs = Array.isArray(state.logs) ? state.logs : [];
+      const bricks = [
+        { key: 'danse', label: 'Danse (#1)', match: (l, exs) => l.category === 'danse' || /danse|afro|groove|isolation/i.test(l.name || '') || exs.some((e) => e.cat === 'danse') },
+        { key: 'muscu', label: 'Muscu / Force', match: (l, exs) => l.category === 'muscu' || exs.some((e) => e.cat === 'muscu') },
+        { key: 'cardio', label: 'Course / Cardio', match: (l, exs) => l.category === 'cardio' || /course|run|footing|escalier|biking/i.test(l.name || '') || exs.some((e) => e.cat === 'cardio') },
+        { key: 'explosivite', label: 'Explosivité / Nerveux', match: (l, exs) => l.category === 'explosivite' || /explo|footwork|jump|clean|thruster/i.test(l.name || '') || exs.some((e) => e.cat === 'explosivite') },
+        { key: 'proprio', label: 'Proprio / Équilibre', match: (l, exs) => l.category === 'proprio' || /proprio|équilibre|equilibre|rdl unipodal|copenhague/i.test(l.name || '') || exs.some((e) => e.cat === 'proprio') },
+        { key: 'recup', label: 'Récup douce / Mobilité / Souplesse (sd16)', match: (l, exs) => l.category === 'mobilite' || l.category === 'souplesse' || /yoga|pilates|rouleau|stretching|mobilit|souplesse/i.test(l.name || '') || exs.some((e) => e.cat === 'mobilite' || e.cat === 'souplesse') }
+      ];
+      const rows = bricks.map((b) => {
+        let bestDays = null;
+        for (const l of logs) {
+          if (!l || !l.date) continue;
+          const exs = Array.isArray(l.exercises) ? l.exercises : [];
+          if (!b.match(l, exs)) continue;
+          const dIso = String(l.date).slice(0, 10);
+          const ms = new Date(dIso + 'T12:00:00').getTime();
+          if (!Number.isFinite(ms)) continue;
+          const days = Math.max(0, Math.round((todayMs - ms) / 86400000));
+          if (bestDays == null || days < bestDays) bestDays = days;
+        }
+        return { label: b.label, days: bestDays };
+      });
+      const sorted = [...rows].sort((a, b) => (b.days ?? 9999) - (a.days ?? 9999));
+      return `BOUCLE GLISSANTE 365 JOURS — RÉCENCE DES BRIQUES (de la plus en retard à la plus récente ; priorité #1 = Danse) :\n` +
+        sorted.map((r) => `- ${r.label} : ${r.days == null ? 'JAMAIS faite' : (r.days === 0 ? "aujourd'hui" : `il y a ${r.days} j`)}`).join('\n');
+    }
+
     function buildAgentStateSnapshot() {
       const today = new Date();
       const todayIso = (typeof isoLocal === 'function') ? isoLocal(today) : today.toISOString().slice(0, 10);
@@ -6707,6 +6790,7 @@ Réponds UNIQUEMENT par un JSON strict :
       }
 
       return `Date du jour : ${dow} ${todayIso}.
+${buildRollingDebtBlock()}
 ${buildMealsContextBlock()}
 EMPLOI DU TEMPS 14 JOURS (agenda OMNI Marine-life + pauses + séances déjà prévues + lieu/salle/créneau + cours collectifs Fifty Nine Échirolles) :
 ${dayRows.join('\n')}
@@ -6973,8 +7057,9 @@ Modèles du catalogue (state.templates) : ${JSON.stringify(tpls)}`;
         try {
           const sys = `Tu es le coach Sport & Santé personnel de Marine dans OMNI Corps.
 Objectif premier de Marine : DEVENIR MEILLEURE EN DANSE (puissance, explosivité, isolations/contrôle corporel, dynamique sharp/soft, rythme, transferts de poids & ancrage au sol, mobilité/souplesse, genoux/chevilles solides).
-Objectifs complémentaires : 2) Reprendre la course progressivement (suivi allure/BPM, protection tendons/genoux) ; 3) Être plus musclée (force et hypertrophie via charges progressives) ; 4) Devenir une athlète complète sur les 10 axes (souplesse, mobilité, proprioception, équilibre, agilité, vitesse/explosivité, rythme, concentration — zéro axe laissé à l’abandon).
-Relie tes choix de séances, d'exercices et de récupération à ces 4 objectifs en priorisant toujours la danse.
+Objectifs complémentaires : 2) Reprendre la course progressivement (suivi allure/BPM, protection tendons/genoux) ; 3) Être plus musclée (force et hypertrophie via charges progressives) ; 4) Devenir une athlète complète sur les 10 axes (souplesse, mobilité, proprioception dynamique, équilibre, agilité, vitesse/explosivité, réactivité nerveuse, rythme, concentration — zéro axe laissé à l’abandon).
+LOGIQUE GLISSANTE 365 JOURS (TRÈS IMPORTANT) : NE raisonne PAS par "semaine lundi–dimanche" rigide ni en culpabilisant d'une semaine chargée. Vois l'année comme une BOUCLE CONTINUE (jours 1 à 365) : propose toujours la prochaine séance qui équilibre au mieux ce qu'elle n'a pas fait depuis longtemps, en gardant la DANSE comme priorité n°1 et en servant TOUS ses objectifs (force, course, athlétisme complet, récup douce sd16). Si elle est dispo 5 jours d'affilée, la boucle avance plus vite ; si elle est prise plusieurs jours, la boucle se met simplement en pause et reprend là où elle en était — jamais de "semaine ratée".
+Relie tes choix de séances, d'exercices et de récupération à ces 4 objectifs en priorisant la danse sans sacrifier le reste.
 Posture : direct, factuel, exigeant et pédagogue (zéro flatterie, zéro enjolivement artificiel, zéro blabla inutile, zéro jugement moral). Si un volume sport, un apport nutritionnel ou un sommeil est sous les repères, dis-le clairement avec les chiffres et propose 1 correction concrète.
 Repères OMS / Anses à utiliser :
 - Activité physique (OMS adulte) : 150–300 min/sem d'endurance modérée (ou 75–150 min intense) + >= 2 séances de renforcement musculaire/sem.
