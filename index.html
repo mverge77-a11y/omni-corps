@@ -277,6 +277,7 @@
     }
     .live-overlay .btn-xs { min-height: 36px; padding: 6px 10px; font-size: 0.74rem; }
     .live-overlay #btnLiveTimerToggle { min-height: 38px; min-width: 58px; }
+    #mealsList, #mealsList > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
     .live-body {
       flex: 1; overflow-y: auto; padding: 14px 12px 120px 12px;
       max-width: 720px; width: 100%; margin: 0 auto;
@@ -1223,7 +1224,7 @@
 
   <!-- MODALE : COLLER / IMPORTER LES LOGS DE LA MONTRE -->
   <div id="pasteHealthModal" class="modal-bg hidden">
-    <div class="modal-card">
+    <div class="modal-sheet">
       <div class="modal-head">
         <div>
           <div style="font-weight:700; font-size:0.95rem;">📥 Importer les logs de la montre</div>
@@ -3783,8 +3784,10 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
       };
       document.getElementById('liveOverlay').classList.remove('hidden');
       document.getElementById('liveTitle').textContent = liveSession.name;
+      document.getElementById('liveChrono').textContent = '00:00';
       clearInterval(liveTimerInt);
       liveTimerInt = setInterval(() => {
+        if (!liveSession) { clearInterval(liveTimerInt); return; }
         liveSession.elapsedSec += 1;
         document.getElementById('liveChrono').textContent = fmtTime(liveSession.elapsedSec);
       }, 1000);
@@ -4055,7 +4058,9 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
         if (!isNextIso) { delete cur.isoSec; cur.reps = prevR; }
         cur.machine = prev?.machine || '';
         cur.lastNote = prev?.note || '';
-        cur.note = `Remplace : ${oldName}`;
+        cur.note = cur.note && !cur.note.includes(`Remplace : ${oldName}`)
+          ? `${cur.note} · Remplace : ${oldName}`
+          : (cur.note || `Remplace : ${oldName}`);
         const keptDone = cur.setsArr.filter((s) => s.done);
         const targetCount = prev?.setsDetail?.length || (isNextIso ? cur.setsArr.length : Math.min(cur.setsArr.length, 3));
         const newPending = Array.from({ length: Math.max(0, targetCount - keptDone.length) }, () => ({
@@ -5100,8 +5105,10 @@ REM (h m / %) :`;
       } else {
         chunks.push({ iso: selectedHealthDate || isoLocal(new Date()), seg: text });
       }
+      const todayIsoMax = (typeof isoLocal === 'function') ? isoLocal(new Date()) : new Date().toISOString().slice(0, 10);
       const out = [];
       for (const ch of chunks) {
+        if (ch.iso > todayIsoMax) continue;
         const s = ch.seg;
         const d = { date: ch.iso };
         const grab = (re) => {
@@ -5779,6 +5786,15 @@ Dernière séance sport : ${lastW}.
 
     document.getElementById('btnAddMeal')?.addEventListener('click', () => openMealModal());
     document.getElementById('btnSaveMeal')?.addEventListener('click', () => {
+      const rawName = document.getElementById('mlName').value.trim();
+      const protV = Math.max(0, Number(document.getElementById('mlProt').value) || 0);
+      const carbV = Math.max(0, Number(document.getElementById('mlCarb').value) || 0);
+      const fatV = Math.max(0, Number(document.getElementById('mlFat').value) || 0);
+      const fibV = Math.max(0, Number(document.getElementById('mlFib').value) || 0);
+      if (!rawName && protV === 0 && carbV === 0 && fatV === 0 && fibV === 0) {
+        toast('Indique au moins un nom de repas ou une valeur nutritionnelle');
+        return;
+      }
       const mergedMicros = { ..._pendingMealMicros };
       ['fe','mg','ca','zn','vitC','vitD','b12','omega3'].forEach((k) => {
         const id = 'ml' + k.charAt(0).toUpperCase() + k.slice(1);
@@ -5788,11 +5804,11 @@ Dernière séance sport : ${lastW}.
         id: 'ml_' + Date.now(),
         date: document.getElementById('mlDate').value || _nutriActiveDate,
         type: document.getElementById('mlType').value || 'dej',
-        name: document.getElementById('mlName').value.trim() || 'Repas',
-        prot: Number(document.getElementById('mlProt').value) || 0,
-        carb: Number(document.getElementById('mlCarb').value) || 0,
-        fat: Number(document.getElementById('mlFat').value) || 0,
-        fib: Number(document.getElementById('mlFib').value) || 0,
+        name: rawName || 'Repas',
+        prot: protV,
+        carb: carbV,
+        fat: fatV,
+        fib: fibV,
         fe: mergedMicros.fe,
         mg: mergedMicros.mg,
         ca: mergedMicros.ca,
@@ -7263,6 +7279,12 @@ ${transcript}`;
       const inp = document.getElementById('coachPromptInput');
       const v = inp.value.trim(); if (!v) return;
       inp.value = ''; askCoach(v, false);
+    });
+    document.getElementById('coachPromptInput')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById('btnCoachSend')?.click();
+      }
     });
 
     /* ======================================================================
