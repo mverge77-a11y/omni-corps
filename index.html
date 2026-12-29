@@ -947,7 +947,7 @@
           </div>
           <div class="btn-row" style="margin-bottom:10px;">
             <label class="btn btn-sm btn-emerald" style="cursor:pointer; flex:1;">
-              📸 Photo d’assiette IA
+              📸 Photo repas / plateau IA
               <input type="file" id="inputMealPhoto" accept="image/*" capture="environment" hidden />
             </label>
             <button type="button" class="btn btn-sm btn-primary" id="btnAddMeal" style="flex:1;">+ Repas</button>
@@ -1271,10 +1271,10 @@
         </div>
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <label class="label" for="mvItems" style="margin:0;">Aliments &amp; portions (dicte ou corrige)</label>
+            <label class="label" for="mvItems" style="margin:0;">Tout le plateau (1 élément par ligne)</label>
             <button type="button" class="btn btn-xs btn-ghost" id="btnMvClearItems" style="padding:2px 8px; font-size:0.68rem;">🗑 Vider</button>
           </div>
-          <textarea id="mvItems" class="textarea" rows="4" placeholder="1 aliment par ligne (ex : 2 petits morceaux de foie gras, salade verte assaisonnée, 1 tranche pain complet)"></textarea>
+          <textarea id="mvItems" class="textarea" rows="5" placeholder="Plat principal + accompagnements, pain, fromage, fruits (ex : 2 clémentines), yaourt/dessert, sauce, boisson…"></textarea>
         </div>
         <div id="mvStatus" class="muted hidden" style="font-size:0.74rem; background:#090c12; border:1px solid rgba(251,191,36,0.3); border-radius:10px; padding:7px 10px;"></div>
         <button type="button" class="btn btn-emerald" id="btnMvConfirm" style="width:100%;">✓ Valider &amp; enregistrer</button>
@@ -5591,12 +5591,14 @@ Dernière séance sport : ${lastW}.
       document.getElementById('mealsList').innerHTML = st.dayMeals.length
         ? st.dayMeals.map((m) => {
             const tags = MICRO_TARGETS.filter((t) => !t.maxRef && getMealMicro(m, t.key) >= t.target * 0.22).slice(0, 4).map((t) => `<span class="pill pill-eme" style="font-size:0.65rem;">+${t.label}</span>`).join('');
+            const itemsLine = m.items ? String(m.items).split(/\n+/).map((x) => x.trim()).filter(Boolean).join(' · ') : '';
             return `<div class="item-row" style="align-items:flex-start;">
               <div class="item-main">
                 <div class="item-title">${esc(m.name || 'Repas')} <span class="pill pill-sky" style="font-size:0.63rem; margin-left:4px;">${MEAL_TYPE_LABELS[m.type] || m.type || 'Repas'}</span></div>
                 <div class="item-meta">P ${Math.round(m.prot||0)}g · G ${Math.round(m.carb||0)}g · L ${Math.round(m.fat||0)}g · Fib ${Math.round(m.fib||0)}g</div>
+                ${itemsLine ? `<div style="font-size:0.72rem; color:#cbd5e1; margin-top:3px; overflow-wrap:anywhere;">🍽️ ${esc(itemsLine)}</div>` : ''}
                 ${tags ? `<div class="recipe-tags">${tags}</div>` : ''}
-                ${m.note ? `<div class="muted" style="font-size:0.72rem; margin-top:3px;">${esc(m.note)}</div>` : ''}
+                ${m.note ? `<div class="muted" style="font-size:0.72rem; margin-top:3px; overflow-wrap:anywhere;">${esc(m.note)}</div>` : ''}
               </div>
               <button type="button" class="btn btn-xs btn-ghost" data-del-meal="${esc(m.id)}" title="Supprimer">✕</button>
             </div>`;
@@ -5890,13 +5892,17 @@ Dernière séance sport : ${lastW}.
     async function detectMealItemsFromPhoto(imageBase64) {
       const apiKey = getSavedApiKey();
       if (!apiKey || apiKey.length < 12) return { ok: false, error: 'Clé Gemini manquante' };
-      const prompt = `Identifie très rapidement ce que tu vois dans cette assiette en français.
-Si un verre/bouteille d'eau, thé, tisane, bouillon ou soupe est visible, estime son volume d'eau en litres dans "waterL" (ex: 0.25), sinon 0.
-Réponds UNIQUEMENT par ce JSON court (aucun calcul nutritionnel) :
-{"name":"nom court du repas","items":["Aliment 1 (~portion estimée)","Aliment 2 (~portion)"],"waterL":0}`;
+      const prompt = `Inspecte TOUTE l'image (le plateau entier et la table autour, PAS seulement l'assiette principale) en français.
+Liste CHAQUE élément visible dans "items" (1 élément par entrée, avec portion estimée) :
+- plat principal ET chaque accompagnement (féculent, légumes, salade, entrée, crudités)
+- à-côtés et petits formats : pain, beurre, fromage, fruits (ex : clémentines, pomme, banane), yaourt, compote, dessert, graines/noix, sauces/vinaigrettes
+- boissons visibles (eau, thé, café, jus, vin).
+Si un verre/bouteille d'eau, thé, tisane, bouillon ou soupe est visible, estime aussi son volume d'eau en litres dans "waterL" (ex: 0.25), sinon 0.
+Réponds UNIQUEMENT par ce JSON (aucun calcul nutritionnel) :
+{"name":"nom court résumant tout le repas","items":["Aliment 1 (~portion)","Aliment 2 (~portion)","Fromage (~30g)","2 clémentines"],"waterL":0}`;
       const res = await callGeminiWithFallback({
         contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: imageBase64 } }] }]
-      }, apiKey, { fastFirst: true, timeoutMs: 12000, json: true });
+      }, apiKey, { fastFirst: true, timeoutMs: 14000, json: true });
       if (!res.ok) return { ok: false, error: res.error };
       const parsed = parseJsonLoose(res.text);
       return parsed ? { ok: true, data: parsed } : { ok: false, error: 'Réponse illisible' };
@@ -5906,8 +5912,8 @@ Réponds UNIQUEMENT par ce JSON court (aucun calcul nutritionnel) :
       const customName = document.getElementById('mvName').value.trim();
       const itemsText = document.getElementById('mvItems').value.trim();
       const mealType = document.getElementById('mvType').value || guessMealTypeByHour();
+      if (!customName && !itemsText) return toast('Écris au moins un nom ou un aliment');
       const finalName = customName || itemsText.split('\n')[0]?.slice(0, 60) || 'Repas';
-      if (!finalName && !itemsText) return toast('Écris au moins un aliment');
 
       const mealId = 'ml_' + Date.now();
       const meal = {
