@@ -1985,6 +1985,45 @@
         ],
         logs: [
           {
+            id: 'log_2026_12_30_run',
+            templateId: null,
+            name: 'Course à pied — Le Pont-de-Claix',
+            category: 'cardio',
+            date: '2026-12-30T11:23:00.000Z',
+            startTime: '12:23',
+            endTime: '12:52',
+            device: 'Google Health Android App',
+            durationSec: 1731,
+            calories: 216,
+            calorieGoalPct: 10,
+            distanceKm: 4.21,
+            steps: 4879,
+            avgPace: "6'51\"",
+            elevationGainM: 80,
+            elevationMinM: 291,
+            elevationMaxM: 315,
+            splits: [
+              { km: 1, pace: "6'58\"" },
+              { km: 2, pace: "6'58\"" },
+              { km: 3, pace: "7'29\"" },
+              { km: 4, pace: "5'51\"" },
+              { km: 0.21, pace: "6'23\"" }
+            ],
+            feeling: 'Cardio OK pour une reprise. Cheville droite qui tourne légèrement plusieurs fois pendant la course (historique : entorse cheville droite en janvier après danse → tendinopathie → ouverture hanche) : à renforcer en type kiné. Barre des 4 km franchie · D+ 80 m (alt. 291→315 m) · Splits : 6\'58", 6\'58", 7\'29", 5\'51", 0,21 km à 6\'23".',
+            exercises: [
+              {
+                name: 'Footing / Course douce',
+                cat: 'cardio',
+                muscle: 'quads',
+                second: ['glutes', 'calves'],
+                setsDone: 1,
+                setsTotal: 1,
+                setsDetail: [{ weight: '4.21 km', reps: "28:51 · 6'51\"/km", done: true }],
+                note: 'Le Pont-de-Claix · 4 879 pas · 216 kcal · D+ 80 m (alt. 291–315 m)'
+              }
+            ]
+          },
+          {
             id: 'log_2026_12_28_muscu',
             templateId: null,
             name: 'Muscu Haut du corps & Ischios',
@@ -2605,7 +2644,9 @@
 
 
     function cloneExercisesForSlot(tplId, cat, label = '') {
-      const tpl = (tplId && state.templates.find((t) => t.id === tplId)) || findTplByCat(cat || 'muscu');
+      const lbl = String(label || '');
+      const isPureRun = !tplId && /\b(footing|course|jogging|run|running)\b/i.test(lbl) && !/escalier/i.test(lbl);
+      const tpl = isPureRun ? null : ((tplId && state.templates.find((t) => t.id === tplId)) || findTplByCat(cat || 'muscu'));
       const base = (tpl && Array.isArray(tpl.exercises) && tpl.exercises.length)
         ? JSON.parse(JSON.stringify(tpl.exercises))
         : [];
@@ -7119,7 +7160,7 @@ Récupération douce (liée au sous-domaine OMNI Life sd16 — 🌿 Sommeil, Rep
   2) "Mobilité, Stretching & Rouleau (15 min)" (10–20 min, réalisable chez elle à la maison OU à la salle en fin de séance / séance dédiée).
 - Fréquence réaliste : 1 à 2 créneaux/semaine en rythme normal (2 à 3 en semaine chargée ou énergie basse).
 - Schéma plannedSlots STRICT : { id, label, cat: "mobilite", date, note, done: false } (utilise cat: "mobilite" pour que OMNI Life affiche 🧘 en lecture seule sans changement).
-- Contrainte stricte : seuil genou droit ≤ 2/10 (coussin sous le genou, réduire flexion profonde, jamais de rouleau directement sur la rotule).
+- Contrainte stricte : chaîne droite à protéger (entorse cheville droite janvier après danse → tendinopathie → ouverture hanche ; cheville droite a légèrement tourné à la course du 30/12). Seuil douleur ≤ 2/10 (coussin sous le genou, réduire flexion profonde, jamais de rouleau directement sur la rotule). Glisser 1 à 2 exercices courts de renforcement type kiné (stabilité cheville / proprioception / ouverture hanche / contrôle genou) dans les prochaines séances.
 ${buildAgentStateSnapshot()}
 Données globales : ${buildContextSummary()}
 
