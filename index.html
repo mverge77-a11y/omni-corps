@@ -2583,6 +2583,7 @@
       const dayPlans = (state.plannedSlots || []).filter((s) => !s.done && s.date === key);
       if (dayPlans.length >= 1 && !dayLogs.length) {
         openPlannedDetail(dayPlans[0].id);
+        if (dayPlans.length > 1) toast(`${dayPlans.length} séances prévues ce jour — ouvre Planning pour toutes les voir`);
       } else if (dayLogs.length === 1) {
         openLogDetail(dayLogs[0].id);
       } else if (dayLogs.length > 1) {
@@ -2590,6 +2591,7 @@
         toast(`${dayLogs.length} séances ce jour-là`);
       } else if (dayPlans.length >= 1) {
         openPlannedDetail(dayPlans[0].id);
+        if (dayPlans.length > 1) toast(`${dayPlans.length} séances prévues ce jour — ouvre Planning pour toutes les voir`);
       } else {
         const vac = getVacationForDate(key);
         if (vac) toast(`Pause : ${vac.label} (du ${vac.start} au ${vac.end})`);
@@ -2602,19 +2604,65 @@
     });
 
 
-    function cloneExercisesForSlot(tplId, cat) {
+    function cloneExercisesForSlot(tplId, cat, label = '') {
       const tpl = (tplId && state.templates.find((t) => t.id === tplId)) || findTplByCat(cat || 'muscu');
-      if (tpl && Array.isArray(tpl.exercises) && tpl.exercises.length) {
-        return JSON.parse(JSON.stringify(tpl.exercises));
+      const base = (tpl && Array.isArray(tpl.exercises) && tpl.exercises.length)
+        ? JSON.parse(JSON.stringify(tpl.exercises))
+        : [];
+      return ensureLabelMatchedExercises(base, label, cat);
+    }
+
+    function ensureLabelMatchedExercises(list, label = '', cat = '') {
+      const out = Array.isArray(list) ? list : [];
+      const lbl = String(label || '').trim();
+      const mentionsRun = /\b(footing|course|jogging|run|running)\b/i.test(lbl);
+      const hasRunEx = out.some((e) => e && /\b(footing|course|jogging|run|running)\b/i.test(String(e.name || '')));
+      if (mentionsRun && !hasRunEx) {
+        const durM = lbl.match(/(\d{1,3})\s*(?:min|mn|m\b)/i);
+        const durTxt = durM ? `${durM[1]} min` : '25 min';
+        out.unshift({
+          name: 'Footing / Course douce',
+          cat: 'cardio',
+          muscle: 'quads',
+          second: ['calves', 'glutes'],
+          machine: 'Allure aisée · genou droit ≤ 2/10',
+          sets: 1,
+          reps: durTxt,
+          weight: 'PDC',
+          rest: 60,
+          isIso: false
+        });
       }
-      return [];
+      return out;
+    }
+
+    function launchPlannedSlot(slotId) {
+      const slot = (state.plannedSlots || []).find((s) => s.id === slotId);
+      if (!slot) return;
+      if (!Array.isArray(slot.exercises) || !slot.exercises.length) {
+        slot.exercises = cloneExercisesForSlot(slot.tplId, slot.cat, slot.label);
+      } else {
+        slot.exercises = ensureLabelMatchedExercises(slot.exercises, slot.label, slot.cat);
+      }
+      saveState();
+      document.getElementById('logDetailModal')?.classList.add('hidden');
+      document.getElementById('planningOverlay')?.classList.add('hidden');
+      startLiveFromObject({
+        plannedSlotId: slot.id,
+        templateId: slot.tplId || null,
+        name: slot.label || 'Séance prévue',
+        category: slot.cat || 'muscu',
+        exercises: slot.exercises
+      });
     }
 
     function openPlannedDetail(slotId) {
       const slot = (state.plannedSlots || []).find((s) => s.id === slotId);
       if (!slot) return;
-      if (!Array.isArray(slot.exercises)) {
-        slot.exercises = cloneExercisesForSlot(slot.tplId, slot.cat);
+      if (!Array.isArray(slot.exercises) || !slot.exercises.length) {
+        slot.exercises = cloneExercisesForSlot(slot.tplId, slot.cat, slot.label);
+      } else {
+        slot.exercises = ensureLabelMatchedExercises(slot.exercises, slot.label, slot.cat);
       }
       if (!Array.isArray(slot.miniChat)) slot.miniChat = [];
       saveState();
@@ -3244,7 +3292,7 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
                   <div class="item-meta">${formatFrShort(s.date)} · ${esc(cat.label)}</div>
                 </div>
                 <div class="btn-row" style="gap:4px;">
-                  ${s.tplId && !s.done ? `<button type="button" class="btn btn-xs btn-primary" data-plan-launch="${esc(s.tplId)}">Go</button>` : ''}
+                  ${!s.done ? `<button type="button" class="btn btn-xs btn-primary" data-plan-launch="${esc(s.id)}">Go</button>` : ''}
                   <button type="button" class="btn btn-xs ${s.done?'btn-emerald':'btn-ghost'}" data-plan-toggle="${esc(s.id)}">✓</button>
                   <button type="button" class="btn btn-xs btn-danger" data-plan-del="${esc(s.id)}">✕</button>
                 </div>
@@ -3261,8 +3309,7 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
 
       const body = document.getElementById('planningBody');
       body.querySelectorAll('[data-plan-launch]').forEach((b) => b.addEventListener('click', () => {
-        document.getElementById('planningOverlay').classList.add('hidden');
-        startLive(b.getAttribute('data-plan-launch'));
+        launchPlannedSlot(b.getAttribute('data-plan-launch'));
       }));
       body.querySelectorAll('[data-open-planned]').forEach((row) => row.addEventListener('click', (e) => {
         if (e.target.closest('button')) return;
