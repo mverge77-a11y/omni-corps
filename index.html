@@ -947,8 +947,8 @@
           </div>
           <div class="btn-row" style="margin-bottom:10px;">
             <label class="btn btn-sm btn-emerald" style="cursor:pointer; flex:1;">
-              📸 Photo repas / plateau IA
-              <input type="file" id="inputMealPhoto" accept="image/*" capture="environment" hidden />
+              📸 Photo / Galerie IA
+              <input type="file" id="inputMealPhoto" accept="image/*" hidden />
             </label>
             <button type="button" class="btn btn-sm btn-primary" id="btnAddMeal" style="flex:1;">+ Repas</button>
           </div>
@@ -2128,6 +2128,17 @@
         goals: { cardioMinWeek: 150, strengthWeek: 2, sleepH: 7.5, waterL: 1.8, custom: '1) Danse (objectif premier : puissance, contrôle, rythme, explosivité, ancrage) · 2) Reprendre la course (progressif, allure/BPM) · 3) Être plus musclée (force & charges progressives) · 4) Athlète complète sur les 10 axes (souplesse, mobilité, proprioception, équilibre, agilité, vitesse, rythme, concentration)' },
         plannedSlots: [],
         meals: [
+          {
+            id: 'ml_2026_12_30_midi',
+            date: '2026-12-30',
+            type: 'dej',
+            name: 'Filet de bar, pâtes sauce morilles, carottes, yaourt & clémentines',
+            items: 'Filet de bar (~130g)\nPâtes penne & conchiglie (~160g cuites)\nSauce crémeuse aux morilles (~2-3 c. à s.)\nCarottes cuites en rondelles (~130g)\nYaourt / fromage blanc + coulis fruits rouges (~125g)\n2 clémentines (~130g)\n1 verre d’eau (~225ml) + boisson orange (~250ml)',
+            prot: 36, carb: 80, fat: 18, fib: 8.5,
+            fe: 2.1, mg: 78, ca: 245, zn: 1.9, vitC: 76, vitD: 3.2, b12: 2.8, omega3: 0.7,
+            micros: { vitA: 980, vitD: 3.2, vitE: 2.4, vitK: 38, vitC: 76, b1: 0.28, b2: 0.42, b3: 6.2, b5: 1.5, b6: 0.62, b8: 9, b9: 72, b12: 2.8, ca: 245, mg: 78, p: 470, k: 1050, na: 860, cl: 1320, s: 290, fe: 2.1, zn: 1.9, i: 46, se: 48, cu: 0.32, mn: 0.55, cr: 5, mo: 18, f: 0.35, co: 0.9, choline: 115, omega3: 0.7, omega6: 2.8 },
+            note: 'Photo du 30/12 (post-course 4,21 km) — estimation Anses : super protéines, vit. A, vit. C (clémentines), iode & sélénium.'
+          },
           {
             id: 'ml_2026_12_25_diner',
             date: '2026-12-25',
