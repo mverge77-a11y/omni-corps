@@ -2310,6 +2310,118 @@
         window._mergeSeedTemplates = mergeSeedTemplates;
         if (!Array.isArray(p.templates)) p.templates = [];
         mergeSeedTemplates(p.templates);
+        const SEED_PLANNED_JAN4_10 = [
+          {
+            id: 'slot_2027_01_04_piste',
+            date: '2027-01-04',
+            label: 'Fractionné court sur piste (30 min)',
+            cat: 'cardio',
+            done: false,
+            note: '12h15–12h50 · Piste à côté de BD Pont-de-Claix (large avant réunion 13h45). Doux cheville droite ≤ 2/10.',
+            exercises: [
+              { name: 'Échauffement course lente + gammes cheville', cat: 'cardio', muscle: 'calves', second: ['quads'], machine: 'Piste BD', sets: 1, reps: '10 min', weight: 'PDC', rest: 60, isIso: false },
+              { name: 'Fractionné 30s/30s (course / marche lente)', cat: 'cardio', muscle: 'quads', second: ['calves', 'glutes'], machine: 'Piste BD · genou/cheville ≤ 2/10', sets: 6, reps: '30s', weight: 'PDC', rest: 30, isIso: true, isoSec: 30 },
+              { name: 'Retour au calme marche + mobilité cheville', cat: 'mobilite', muscle: 'calves', machine: 'Piste BD', sets: 1, reps: '5 min', weight: 'PDC', rest: 30, isIso: false }
+            ]
+          },
+          {
+            id: 'slot_2027_01_05_kine_mob',
+            date: '2027-01-05',
+            label: 'Mobilité & Proprioception (Kiné chaîne droite)',
+            cat: 'mobilite',
+            done: false,
+            note: '12h15–13h00 · Comboire. Focus cheville droite + contrôle genou (≤ 2/10) + ouverture hanche 90/90.',
+            exercises: [
+              { name: 'Mobilité Cheville (Genou-Mur)', cat: 'mobilite', muscle: 'calves', machine: 'Mur (droite + gauche)', sets: 3, reps: '10/côté', weight: 'PDC', rest: 20, isIso: false },
+              { name: 'Équilibre Unipodal (genou souple)', cat: 'proprio', muscle: 'glutes', second: ['calves', 'core'], machine: 'Miroir (cheville droite focus)', sets: 3, reps: '35s/côté', weight: 'PDC', rest: 30, isIso: true, isoSec: 35 },
+              { name: 'Proprioception dynamique (pas latéral → stop unipodal)', cat: 'proprio', muscle: 'glutes', second: ['quads', 'calves'], machine: 'Sol / hold 2 s', sets: 3, reps: '6/côté', weight: 'PDC', rest: 30, isIso: false },
+              { name: 'Mobilité hanche 90/90 & ouverture', cat: 'mobilite', muscle: 'glutes', second: ['core'], machine: 'Tapis (coussin si besoin)', sets: 2, reps: '45s/côté', weight: 'PDC', rest: 20, isIso: true, isoSec: 45 },
+              { name: 'Fente isométrique sur la pointe de pied', cat: 'proprio', muscle: 'calves', second: ['quads', 'glutes'], machine: 'PDC · genou droit ≤ 2/10', sets: 2, reps: '25s/côté', weight: 'PDC', rest: 30, isIso: true, isoSec: 25 }
+            ]
+          },
+          {
+            id: 'slot_2027_01_06_pilates_yoga',
+            date: '2027-01-06',
+            label: 'Pilates (45m) ou Yoga (60m) — Récup douce',
+            cat: 'mobilite',
+            done: false,
+            note: '12h15 · Comboire (sd16). Alterner selon fatigue : Pilates = gainage/stabilité, Yoga = mobilité/récup. Le soir : cours danse afrofusion 19h15–20h15.',
+            exercises: [
+              { name: 'Yoga — Respiration & mobilité hanches/dos', cat: 'mobilite', muscle: 'core', second: ['glutes'], machine: 'Cours collectif Comboire 12h15', sets: 2, reps: '90s', weight: 'PDC', rest: 30, isIso: true, isoSec: 90 },
+              { name: 'Pilates — Gainage profond & Dead bug', cat: 'mobilite', muscle: 'core', machine: 'Tapis', sets: 3, reps: '10/côté', weight: 'PDC', rest: 30, isIso: false },
+              { name: 'Yoga — Chaîne postérieure & étirements doux', cat: 'souplesse', muscle: 'hamstrings', second: ['calves', 'back'], machine: 'Tapis (genou droit ≤ 2/10)', sets: 2, reps: '45s/côté', weight: 'PDC', rest: 20, isIso: true, isoSec: 45 }
+            ]
+          },
+          {
+            id: 'slot_2027_01_07_muscu_haut',
+            date: '2027-01-07',
+            label: 'Muscu Haut du corps (Dos & Épaules)',
+            cat: 'muscu',
+            done: false,
+            note: '12h15–13h00 · Comboire. Zéro impact cheville droite. Réunion O’Bercail 20h30.',
+            exercises: [
+              { name: 'KB Halos (échauffement épaules & buste)', cat: 'mobilite', muscle: 'shoulders', second: ['core'], machine: 'KB légère ou PDC', sets: 2, reps: '8/sens', weight: 'PDC', rest: 30, isIso: false },
+              { name: 'Chest Press / Développé pectoraux', cat: 'muscu', muscle: 'chest', second: ['shoulders', 'arms'], machine: 'Siège selon repère', sets: 3, reps: '10-12', weight: '', rest: 90, isIso: false },
+              { name: 'Tirage Horizontal Poulie Basse', cat: 'muscu', muscle: 'back', second: ['arms'], machine: 'Poignée neutre · omoplates serrées', sets: 3, reps: '12', weight: '', rest: 75, isIso: false },
+              { name: 'Développé Épaules Haltères (assis)', cat: 'muscu', muscle: 'shoulders', second: ['arms'], machine: 'Banc droit', sets: 3, reps: '10', weight: '', rest: 75, isIso: false },
+              { name: 'Face Pull (poulie corde)', cat: 'muscu', muscle: 'shoulders', second: ['back'], machine: 'Poulie haute corde', sets: 2, reps: '15', weight: '', rest: 60, isIso: false }
+            ]
+          },
+          {
+            id: 'slot_2027_01_08_muscu_bas',
+            date: '2027-01-08',
+            label: 'Muscu Bas du corps (Ischios / Fessiers / Chaîne droite)',
+            cat: 'muscu',
+            done: false,
+            note: '12h15–13h00 · Chavant (TT Rue Kruger). Focus renfo type kiné chaîne droite (cheville/genou/hanche ≤ 2/10).',
+            exercises: [
+              { name: 'Mobilité Cheville (Genou-Mur)', cat: 'mobilite', muscle: 'calves', machine: 'Mur', sets: 2, reps: '10/côté', weight: 'PDC', rest: 20, isIso: false },
+              { name: 'RDL Unipodal (haltère ou KB)', cat: 'proprio', muscle: 'hamstrings', second: ['glutes', 'core'], machine: 'Haltère 5 kg · ipsilatéral ou controlatéral', sets: 3, reps: '8/côté', weight: '5', rest: 75, isIso: false },
+              { name: 'Leg Curl Assis (Ischios)', cat: 'muscu', muscle: 'hamstrings', machine: 'Siège 4, rotateurs 2, cheville 3', sets: 3, reps: '12', weight: '15', rest: 90, isIso: false },
+              { name: 'Pont Fessier Unilatéral', cat: 'muscu', muscle: 'glutes', second: ['hamstrings', 'core'], machine: 'Tapis', sets: 3, reps: '10/côté', weight: 'PDC', rest: 45, isIso: false },
+              { name: 'Planche Copenhague (option genou plié)', cat: 'muscu', muscle: 'core', second: ['glutes'], machine: 'Banc', sets: 2, reps: '25s/côté', weight: 'PDC', rest: 30, isIso: true, isoSec: 25 },
+              { name: 'Mollets Debout Lents', cat: 'muscu', muscle: 'calves', machine: 'Marche · amplitude contrôlée', sets: 3, reps: '12', weight: 'PDC', rest: 45, isIso: false }
+            ]
+          },
+          {
+            id: 'slot_2027_01_09_cardio_we',
+            date: '2027-01-09',
+            label: 'Footing / Run-Walk doux (25–35 min) ou Vélo',
+            cat: 'cardio',
+            done: false,
+            note: 'Matin tôt (avant week-end Pris). Choisir vélo salle si la cheville droite tire.',
+            exercises: [
+              { name: 'Footing / Run-Walk doux (course / marche lente)', cat: 'cardio', muscle: 'quads', second: ['calves', 'glutes'], machine: 'Dehors ou vélo Chavant si cheville ≤ 2/10', sets: 1, reps: '30 min', weight: 'PDC', rest: 60, isIso: false }
+            ]
+          },
+          {
+            id: 'slot_2027_01_10_rouleau',
+            date: '2027-01-10',
+            label: 'Récup douce — Rouleau & Stretching (15 min)',
+            cat: 'mobilite',
+            done: false,
+            note: 'Matin tôt · Maison (sd16). Seuil genou droit ≤ 2/10 : jamais de rouleau sur la rotule.',
+            exercises: [
+              { name: 'Rouleau (foam roller) mollets & ischios', cat: 'mobilite', muscle: 'hamstrings', second: ['calves'], machine: 'Rouleau maison', sets: 2, reps: '45s/côté', weight: 'PDC', rest: 20, isIso: true, isoSec: 45 },
+              { name: 'Rouleau quadriceps & fessiers (hors rotule)', cat: 'mobilite', muscle: 'quads', second: ['glutes'], machine: 'Rouleau (hors genou)', sets: 2, reps: '45s/côté', weight: 'PDC', rest: 20, isIso: true, isoSec: 45 },
+              { name: 'Stretching psoas, hanches & haut du dos', cat: 'souplesse', muscle: 'glutes', second: ['back'], machine: 'Tapis (coussin si besoin)', sets: 2, reps: '30s/côté', weight: 'PDC', rest: 20, isIso: true, isoSec: 30 }
+            ]
+          }
+        ];
+        const mergeSeedPlannedSlots = (targetObj) => {
+          if (!targetObj || targetObj.seedJan4_10Applied) return false;
+          if (!Array.isArray(targetObj.plannedSlots)) targetObj.plannedSlots = [];
+          // Retirer les anciens brouillons non terminés du 4 au 10 janv. 2027 avant d'injecter la semaine validée
+          targetObj.plannedSlots = targetObj.plannedSlots.filter((s) => !(s && !s.done && s.date >= '2027-01-04' && s.date <= '2027-01-10'));
+          SEED_PLANNED_JAN4_10.forEach((sl) => {
+            targetObj.plannedSlots.push(JSON.parse(JSON.stringify(sl)));
+          });
+          targetObj.plannedSlots.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+          targetObj.seedJan4_10Applied = true;
+          return true;
+        };
+        window._mergeSeedPlannedSlots = mergeSeedPlannedSlots;
+        mergeSeedPlannedSlots(p);
         defaultState().meals.forEach((ms) => {
           if (!p.meals.some((m) => m && m.id === ms.id)) p.meals.push(ms);
         });
@@ -7868,9 +7980,10 @@ ${transcript}`;
               if (!Array.isArray(remote.chat)) remote.chat = defaultState().chat;
               const seededLogsChanged = (typeof window._mergeSeedLogs === 'function') ? window._mergeSeedLogs(remote.logs) : false;
               const seededTplsChanged = (typeof window._mergeSeedTemplates === 'function') ? window._mergeSeedTemplates(remote.templates) : false;
+              const seededSlotsChanged = (typeof window._mergeSeedPlannedSlots === 'function') ? window._mergeSeedPlannedSlots(remote) : false;
               state.apiKey = localKey;
               _origSaveState();
-              if (remote.plannedSlots.length < prevSlotsLen || seededMealsAdded || seededRecipesAdded || seededGoal || seededHealthAdded || seededLogsChanged || seededTplsChanged) scheduleCloudSave();
+              if (remote.plannedSlots.length < prevSlotsLen || seededMealsAdded || seededRecipesAdded || seededGoal || seededHealthAdded || seededLogsChanged || seededTplsChanged || seededSlotsChanged) scheduleCloudSave();
               setSyncBadge('☁️ Sync', true);
               const activeNav = document.querySelector('.nav-btn.active')?.dataset.nav || 'home';
               goTab(activeNav);
