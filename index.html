@@ -7790,12 +7790,41 @@ ${transcript}`;
       btn.style.borderColor = isOk ? 'rgba(52,211,153,0.4)' : '';
     }
 
-    async function flushCloudSaveNow() {
-      if (!fbDb || !cloudUser) return false;
+    function showOmniSendPopup(title, detail = '', isOk = true) {
+      let el = document.getElementById('omniSendPopup');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'omniSendPopup';
+        el.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;max-width:92vw;width:360px;padding:10px 14px;border-radius:14px;border:1px solid rgba(52,211,153,0.45);background:rgba(9,14,19,0.96);box-shadow:0 10px 30px rgba(0,0,0,0.65);backdrop-filter:blur(8px);display:flex;align-items:flex-start;gap:10px;cursor:pointer;transition:opacity .2s ease;';
+        el.addEventListener('click', () => { el.style.opacity = '0'; setTimeout(() => { el.style.display = 'none'; }, 200); });
+        document.body.appendChild(el);
+      }
+      el.style.borderColor = isOk ? 'rgba(52,211,153,0.5)' : 'rgba(251,191,36,0.55)';
+      el.innerHTML = `<span style="font-size:1.1rem;line-height:1.1;">${isOk ? '✅' : '⚠️'}</span>
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:0.82rem;font-weight:700;color:${isOk ? '#6ee7b7' : '#fde68a'};">${esc(title)}</div>
+          ${detail ? `<div style="font-size:0.72rem;color:#cbd5e1;margin-top:2px;overflow-wrap:anywhere;">${esc(detail)}</div>` : ''}
+        </div>
+        <span style="font-size:0.75rem;color:#94a3b8;">✕</span>`;
+      el.style.display = 'flex';
+      el.style.opacity = '1';
+      clearTimeout(window._omniSendPopTimer);
+      window._omniSendPopTimer = setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => { el.style.display = 'none'; }, 220);
+      }, 4500);
+    }
+
+    async function flushCloudSaveNow(reasonLabel = '') {
+      if (!fbDb || !cloudUser) {
+        if (reasonLabel) showOmniSendPopup('Sauvegarde locale OK', `${reasonLabel} · non envoyé (non connecté au cloud)`, false);
+        return false;
+      }
       clearTimeout(cloudTimer);
       setSyncBadge('⏳ Sync…', false);
       try {
-        const iso = new Date().toISOString();
+        const now = new Date();
+        const iso = now.toISOString();
         _lastCloudIso = iso;
         const payload = { ...state, apiKey: '' }; // Garde la clé Gemini uniquement en local
         await fbDb.collection('users').doc(cloudUser.uid).collection('omni_corps').doc('state').set({
@@ -7803,9 +7832,14 @@ ${transcript}`;
           updatedAt: iso
         });
         setSyncBadge('☁️ Sync', true);
+        if (reasonLabel) {
+          const hhmm = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+          showOmniSendPopup('Envoyé vers OMNI Life', `${reasonLabel} · Firestore à jour à ${hhmm}`, true);
+        }
         return true;
       } catch (err) {
         setSyncBadge('⚠️ Local', false);
+        if (reasonLabel) showOmniSendPopup('Envoi vers OMNI Life en attente', `${reasonLabel} · erreur réseau (sauvé en local)`, false);
         return false;
       }
     }
@@ -7911,15 +7945,17 @@ ${transcript}`;
       const prevLen = state.logs.length;
       _origFinishLive();
       if (state.logs.length > prevLen) {
-        flushCloudSaveNow();
-        syncRoutineToOmni(state.logs[0]);
+        const lg = state.logs[0];
+        flushCloudSaveNow(lg?.name || 'Séance Live');
+        syncRoutineToOmni(lg);
       }
     };
 
     document.getElementById('btnSaveQuickLog').addEventListener('click', () => {
       setTimeout(() => {
-        flushCloudSaveNow();
-        if (state.logs[0]) syncRoutineToOmni(state.logs[0]);
+        const lg = state.logs[0];
+        flushCloudSaveNow(lg?.name || 'Séance rapide');
+        if (lg) syncRoutineToOmni(lg);
       }, 150);
     });
 
