@@ -4433,6 +4433,8 @@ Dis-moi clairement ce qui bloque et 2 priorités concrètes pour la semaine proc
         }
         saveState();
         toast('Séance enregistrée (prévu → fait) !');
+      } else {
+        toast('Séance non enregistrée : coche au moins 1 série (ou > 1 min)');
       }
       liveSession = null;
       document.getElementById('liveOverlay').classList.add('hidden');
@@ -7788,24 +7790,31 @@ ${transcript}`;
       btn.style.borderColor = isOk ? 'rgba(52,211,153,0.4)' : '';
     }
 
+    async function flushCloudSaveNow() {
+      if (!fbDb || !cloudUser) return false;
+      clearTimeout(cloudTimer);
+      setSyncBadge('⏳ Sync…', false);
+      try {
+        const iso = new Date().toISOString();
+        _lastCloudIso = iso;
+        const payload = { ...state, apiKey: '' }; // Garde la clé Gemini uniquement en local
+        await fbDb.collection('users').doc(cloudUser.uid).collection('omni_corps').doc('state').set({
+          data: JSON.stringify(payload),
+          updatedAt: iso
+        });
+        setSyncBadge('☁️ Sync', true);
+        return true;
+      } catch (err) {
+        setSyncBadge('⚠️ Local', false);
+        return false;
+      }
+    }
+
     function scheduleCloudSave() {
       if (!fbDb || !cloudUser) return;
       clearTimeout(cloudTimer);
       setSyncBadge('⏳ Sync…', false);
-      cloudTimer = setTimeout(async () => {
-        try {
-          const iso = new Date().toISOString();
-          _lastCloudIso = iso;
-          const payload = { ...state, apiKey: '' }; // Garde la clé Gemini uniquement en local
-          await fbDb.collection('users').doc(cloudUser.uid).collection('omni_corps').doc('state').set({
-            data: JSON.stringify(payload),
-            updatedAt: iso
-          });
-          setSyncBadge('☁️ Sync', true);
-        } catch (err) {
-          setSyncBadge('⚠️ Local', false);
-        }
-      }, 650);
+      cloudTimer = setTimeout(() => { flushCloudSaveNow(); }, 650);
     }
 
     // Journaux quotidiens légers du Coach IA (stockés dans un doc Firestore séparé : omni_corps/coach_journal)
@@ -7901,11 +7910,17 @@ ${transcript}`;
     finishLive = function() {
       const prevLen = state.logs.length;
       _origFinishLive();
-      if (state.logs.length > prevLen) syncRoutineToOmni(state.logs[0]);
+      if (state.logs.length > prevLen) {
+        flushCloudSaveNow();
+        syncRoutineToOmni(state.logs[0]);
+      }
     };
 
     document.getElementById('btnSaveQuickLog').addEventListener('click', () => {
-      setTimeout(() => { if (state.logs[0]) syncRoutineToOmni(state.logs[0]); }, 150);
+      setTimeout(() => {
+        flushCloudSaveNow();
+        if (state.logs[0]) syncRoutineToOmni(state.logs[0]);
+      }, 150);
     });
 
     if (fbAuth && fbDb) {
