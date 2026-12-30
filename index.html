@@ -3440,34 +3440,75 @@ Si Marine demande de modifier/adapter la séance, réponds brièvement ET termin
         ? `Pause en cours : ${activeVac.label}`
         : (upcomingVac ? `Prochaine pause : ${upcomingVac.label}` : `Priorités : ${lowQ.join(' + ')}`);
 
-      const saved = (state.plannedSlots || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-      const savedHtml = `
-        <div class="detail-section">
-          <div class="detail-sec-title">Mon planning prévu (${saved.length})</div>
-          ${saved.length ? saved.map((s) => {
-            const cat = CATEGORIES[s.cat] || { label: s.cat, color: '#a78bfa' };
-            return `
-              <div class="item-row clickable" style="margin-bottom:6px; ${s.done?'opacity:0.55;':''}" data-open-planned="${esc(s.id)}">
-                <div class="item-main">
-                  <div class="item-title" style="display:flex; align-items:center; gap:7px;">
-                    <span style="width:8px; height:8px; border-radius:50%; background:${cat.color};"></span>
-                    <span style="${s.done?'text-decoration:line-through;':''}">${esc(s.label)}</span>
-                  </div>
-                  <div class="item-meta">${formatFrShort(s.date)} · ${esc(cat.label)}</div>
-                </div>
-                <div class="btn-row" style="gap:4px;">
-                  ${!s.done ? `<button type="button" class="btn btn-xs btn-primary" data-plan-launch="${esc(s.id)}">Go</button>` : ''}
-                  <button type="button" class="btn btn-xs ${s.done?'btn-emerald':'btn-ghost'}" data-plan-toggle="${esc(s.id)}">✓</button>
-                  <button type="button" class="btn btn-xs btn-danger" data-plan-del="${esc(s.id)}">✕</button>
-                </div>
+      const todayIso = (typeof isoLocal === 'function') ? isoLocal(new Date()) : new Date().toISOString().slice(0, 10);
+      const allSlots = (state.plannedSlots || []).filter((s) => s && s.date);
+      const todaySlots = allSlots.filter((s) => s.date === todayIso)
+        .sort((a, b) => Number(!!a.done) - Number(!!b.done) || String(a.label || '').localeCompare(String(b.label || '')));
+      const upcomingSlots = allSlots.filter((s) => s.date > todayIso)
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)) || Number(!!a.done) - Number(!!b.done));
+      const allPastSlots = allSlots.filter((s) => s.date < todayIso)
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const pastVisible = allPastSlots.slice(0, 14);
+      const pastHiddenCount = Math.max(0, allPastSlots.length - pastVisible.length);
+
+      const renderPlanRow = (s, isToday = false) => {
+        const cat = CATEGORIES[s.cat] || { label: s.cat, color: '#a78bfa' };
+        return `
+          <div class="item-row clickable" style="margin-bottom:6px; ${s.done?'opacity:0.5;':''} ${isToday && !s.done ? 'border-color:rgba(167,139,250,0.45);background:rgba(167,139,250,0.08);' : ''}" data-open-planned="${esc(s.id)}">
+            <div class="item-main">
+              <div class="item-title" style="display:flex; align-items:center; gap:7px;">
+                <span style="width:8px; height:8px; border-radius:50%; background:${cat.color}; flex-shrink:0;"></span>
+                <span style="${s.done?'text-decoration:line-through;':''} overflow-wrap:anywhere;">${esc(s.label)}</span>
               </div>
-            `;
-          }).join('') : `<div class="muted" style="font-size:0.78rem;">Aucune séance prévue pour l’instant. Demande au Coach IA de te planifier ta semaine !</div>`}
+              <div class="item-meta">${formatFrShort(s.date)} · ${esc(cat.label)}</div>
+            </div>
+            <div class="btn-row" style="gap:4px; flex-shrink:0;">
+              ${!s.done ? `<button type="button" class="btn btn-xs btn-primary" data-plan-launch="${esc(s.id)}">Go</button>` : ''}
+              <button type="button" class="btn btn-xs ${s.done?'btn-emerald':'btn-ghost'}" data-plan-toggle="${esc(s.id)}">✓</button>
+              <button type="button" class="btn btn-xs btn-danger" data-plan-del="${esc(s.id)}">✕</button>
+            </div>
+          </div>
+        `;
+      };
+
+      const todayHtml = `
+        <div class="detail-section" style="border:1px solid rgba(167,139,250,0.28);background:linear-gradient(135deg,rgba(167,139,250,0.07),rgba(15,18,25,0.95));border-radius:14px;padding:10px 10px 4px;margin-bottom:10px;">
+          <div class="detail-sec-title" style="color:#c4b5fd;display:flex;align-items:center;justify-content:space-between;">
+            <span>Aujourd’hui (${todaySlots.length})</span>
+            <span style="font-size:0.65rem;color:var(--muted);font-weight:500;">${formatFrShort(todayIso)}</span>
+          </div>
+          ${todaySlots.length
+            ? todaySlots.map((s) => renderPlanRow(s, true)).join('')
+            : `<div class="muted" style="font-size:0.76rem;padding-bottom:6px;">Rien de prévu aujourd’hui — profite ou demande une séance au Coach IA.</div>`}
         </div>
       `;
 
+      const upcomingHtml = `
+        <div class="detail-section" style="margin-bottom:10px;">
+          <div class="detail-sec-title">À venir (${upcomingSlots.length})</div>
+          ${upcomingSlots.length
+            ? upcomingSlots.map((s) => renderPlanRow(s, false)).join('')
+            : `<div class="muted" style="font-size:0.78rem;">Aucune séance à venir. Demande au Coach IA de caler la suite !</div>`}
+        </div>
+      `;
+
+      const pastHtml = allPastSlots.length ? `
+        <details class="detail-section" id="planningPastDrawer" style="margin-bottom:12px;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:8px 10px;background:#090c12;">
+          <summary style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:0.76rem;font-weight:700;color:var(--muted);list-style:none;user-select:none;">
+            <span>Passées (${pastVisible.length}${pastHiddenCount ? ` sur ${allPastSlots.length}` : ''})</span>
+            <span style="font-size:0.72rem;opacity:0.75;">▾</span>
+          </summary>
+          <div style="margin-top:8px;">
+            ${pastVisible.map((s) => renderPlanRow(s, false)).join('')}
+            ${pastHiddenCount ? `<div class="muted" style="font-size:0.7rem;text-align:center;padding:4px 0 2px;">+ ${pastHiddenCount} séance${pastHiddenCount > 1 ? 's' : ''} plus ancienne${pastHiddenCount > 1 ? 's' : ''} masquée${pastHiddenCount > 1 ? 's' : ''} (conservées en base)</div>` : ''}
+          </div>
+        </details>
+      ` : '';
+
       document.getElementById('planningBody').innerHTML = `
-        ${savedHtml}
+        ${todayHtml}
+        ${upcomingHtml}
+        ${pastHtml}
         <button type="button" class="btn btn-emerald" id="btnPlanAskCoach" style="width:100%;">Planifier / ajuster avec le Coach IA ✨</button>
       `;
 
