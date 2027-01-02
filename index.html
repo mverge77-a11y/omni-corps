@@ -2420,15 +2420,21 @@
           }
         ];
         const mergeSeedPlannedSlots = (targetObj) => {
-          if (!targetObj || targetObj.seedJan4_10Applied) return false;
+          if (!targetObj || targetObj.injuryPause202701Applied) return false;
           if (!Array.isArray(targetObj.plannedSlots)) targetObj.plannedSlots = [];
-          // Retirer les anciens brouillons non terminés du 4 au 10 janv. 2027 avant d'injecter la semaine validée
-          targetObj.plannedSlots = targetObj.plannedSlots.filter((s) => !(s && !s.done && s.date >= '2027-01-04' && s.date <= '2027-01-10'));
-          SEED_PLANNED_JAN4_10.forEach((sl) => {
-            targetObj.plannedSlots.push(JSON.parse(JSON.stringify(sl)));
-          });
-          targetObj.plannedSlots.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+          if (!Array.isArray(targetObj.vacations)) targetObj.vacations = [];
+          // Retirer toutes les séances prévues non faites du 2 au 10 janv. 2027 (pause blessure cheville droite)
+          targetObj.plannedSlots = targetObj.plannedSlots.filter((s) => !(s && !s.done && s.date >= '2027-01-02' && s.date <= '2027-01-10'));
+          if (!targetObj.vacations.some((v) => v && v.id === 'vac_injury_cheville_2027_01')) {
+            targetObj.vacations.push({
+              id: 'vac_injury_cheville_2027_01',
+              label: 'Pause blessure cheville droite (RDV Dr Sarre 05/01)',
+              start: '2027-01-02',
+              end: '2027-01-10'
+            });
+          }
           targetObj.seedJan4_10Applied = true;
+          targetObj.injuryPause202701Applied = true;
           return true;
         };
         window._mergeSeedPlannedSlots = mergeSeedPlannedSlots;
@@ -7326,7 +7332,8 @@ Récupération douce (liée au sous-domaine OMNI Life sd16 — 🌿 Sommeil, Rep
   2) "Mobilité, Stretching & Rouleau (15 min)" (10–20 min, réalisable chez elle à la maison OU à la salle en fin de séance / séance dédiée).
 - Fréquence réaliste : 1 à 2 créneaux/semaine en rythme normal (2 à 3 en semaine chargée ou énergie basse).
 - Schéma plannedSlots STRICT : { id, label, cat: "mobilite", date, note, done: false } (utilise cat: "mobilite" pour que OMNI Life affiche 🧘 en lecture seule sans changement).
-- Contrainte stricte : chaîne droite à protéger (entorse cheville droite janvier après danse → tendinopathie → ouverture hanche ; cheville droite a légèrement tourné à la course du 30/12). Seuil douleur ≤ 2/10 (coussin sous le genou, réduire flexion profonde, jamais de rouleau directement sur la rotule). Glisser 1 à 2 exercices courts de renforcement type kiné (stabilité cheville / proprioception / ouverture hanche / contrôle genou) dans les prochaines séances.
+- ⚠️ BLESSURE EN COURS (02/01/2027) : Marine s'est tordu la cheville droite (impossible de poser le pied). PAUSE BLESSURE STRICTE du 02/01 au 10/01/2027 — RDV Dr Guillaume Sarre (médecin du sport) mardi 05/01 à 12h00. NE PROPOSE AUCUNE séance debout, course, saut, danse ou appui sur le pied tant qu'elle n'a pas le feu vert médical ! (Seulement repos, hydratation, nutrition récup, ou éventuellement haut du corps assis/couché si elle demande ET sans douleur.)
+- Contrainte historique : chaîne droite à protéger (entorse cheville droite janvier précédent après danse → tendinopathie → ouverture hanche ; cheville droite a légèrement tourné à la course du 30/12). Seuil douleur ≤ 2/10 (coussin sous le genou, réduire flexion profonde, jamais de rouleau directement sur la rotule).
 ${buildAgentStateSnapshot()}
 Données globales : ${buildContextSummary()}
 
